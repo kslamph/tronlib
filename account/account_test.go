@@ -155,8 +155,8 @@ func TestSignWeightDecodesThresholdAndEnough(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SignWeight: %v", err)
 	}
-	if status.Enough {
-		t.Error("Enough must be false at weight 1 of 2")
+	if status.Enough || status.Result != "NOT_ENOUGH_PERMISSION" || status.Message != "not enough" {
+		t.Errorf("expected the node's insufficient verdict, got %+v", status)
 	}
 	if status.Weight != 1 || status.Threshold != 2 || len(status.Approved) != 1 || status.Approved[0] != testFrom {
 		t.Fatalf("status = %+v", status)
@@ -165,11 +165,9 @@ func TestSignWeightDecodesThresholdAndEnough(t *testing.T) {
 		t.Fatalf("status.Permission = %+v", status.Permission)
 	}
 
-	// The sufficient case flips Enough, and the threshold agreement is
-	// re-checked locally so a node that reports ENOUGH below threshold is not
-	// trusted blindly.
+	// Collecting both signatures reaches the threshold.
 	f.signWeight = &api.TransactionSignWeight{
-		Permission:    &core.Permission{Threshold: 2},
+		Permission:    f.signWeight.Permission,
 		ApprovedList:  [][]byte{testFrom.Bytes(), testTo.Bytes()},
 		CurrentWeight: 2,
 		Result:        &api.TransactionSignWeight_Result{Code: api.TransactionSignWeight_Result_ENOUGH_PERMISSION},
@@ -183,6 +181,26 @@ func TestSignWeightDecodesThresholdAndEnough(t *testing.T) {
 	}
 	if status.String() == "" {
 		t.Error("String() must render")
+	}
+}
+
+func TestSignWeightPreservesNodeRejection(t *testing.T) {
+	f := &fakeWalletServer{signWeight: &api.TransactionSignWeight{
+		Result: &api.TransactionSignWeight_Result{
+			Code: api.TransactionSignWeight_Result_PERMISSION_ERROR, Message: "key is not in permission",
+		},
+	}}
+	h := newTestHandle(t, f)
+	native, err := h.TransferTRX(t.Context(), testTo, tron.TRX(1))
+	if err != nil {
+		t.Fatalf("TransferTRX: %v", err)
+	}
+	status, err := h.Permissions().SignWeight(t.Context(), native)
+	if err != nil {
+		t.Fatalf("SignWeight: %v", err)
+	}
+	if status.Enough || status.Result != "PERMISSION_ERROR" || status.Message != "key is not in permission" {
+		t.Errorf("expected the node's rejection, got %+v", status)
 	}
 }
 

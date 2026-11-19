@@ -212,6 +212,7 @@ func TestSignWeightErrorPaths(t *testing.T) {
 		f.signWeight = &api.TransactionSignWeight{
 			Permission:   goodPermission("owner"),
 			ApprovedList: [][]byte{notAnAddress},
+			Result:       &api.TransactionSignWeight_Result{},
 		}
 		_, err := h.Permissions().SignWeight(t.Context(), native)
 		require.Error(t, err, "a signer the API cannot name must not be dropped")
@@ -222,11 +223,64 @@ func TestSignWeightErrorPaths(t *testing.T) {
 		f.signWeight = &api.TransactionSignWeight{
 			Permission:   badKeyPermission(),
 			ApprovedList: [][]byte{testFrom.Bytes()},
+			Result:       &api.TransactionSignWeight_Result{},
 		}
 		_, err := h.Permissions().SignWeight(t.Context(), native)
 		require.Error(t, err)
 		assert.True(t, tron.HasCode(err, tron.CodeAddressInvalid), "err = %v", err)
 	})
+}
+
+func TestSignWeightRejectsMalformedVerdicts(t *testing.T) {
+	f := &fakeWalletServer{}
+	h := newTestHandle(t, f)
+	native, err := h.TransferTRX(t.Context(), testTo, tron.TRX(1))
+	require.NoError(t, err)
+
+	cases := []struct {
+		name   string
+		mutate func(*api.TransactionSignWeight)
+	}{
+		{"missing result", func(m *api.TransactionSignWeight) { m.Result = nil }},
+		{"unknown result", func(m *api.TransactionSignWeight) { m.Result.Code = 99 }},
+		{"missing permission", func(m *api.TransactionSignWeight) { m.Permission = nil }},
+		{"wrong permission", func(m *api.TransactionSignWeight) { m.Permission.Id = 2 }},
+		{"zero threshold", func(m *api.TransactionSignWeight) { m.Permission.Threshold = 0 }},
+		{"negative threshold", func(m *api.TransactionSignWeight) { m.Permission.Threshold = -1 }},
+		{"unreachable threshold", func(m *api.TransactionSignWeight) { m.Permission.Threshold = 2 }},
+		{"missing keys", func(m *api.TransactionSignWeight) { m.Permission.Keys = nil }},
+		{"negative key weight", func(m *api.TransactionSignWeight) { m.Permission.Keys[0].Weight = -1 }},
+		{"duplicate key", func(m *api.TransactionSignWeight) {
+			m.Permission.Keys = append(m.Permission.Keys, m.Permission.Keys[0])
+		}},
+		{"unknown approval", func(m *api.TransactionSignWeight) { m.ApprovedList[0] = testTo.Bytes() }},
+		{"duplicate approval", func(m *api.TransactionSignWeight) {
+			m.ApprovedList = append(m.ApprovedList, m.ApprovedList[0])
+		}},
+		{"incorrect weight", func(m *api.TransactionSignWeight) { m.CurrentWeight = 2 }},
+		{"enough below threshold", func(m *api.TransactionSignWeight) {
+			m.ApprovedList = nil
+			m.CurrentWeight = 0
+		}},
+		{"insufficient at threshold", func(m *api.TransactionSignWeight) {
+			m.Result.Code = api.TransactionSignWeight_Result_NOT_ENOUGH_PERMISSION
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f.signWeight = &api.TransactionSignWeight{
+				Permission:    goodPermission("owner"),
+				ApprovedList:  [][]byte{testFrom.Bytes()},
+				CurrentWeight: 1,
+				Result:        &api.TransactionSignWeight_Result{},
+			}
+			tc.mutate(f.signWeight)
+			got, err := h.Permissions().SignWeight(t.Context(), native)
+			require.Error(t, err)
+			assert.True(t, tron.HasCode(err, tron.CodeContractBadMetadata), "err = %v", err)
+			assert.Nil(t, got)
+		})
+	}
 }
 
 func TestApprovalsErrorPaths(t *testing.T) {

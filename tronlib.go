@@ -180,7 +180,9 @@ func MustAddress(s string) Address { return tron.MustAddress(s) }
 func KeyFromHex(hexKey string) (Signer, error) { return key.PrivateKeyFromHex(hexKey) }
 
 // KeyFromMnemonic builds a Signer from a BIP-39 mnemonic, passphrase and
-// derivation path.
+// derivation path. Use a single ASCII space between mnemonic words and no
+// surrounding whitespace. Changing the spacing of a previously accepted
+// phrase can change the derived address.
 func KeyFromMnemonic(mnemonic, passphrase, path string) (Signer, error) {
 	return key.PrivateKeyFromMnemonic(mnemonic, passphrase, path)
 }

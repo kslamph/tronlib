@@ -122,6 +122,12 @@ the first call. If you declared a network with `WithNetwork`, call
   `tronlib.Sign` adds a signature, and `Account(owner).Permissions().SignWeight`
   asks the node whether the collected weight meets the threshold before
   broadcast.
+- Mnemonics passed to `KeyFromMnemonic` require a single ASCII space between
+  words and no surrounding whitespace. Older versions could accept other
+  spacing and derive a different wallet. If recovery now fails, preserve the
+  original phrase, passphrase, and path. Use the original version in a trusted,
+  offline environment and verify the derived address against a known address
+  before relying on that wallet.
 - `tx.With*` options are part of `raw_data`, so they are set **before**
   signing: every option mutator rejects an already-signed transaction with
   `tx.already_signed` rather than producing a transaction the node rejects

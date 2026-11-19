@@ -2,6 +2,8 @@ package key
 
 import (
 	"crypto/ecdsa"
+	"strings"
+	"unicode"
 
 	"github.com/ethereum/go-ethereum/crypto"
 	"github.com/kslamph/bip39-hdwallet/bip39"
@@ -20,13 +22,18 @@ type hdWalletSigner struct {
 }
 
 // PrivateKeyFromMnemonic builds a Signer from a BIP-39 mnemonic, passphrase,
-// and derivation path (e.g. "m/44'/195'/0'/0/0"). An invalid mnemonic, an
-// invalid path, or a failed derivation returns an error with code
-// key.mnemonic_invalid.
+// and derivation path (e.g. "m/44'/195'/0'/0/0"). The mnemonic must have a
+// single ASCII space between words and no surrounding whitespace. Changing
+// whitespace in a previously accepted phrase can change the derived address.
+// Invalid input or failed derivation returns key.mnemonic_invalid.
 func PrivateKeyFromMnemonic(mnemonic, passphrase, path string) (Signer, error) {
 	const op = "PrivateKeyFromMnemonic"
+	if mnemonic != strings.TrimSpace(mnemonic) || strings.Contains(mnemonic, "  ") ||
+		strings.ContainsFunc(mnemonic, func(r rune) bool { return r != ' ' && unicode.IsSpace(r) }) {
+		return nil, &tron.Error{Code: tron.CodeKeyMnemonicInvalid, Op: op, Hint: "use a single ASCII space between mnemonic words and no surrounding whitespace; check the expected wallet address before changing an existing backup"}
+	}
 	if !bip39.IsMnemonicValid(mnemonic) {
-		return nil, &tron.Error{Code: tron.CodeKeyMnemonicInvalid, Op: op, Hint: "pass a valid BIP-39 mnemonic (12 or 24 words with a valid checksum)"}
+		return nil, &tron.Error{Code: tron.CodeKeyMnemonicInvalid, Op: op, Hint: "pass a valid BIP-39 mnemonic with a valid checksum"}
 	}
 
 	seed := bip39.NewSeed(mnemonic, passphrase)
@@ -41,7 +48,14 @@ func PrivateKeyFromMnemonic(mnemonic, passphrase, path string) (Signer, error) {
 		return nil, &tron.Error{Code: tron.CodeKeyMnemonicInvalid, Op: op, Hint: `use a valid BIP-32 path such as "m/44'/195'/0'/0/0"`, Cause: err}
 	}
 
-	privKey, err := wallet.ToECDSA()
+	scalar, err := wallet.PrivateKey()
+	if err != nil {
+		return nil, &tron.Error{Code: tron.CodeKeyMnemonicInvalid, Op: op, Hint: "check the mnemonic words and derivation path", Cause: err}
+	}
+	defer zero(scalar)
+
+	// Use the curve implementation expected by go-ethereum's signing backend.
+	privKey, err := crypto.ToECDSA(scalar)
 	if err != nil {
 		return nil, &tron.Error{Code: tron.CodeKeyMnemonicInvalid, Op: op, Hint: "check the mnemonic words and derivation path", Cause: err}
 	}

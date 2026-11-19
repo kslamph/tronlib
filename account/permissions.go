@@ -2,6 +2,7 @@ package account
 
 import (
 	"context"
+	"math"
 	"strconv"
 
 	"github.com/kslamph/tronlib/v2/pb/api"
@@ -48,21 +49,21 @@ func (p *Permissions) Current(ctx context.Context) (tx.PermissionSet, error) {
 		}
 	}
 	set := tx.PermissionSet{}
-	if op := acc.GetOwnerPermission(); op != nil {
-		set.Owner, err = permissionFromProto(op, "owner")
+	if owner := acc.GetOwnerPermission(); owner != nil {
+		set.Owner, err = permissionFromProto(owner, op, "owner")
 		if err != nil {
 			return tx.PermissionSet{}, err
 		}
 	}
 	if wp := acc.GetWitnessPermission(); wp != nil {
-		w, err := permissionFromProto(wp, "witness")
+		w, err := permissionFromProto(wp, op, "witness")
 		if err != nil {
 			return tx.PermissionSet{}, err
 		}
 		set.Witness = &w
 	}
 	for i, ap := range acc.GetActivePermission() {
-		a, err := permissionFromProto(ap, "actives["+itoa(int64(i))+"]")
+		a, err := permissionFromProto(ap, op, "actives["+itoa(int64(i))+"]")
 		if err != nil {
 			return tx.PermissionSet{}, err
 		}
@@ -116,7 +117,9 @@ func (s *SignatureStatus) String() string {
 }
 
 // SignWeight asks the node to weigh the transaction's collected signatures
-// (GetTransactionSignWeight). It performs no broadcast.
+// (GetTransactionSignWeight). It performs no broadcast. Missing or malformed
+// verdict data returns an error. A valid insufficient-weight verdict returns
+// a status with Enough false.
 func (p *Permissions) SignWeight(ctx context.Context, t tx.Tx) (*SignatureStatus, error) {
 	const op = "account.Permissions.SignWeight"
 	if t == nil {
@@ -126,6 +129,10 @@ func (p *Permissions) SignWeight(ctx context.Context, t tx.Tx) (*SignatureStatus
 	if err != nil {
 		return nil, err
 	}
+	result := msg.GetResult()
+	if result == nil {
+		return nil, &tron.Error{Code: tron.CodeContractBadMetadata, Op: op, Hint: "the node returned no signature weight result"}
+	}
 	approved, err := decodeApproved(msg.GetApprovedList(), op)
 	if err != nil {
 		return nil, err
@@ -133,20 +140,60 @@ func (p *Permissions) SignWeight(ctx context.Context, t tx.Tx) (*SignatureStatus
 	out := &SignatureStatus{
 		Approved:  approved,
 		Weight:    msg.GetCurrentWeight(),
-		Result:    msg.GetResult().GetCode().String(),
-		Message:   msg.GetResult().GetMessage(),
+		Result:    result.GetCode().String(),
+		Message:   result.GetMessage(),
 		Threshold: msg.GetPermission().GetThreshold(),
 	}
 	if perm := msg.GetPermission(); perm != nil {
-		decoded, err := permissionFromProto(perm, "permission")
+		decoded, err := permissionFromProto(perm, op, "permission")
 		if err != nil {
 			return nil, err
 		}
 		out.Permission = &decoded
 	}
-	out.Enough = msg.GetResult().GetCode() == api.TransactionSignWeight_Result_ENOUGH_PERMISSION &&
-		(out.Threshold == 0 || out.Weight >= out.Threshold)
+	switch result.GetCode() {
+	case api.TransactionSignWeight_Result_ENOUGH_PERMISSION, api.TransactionSignWeight_Result_NOT_ENOUGH_PERMISSION:
+		enough := result.GetCode() == api.TransactionSignWeight_Result_ENOUGH_PERMISSION
+		if !out.validWeight(t.PermissionID()) || enough != (out.Weight >= out.Threshold) {
+			return nil, &tron.Error{Code: tron.CodeContractBadMetadata, Op: op, Hint: "the node returned inconsistent signature weights, permission, or threshold"}
+		}
+		out.Enough = enough
+	case api.TransactionSignWeight_Result_SIGNATURE_FORMAT_ERROR, api.TransactionSignWeight_Result_COMPUTE_ADDRESS_ERROR,
+		api.TransactionSignWeight_Result_PERMISSION_ERROR, api.TransactionSignWeight_Result_OTHER_ERROR:
+		// Preserve explicit node rejections, which may omit the permission.
+	default:
+		return nil, &tron.Error{Code: tron.CodeContractBadMetadata, Op: op, Hint: "the node returned an unknown signature weight result: " + out.Result}
+	}
 	return out, nil
+}
+
+func (s *SignatureStatus) validWeight(permissionID int32) bool {
+	if s.Permission == nil || s.Permission.ID != permissionID || s.Threshold <= 0 {
+		return false
+	}
+	weights := make(map[tron.Address]int64, len(s.Permission.Keys))
+	var total int64
+	for _, key := range s.Permission.Keys {
+		if key.Weight <= 0 || weights[key.Address] != 0 || key.Weight > math.MaxInt64-total {
+			return false
+		}
+		weights[key.Address] = key.Weight
+		total += key.Weight
+	}
+	if total < s.Threshold {
+		return false
+	}
+
+	var approved int64
+	for _, address := range s.Approved {
+		weight := weights[address]
+		if weight == 0 {
+			return false
+		}
+		approved += weight
+		delete(weights, address)
+	}
+	return approved == s.Weight
 }
 
 // Approvals asks the node which addresses have signed the transaction
@@ -172,7 +219,7 @@ func (p *Permissions) Approvals(ctx context.Context, t tx.Tx) ([]tron.Address, e
 
 // permissionFromProto decodes one permission, keeping the field name in the
 // error so a corrupt key list names its slot.
-func permissionFromProto(p *core.Permission, field string) (tx.Permission, error) {
+func permissionFromProto(p *core.Permission, op, field string) (tx.Permission, error) {
 	out := tx.Permission{
 		ID:         p.GetId(),
 		Name:       p.GetPermissionName(),
@@ -182,7 +229,7 @@ func permissionFromProto(p *core.Permission, field string) (tx.Permission, error
 	for i, k := range p.GetKeys() {
 		addr, err := tron.AddressFromBytes(k.GetAddress())
 		if err != nil {
-			return tx.Permission{}, &tron.Error{Code: tron.CodeAddressInvalid, Op: "account.Permissions.Current", Cause: err,
+			return tx.Permission{}, &tron.Error{Code: tron.CodeAddressInvalid, Op: op, Cause: err,
 				Hint: field + ".keys[" + itoa(int64(i)) + "] is not a 0x41-prefixed 21-byte address"}
 		}
 		out.Keys = append(out.Keys, tx.PermissionKey{Address: addr, Weight: k.GetWeight()})
