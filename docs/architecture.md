@@ -233,7 +233,7 @@ func MustTRX(s string) SUN
 
 `TRX` panics on overflow and is documented for **literals and constants only**; anything dynamic uses `ParseTRX`. This follows the `Must`/`Parse` split in N2.
 
-`ParseTRX` rejects, with distinct codes: unparseable strings, a leading `+`, thousands separators, more than 6 decimal places, and int64 overflow. It accepts scientific notation down to 1 SUN (`"1e-6"` → 1). Implementation is a scale shift on exact decimal arithmetic; no float appears in the path (N7).
+`ParseTRX` accepts decimal and scientific notation, including `"1e-6"` for 1 SUN. The amount must be a whole number of SUN with magnitude at most `MaxSUN`. Malformed input, including a leading `+` or digit separators, returns `amount.invalid`. Sub-SUN precision returns `amount.too_many_decimals` and amounts outside the supported range return `amount.overflow`.
 
 ### 5.2 Rejection matrix
 

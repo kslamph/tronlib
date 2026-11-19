@@ -160,7 +160,7 @@ func TestCallDoesNotMisclassifyValidRevertShapedOutput(t *testing.T) {
 // Error selector but does not decode as a valid Error(string) payload is
 // an ordinary return value (a bytes32 that happens to start with 08c379a0)
 // and must still decode normally. The selector sniff alone is not the
-// classifier; the payload must unpack as a revert too.
+// classifier. The node must report a revert.
 func TestDecodeRevertShapedBytesNotMisclassified(t *testing.T) {
 	const hashABI = `[{"type":"function","name":"hash","stateMutability":"view",
 	  "inputs":[],"outputs":[{"name":"","type":"bytes32"}]}]`
@@ -184,5 +184,43 @@ func TestDecodeRevertShapedBytesNotMisclassified(t *testing.T) {
 	}
 	if hex.EncodeToString(got) != "08c379a0"+strings.Repeat("aa", 28) {
 		t.Errorf("decoded bytes32 = %x, want the input verbatim", got)
+	}
+}
+
+func TestCallClassifiesExplicitRevertWithoutReason(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		result  *api.Return
+		vm      core.Transaction_ResultContractResult
+		payload []byte
+	}{
+		{name: "empty", result: &api.Return{Result: true, Message: []byte("REVERT opcode executed")}},
+		{name: "custom", result: &api.Return{Code: api.Return_CONTRACT_EXE_ERROR, Message: []byte("REVERT opcode executed")}, payload: revertBlob(t, "deadbeef")},
+		{name: "vm status", result: &api.Return{Code: api.Return_CONTRACT_EXE_ERROR}, vm: core.Transaction_Result_REVERT, payload: make([]byte, 32)},
+		{name: "malformed reason", result: &api.Return{Result: true, Message: []byte("REVERT opcode executed")}, payload: revertBlob(t, "08c379a0")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := &fakeWallet{
+				TriggerConstant: func(_ context.Context, _ *core.TriggerSmartContract) (*api.TransactionExtention, error) {
+					return &api.TransactionExtention{
+						Result:         tc.result,
+						Transaction:    &core.Transaction{Ret: []*core.Transaction_Result{{ContractRet: tc.vm}}},
+						ConstantResult: [][]byte{tc.payload},
+					}, nil
+				},
+			}
+			i, err := NewInstance(newContractTestClient(t, f), testContractAddress)
+			if err != nil {
+				t.Fatal(err)
+			}
+			res, err := i.Call(context.Background(), "balanceOf", AddressArg(testMainnetAddr))
+			var te *tron.Error
+			if res != nil || !tron.HasCode(err, tron.CodeContractReverted) || !asTronError(err, &te) {
+				t.Fatalf("Call = %v, %v; want nil result and contract.reverted", res, err)
+			}
+			if te.Hint != "the contract reverted the call" {
+				t.Errorf("unexpected revert hint %q", te.Hint)
+			}
+		})
 	}
 }

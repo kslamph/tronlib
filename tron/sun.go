@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -68,31 +69,43 @@ func MustTRX(s string) SUN {
 	return v
 }
 
-// ParseTRX parses an exact decimal TRX string into SUN.
-// Rejects: unparseable input, a leading '+', thousands separators, more
-// than 6 decimal places, and values beyond the int64 SUN range.
-// Accepts scientific notation down to 1 SUN ("1e-6").
-// No float64 ever touches this path: shopspring/decimal is exact.
+var trxDecimal = regexp.MustCompile(`^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?$`)
+
+// ParseTRX parses an exact TRX amount in decimal or scientific notation.
+// The value must be a whole number of SUN and its magnitude must be at
+// most MaxSUN. Leading plus signs and digit separators are rejected.
 func ParseTRX(s string) (SUN, error) {
 	s = strings.TrimSpace(s)
-	if s == "" || strings.ContainsAny(s, "+,_") {
+	if !trxDecimal.MatchString(s) {
 		return 0, &Error{Code: CodeAmountInvalid, Op: "ParseTRX",
-			Hint: `pass a plain decimal string like "1.6"`}
+			Hint: `pass a decimal amount like "1.6"`}
 	}
 	d, err := decimal.NewFromString(s)
 	if err != nil {
 		return 0, &Error{Code: CodeAmountInvalid, Op: "ParseTRX",
-			Hint: `pass a plain decimal string like "1.6"`, Cause: err}
+			Hint: `pass a decimal amount like "1.6"`, Cause: err}
 	}
-	scaled := d.Mul(decimal.New(1, 6)) // TRX -> SUN
-	if !scaled.IsInteger() {
+	if d.Sign() == 0 {
+		return 0, nil
+	}
+
+	// Cancel trailing zeros and adjust the exponent without rescaling the
+	// coefficient. The exponent from the input may be near an int32 limit.
+	coefficient := d.Coefficient().String()
+	digits := strings.TrimRight(coefficient, "0")
+	padding := int64(d.Exponent()) + 6 + int64(len(coefficient)-len(digits))
+	if padding < 0 {
 		return 0, &Error{Code: CodeAmountTooManyDecimals, Op: "ParseTRX",
-			Hint: "1 SUN = 1e-6 TRX; round to 6 decimal places"}
+			Hint: "use an amount that is a whole number of SUN (1 SUN = 1e-6 TRX)"}
 	}
-	if scaled.Abs().GreaterThan(decimal.NewFromInt(math.MaxInt64)) {
+	if padding > 19-int64(len(strings.TrimPrefix(digits, "-"))) {
 		return 0, &Error{Code: CodeAmountOverflow, Op: "ParseTRX"}
 	}
-	return SUN(scaled.IntPart()), nil
+	n, err := strconv.ParseInt(digits+strings.Repeat("0", int(padding)), 10, 64)
+	if err != nil || n == math.MinInt64 {
+		return 0, &Error{Code: CodeAmountOverflow, Op: "ParseTRX"}
+	}
+	return SUN(n), nil
 }
 
 // ParseSUN parses a raw sun count ("123" means 123 SUN, no scaling).

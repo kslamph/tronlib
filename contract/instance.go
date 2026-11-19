@@ -349,12 +349,23 @@ var nullOwner = func() tron.Address {
 //
 // The owner address is the null address (see the package doc). A
 // node-level rejection surfaces as a *tron.Error classified through
-// rpc's Return table; a reason-bearing contract revert (the node still
-// answers result=true) surfaces as contract.reverted with the decoded
-// Solidity reason in the Hint. tx.Simulate's in-band Code shape is a
-// transaction-layer concern and is not repeated here.
+// rpc's Return table. An explicit VM revert surfaces as contract.reverted,
+// with a decoded Solidity reason in the Hint when available.
 func (i *Instance) Call(ctx context.Context, method string, args ...Arg) (*Result, error) {
-	const op = "contract.Instance.Call"
+	blob, err := i.callRaw(ctx, "contract.Instance.Call", method, args)
+	if err != nil {
+		return nil, err
+	}
+	return i.decodeResult(ctx, method, blob)
+}
+
+// CallRaw executes a view method like Call and returns the concatenated
+// ConstantResult bytes for callers that need to validate the wire format.
+func (i *Instance) CallRaw(ctx context.Context, method string, args ...Arg) ([]byte, error) {
+	return i.callRaw(ctx, "contract.Instance.CallRaw", method, args)
+}
+
+func (i *Instance) callRaw(ctx context.Context, op, method string, args []Arg) ([]byte, error) {
 	data, err := i.encodeCall(ctx, method, args)
 	if err != nil {
 		return nil, err
@@ -369,8 +380,11 @@ func (i *Instance) Call(ctx context.Context, method string, args ...Arg) (*Resul
 	if err != nil {
 		return nil, err
 	}
-	if err := rpc.ValidateTransactionResult(ext, op); err != nil {
-		return nil, err
+	nodeReverted := isVMRevert(ext)
+	if !nodeReverted {
+		if err := rpc.ValidateTransactionResult(ext, op); err != nil {
+			return nil, err
+		}
 	}
 	// The node returns one entry per output value; v1 concatenated them
 	// and so does this decode path (a single-blob decode).
@@ -378,14 +392,10 @@ func (i *Instance) Call(ctx context.Context, method string, args ...Arg) (*Resul
 	for _, r := range ext.GetConstantResult() {
 		blob = append(blob, r...)
 	}
-	// A reason-bearing revert answers with result=true and its payload in
-	// ConstantResult (see revert.go) — classify it before the decode turns
-	// it into a bogus arg_mismatch.
-	nodeReverted := strings.Contains(strings.ToLower(string(ext.GetResult().GetMessage())), "revert opcode executed")
-	if rv := classifyRevertBlob(op, nodeReverted, blob); rv != nil {
-		return nil, rv
+	if nodeReverted {
+		return nil, revertError(op, blob)
 	}
-	return i.decodeResult(ctx, method, blob)
+	return blob, nil
 }
 
 // CallAtBlock is the block-anchored read. The v4.8.2 Wallet API

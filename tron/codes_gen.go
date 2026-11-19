@@ -177,7 +177,7 @@ func (c Code) Doc() string {
 	case CodeContractResultTypeMismatch: // contract.result_type_mismatch
 		return `the result accessor does not match the ABI return type`
 	case CodeContractReverted: // contract.reverted
-		return `the contract reverted the call; the decoded Solidity revert reason (Error(string) or Panic(uint256) payload) is in the error's Hint`
+		return `the contract reverted the call. The Hint includes the Solidity reason when the payload decodes as Error(string) or Panic(uint256)`
 	case CodeAccountInsufficientBalance: // account.insufficient_balance
 		return `the account lacks the required balance`
 	case CodeAccountInsufficientEnergy: // account.insufficient_energy

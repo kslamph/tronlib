@@ -2,9 +2,8 @@ package token
 
 import (
 	"math/big"
+	"regexp"
 	"strings"
-
-	"github.com/shopspring/decimal"
 
 	"github.com/kslamph/tronlib/v2/internal/format"
 	"github.com/kslamph/tronlib/v2/tron"
@@ -101,36 +100,38 @@ func (a Amount) Formatted() string {
 	return intPart
 }
 
-// parseAmount parses s against the given scale with the same exact-decimal
-// rules as tron.ParseTRX, parameterized by decimals: plain decimal strings
-// only ("+", ",", "_" are rejected outright), no rounding — more
-// fractional digits than the scale is amount.too_many_decimals, and a
-// negative value is amount.invalid (token amounts are non-negative).
-// No float ever touches this path: shopspring/decimal is exact.
+var plainDecimal = regexp.MustCompile(`^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)$`)
+
 func parseAmount(s string, decimals uint8, op string) (Amount, error) {
 	s = strings.TrimSpace(s)
-	if s == "" || strings.ContainsAny(s, "+,_") {
+	if !plainDecimal.MatchString(s) {
 		return Amount{}, &tron.Error{Code: tron.CodeAmountInvalid, Op: op,
 			Hint: `pass a plain decimal string like "1.6"`}
 	}
-	d, err := decimal.NewFromString(s)
-	if err != nil {
-		return Amount{}, &tron.Error{Code: tron.CodeAmountInvalid, Op: op,
-			Hint: `pass a plain decimal string like "1.6"`, Cause: err}
+	unsigned, negative := strings.CutPrefix(s, "-")
+	whole, fraction, _ := strings.Cut(unsigned, ".")
+	fraction = strings.TrimRight(fraction, "0")
+	digits := strings.TrimLeft(whole+fraction, "0")
+	if digits == "" {
+		return newAmount(nil, decimals), nil
 	}
-	if d.Sign() < 0 {
+	if negative {
 		return Amount{}, &tron.Error{Code: tron.CodeAmountInvalid, Op: op,
 			Hint: "a token amount cannot be negative; pass a positive decimal string"}
 	}
-	scaled := d.Mul(decimal.New(1, int32(decimals))) // shift the decimal point by the token's scale
-	if !scaled.IsInteger() {
+	padding := int(decimals) - len(fraction)
+	if padding < 0 {
 		return Amount{}, &tron.Error{Code: tron.CodeAmountTooManyDecimals, Op: op,
-			Hint: "more fractional digits than the token's decimals; this library rounds nothing"}
+			Hint: "use an amount exactly representable at the token's scale"}
 	}
-	raw := scaled.BigInt()
-	if raw.BitLen() > 256 {
-		return Amount{}, &tron.Error{Code: tron.CodeAmountOverflow, Op: op,
-			Hint: "the amount exceeds the uint256 the TRC-20 ABI carries"}
+	// A uint256 has at most 78 decimal digits. Bound the conversion before
+	// padding or creating a big.Int, then check the exact binary width.
+	if len(digits) <= 78-padding {
+		raw, ok := new(big.Int).SetString(digits+strings.Repeat("0", padding), 10)
+		if ok && raw.BitLen() <= 256 {
+			return newAmount(raw, decimals), nil
+		}
 	}
-	return newAmount(raw, decimals), nil
+	return Amount{}, &tron.Error{Code: tron.CodeAmountOverflow, Op: op,
+		Hint: "the amount exceeds the uint256 the TRC-20 ABI carries"}
 }

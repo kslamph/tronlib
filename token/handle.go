@@ -11,15 +11,10 @@ import (
 	"github.com/kslamph/tronlib/v2/tx"
 )
 
-// trc20ABI is the minimal TRC-20 surface the Handle drives. decimals is
-// deliberately declared uint256, NOT the uint8 real contracts declare:
-// declared so, the same wire word decodes through Result.BigInt() for
-// both the standard uint8 form (which Result.Byte also reads directly)
-// and the uint256-packed form some non-standard contracts emit, and the
-// malformed-metadata check becomes an explicit 0..255 range test.
+// trc20ABI is the minimal TRC-20 surface the Handle drives.
 const trc20ABI = `[
   {"type":"function","name":"decimals","stateMutability":"view",
-   "inputs":[],"outputs":[{"name":"","type":"uint256"}]},
+   "inputs":[],"outputs":[{"name":"","type":"uint8"}]},
   {"type":"function","name":"balanceOf","stateMutability":"view",
    "inputs":[{"name":"owner","type":"address"}],
    "outputs":[{"name":"","type":"uint256"}]},
@@ -52,11 +47,8 @@ type Handle struct {
 }
 
 // New pins the TRC-20 contract at address, fetching its decimals with one
-// eager decimals() view call through the contract layer. Failures surface
-// classified: chain/transport errors as rpc's codes, no contract at the
-// address as contract.not_found, no ABI as contract.no_abi, and a
-// decimals value outside the uint8 range (0..255) — e.g. a non-standard
-// contract packing decimals as a wide integer — as contract.bad_metadata.
+// eager decimals() view call. The return must be one canonical uint8 ABI
+// word. Malformed responses surface as contract.bad_metadata.
 func New(ctx context.Context, cp rpc.ConnProvider, address tron.Address) (*Handle, error) {
 	const op = "token.New"
 	if cp == nil {
@@ -69,26 +61,15 @@ func New(ctx context.Context, cp rpc.ConnProvider, address tron.Address) (*Handl
 	if err := inst.UseABI(trc20ABI); err != nil {
 		return nil, err // unreachable with the compiled-in ABI; kept for exhaustiveness
 	}
-	res, err := inst.Call(ctx, "decimals")
+	raw, err := inst.CallRaw(ctx, "decimals")
 	if err != nil {
-		// Same classification the read paths use: a contract that does not
-		// answer as TRC-20 declares is bad_metadata ("this is not a TRC-20"),
-		// while a transport failure or a revert passes through untouched.
 		return nil, metaErr(op, "decimals()", err)
 	}
-	raw, err := res.BigInt()
-	if err != nil {
-		// The token's metadata does not decode as the integer the TRC-20
-		// surface declares (not a number at all) — malformed metadata.
+	if len(raw) != 32 || [31]byte(raw[:31]) != [31]byte{} {
 		return nil, &tron.Error{Code: tron.CodeContractBadMetadata, Op: op,
-			Hint: "the contract's decimals() did not return a number", Cause: err}
+			Hint: "decimals() must return exactly one zero-padded uint8 ABI word"}
 	}
-	if !raw.IsUint64() || raw.Uint64() > 255 {
-		return nil, &tron.Error{Code: tron.CodeContractBadMetadata, Op: op,
-			Hint: fmt.Sprintf("decimals() returned %s; a token's decimals must fit the uint8 range 0..255 — the metadata is malformed (a standard TRC-20 encodes uint8, and wide-packed non-standard metadata is rejected rather than mis-scaled)", raw)}
-	}
-	//nolint:gosec // G115: guarded by the IsUint64 + >255 rejection directly above
-	return &Handle{contract: address, instance: inst, decimals: uint8(raw.Uint64())}, nil
+	return &Handle{contract: address, instance: inst, decimals: raw[31]}, nil
 }
 
 // Contract returns the token contract's address.
@@ -103,12 +84,9 @@ func (h *Handle) Decimals() uint8 {
 }
 
 // Amount parses an exact decimal token string ("1.6") against the token's
-// decimals. The rules mirror tron.ParseTRX, parameterized by the scale:
-// plain decimal strings only ("+", "," and "_" are rejected), scientific
-// notation is not accepted here, no rounding — more fractional digits
-// than the token's decimals is amount.too_many_decimals, malformed input
-// amount.invalid, and a negative value is amount.invalid (token amounts
-// are non-negative). Parsing does no I/O: the scale is already cached.
+// decimals. It accepts plain decimal notation and non-negative values.
+// Amounts must fit uint256 and be exactly representable at the token's
+// scale. Parsing uses the cached scale and performs no I/O.
 func (h *Handle) Amount(s string) (Amount, error) {
 	return parseAmount(s, h.decimals, "token.Handle.Amount")
 }
@@ -160,8 +138,7 @@ func metaErr(op, what string, err error) error {
 
 // BalanceOf reads owner's token balance as an Amount at the Handle's
 // scale. balanceOf returns uint256, so contract.Result.BigInt() is its
-// accessor (decimals() needed the uint8-gap workaround instead — see the
-// package doc).
+// accessor.
 func (h *Handle) BalanceOf(ctx context.Context, owner tron.Address) (Amount, error) {
 	const op = "token.Handle.BalanceOf"
 	res, err := h.instance.Call(ctx, "balanceOf", contract.AddressArg(owner))
