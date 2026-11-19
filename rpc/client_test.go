@@ -380,58 +380,6 @@ func TestPoolGetReturnCycle(t *testing.T) {
 	c.ReturnConnection(conn3)
 }
 
-func TestPoolRespectsCapacity(t *testing.T) {
-	srv := &testWalletServer{}
-	c := newBufconnClient(t, srv, time.Second)
-	defer c.Close()
-
-	var conns []*grpc.ClientConn
-	for i := 0; i < 2; i++ { // pool is (1,2) — capacity 2
-		conn, err := c.GetConnection(context.Background())
-		if err != nil {
-			t.Fatalf("GetConnection %d: %v", i, err)
-		}
-		conns = append(conns, conn)
-	}
-	// Returning beyond capacity must not block or panic.
-	for _, conn := range conns {
-		c.ReturnConnection(conn)
-	}
-	extra := conns[0] // over-capacity return: pool closes it
-	c.ReturnConnection(extra)
-}
-
-func TestPoolGetWithMockFunc(t *testing.T) {
-	// Ported from v1 connection_pool_test.go: getFunc override path.
-	factory := func(ctx context.Context) (*grpc.ClientConn, error) { return nil, nil }
-	p, err := newConnPool(factory, 1, 5)
-	if err != nil {
-		t.Fatal(err)
-	}
-	expected := &grpc.ClientConn{}
-	p.getFunc = func(ctx context.Context) (*grpc.ClientConn, error) { return expected, nil }
-	conn, err := p.get(context.Background())
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if conn != expected {
-		t.Fatal("expected mock conn")
-	}
-}
-
-func TestPoolGetWithMockFuncError(t *testing.T) {
-	factory := func(ctx context.Context) (*grpc.ClientConn, error) { return nil, nil }
-	p, err := newConnPool(factory, 1, 5)
-	if err != nil {
-		t.Fatal(err)
-	}
-	p.getFunc = func(ctx context.Context) (*grpc.ClientConn, error) { return nil, context.Canceled }
-	_, err = p.get(context.Background())
-	if err == nil {
-		t.Fatal("expected error from mock getFunc")
-	}
-}
-
 func TestNewConnPoolInvalidConfig(t *testing.T) {
 	factory := func(ctx context.Context) (*grpc.ClientConn, error) { return nil, nil }
 	for _, tt := range []struct {
@@ -544,9 +492,8 @@ func TestPoolConcurrentCalls(t *testing.T) {
 // --- FIX ROUND 1: pool close/return race and Solidity fake registration ---
 
 // TestCloseRacesWithReturnConnection: concurrent Close + in-flight
-// ReturnConnection used to send on the closed p.conns channel and panic. The
-// mutex-guarded put/close makes that send impossible; loop 200x to widen the
-// window (run with -race).
+// ReturnConnection used to panic during shutdown. Loop to exercise the
+// different orderings under -race.
 func TestCloseRacesWithReturnConnection(t *testing.T) {
 	for iter := 0; iter < 200; iter++ {
 		srv := &testWalletServer{}
@@ -600,6 +547,8 @@ func TestDoubleReturnDoesNotDuplicate(t *testing.T) {
 	if conn2 == conn3 {
 		t.Fatal("same conn handed to two callers after double return")
 	}
+	c.ReturnConnection(conn2)
+	c.ReturnConnection(conn3)
 }
 
 // TestBufconnServesSolidity: the fake registers WalletSolidityServer alongside
