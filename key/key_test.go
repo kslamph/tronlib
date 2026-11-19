@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ethereum/go-ethereum/crypto"
+
 	"github.com/kslamph/tronlib/v2/tron"
 )
 
@@ -92,17 +94,24 @@ func TestZeroBytes(t *testing.T) {
 }
 
 func TestPrivateKeyFromMnemonic(t *testing.T) {
-	m := "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+	// Public BIP-39 test vector.
+	const m = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
 	s, err := PrivateKeyFromMnemonic(m, "", "m/44'/195'/0'/0/0")
 	if err != nil {
 		t.Fatalf("PrivateKeyFromMnemonic: %v", err)
 	}
-	a := s.Address()
-	if a.IsZero() {
-		t.Fatal("zero address")
+	const want = "TUEZSdKsoDHQMeZwihtdoBiN46zxhGWYdH"
+	if got := s.Address().String(); got != want {
+		t.Fatalf("Address() = %s, want %s", got, want)
 	}
-	if len(a.String()) != 34 || a.String()[0] != 'T' {
-		t.Fatalf("not a TRON base58 address: %q", a.String())
+	hash := crypto.Keccak256([]byte("mnemonic signer test"))
+	sig, err := s.Sign(hash)
+	if err != nil {
+		t.Fatalf("Sign: %v", err)
+	}
+	got, err := RecoverAddress(hash, sig)
+	if err != nil || got.String() != want {
+		t.Fatalf("RecoverAddress = (%s, %v), want %s", got, err, want)
 	}
 }
 
@@ -131,6 +140,12 @@ func TestPrivateKeyFromMnemonicBad(t *testing.T) {
 		{"empty mnemonic", "", "", "m/44'/195'/0'/0/0"},
 		{"bad checksum", "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon", "", "m/44'/195'/0'/0/0"},
 		{"bad path", m, "", "m/44'/195'/%'/0/0"},
+		{"leading space", " " + m, "", "m/44'/195'/0'/0/0"},
+		{"trailing space", m + " ", "", "m/44'/195'/0'/0/0"},
+		{"repeated space", strings.Replace(m, " ", "  ", 1), "", "m/44'/195'/0'/0/0"},
+		{"tab separator", strings.Replace(m, " ", "\t", 1), "", "m/44'/195'/0'/0/0"},
+		{"newline separator", strings.Replace(m, " ", "\n", 1), "", "m/44'/195'/0'/0/0"},
+		{"unicode separator", strings.Replace(m, " ", "\u3000", 1), "", "m/44'/195'/0'/0/0"},
 	}
 	for _, tc := range cases {
 		_, err := PrivateKeyFromMnemonic(tc.mnemonic, tc.pass, tc.ph)
