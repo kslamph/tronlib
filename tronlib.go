@@ -223,7 +223,8 @@ func WithTimeout(d time.Duration) DialOption {
 }
 
 // WithPool configures the initial and maximum connections for the pool
-// (default 1..5; sizes <= 0 fall back to the defaults).
+// (default 1..5; sizes <= 0 fall back to the defaults). The maximum counts idle,
+// checked-out, and in-progress connections.
 func WithPool(initConnections, maxConnections int) DialOption {
 	return DialOption{rpcOpts: []rpc.DialOption{rpc.WithPool(initConnections, maxConnections)}}
 }
@@ -237,9 +238,10 @@ type Client struct {
 	inner   *rpc.Client
 	network Network
 
-	priceMu sync.Mutex
-	price   *tx.EnergyPrice
-	priceAt time.Time
+	priceMu      sync.Mutex
+	price        *tx.EnergyPrice
+	priceAt      time.Time
+	priceRefresh chan struct{}
 }
 
 // Close closes the client and all pooled connections. Idempotent.
@@ -325,24 +327,47 @@ func (c *Client) WaitForSolid(ctx context.Context, txid string) (*Receipt, error
 }
 
 // EnergyPrice returns the current energy unit price (the latest governance
-// "ts:price" entry). The unit price changes only via governance proposal, so
-// the read is cached for one maintenance period: the
-// cache is TTL-only, never keyed on the head block. A caller wanting a
-// guaranteed-fresh read calls tx.EnergyPriceOf(ctx, c.Raw()) directly.
+// "ts:price" entry), cached for one maintenance period. Callers waiting on an
+// in-progress refresh can cancel via ctx. For a fresh read, call
+// tx.EnergyPriceOf(ctx, c.Raw()) directly.
 func (c *Client) EnergyPrice(ctx context.Context) (*tx.EnergyPrice, error) {
+	for {
+		c.priceMu.Lock()
+		if c.price != nil && time.Since(c.priceAt) < tx.MaintenancePeriod {
+			cp := *c.price
+			c.priceMu.Unlock()
+			return &cp, nil
+		}
+		if refresh := c.priceRefresh; refresh != nil {
+			c.priceMu.Unlock()
+			select {
+			case <-ctx.Done():
+			case <-refresh:
+			}
+			if err := ctx.Err(); err != nil {
+				return nil, &tron.Error{Code: tron.CodeChainTimeout, Op: "Client.EnergyPrice", Cause: err}
+			}
+			continue
+		}
+		c.priceRefresh = make(chan struct{})
+		c.priceMu.Unlock()
+
+		return c.refreshEnergyPrice(ctx)
+	}
+}
+
+func (c *Client) refreshEnergyPrice(ctx context.Context) (*tx.EnergyPrice, error) {
+	p, err := tx.EnergyPriceOf(ctx, c.inner)
 	c.priceMu.Lock()
 	defer c.priceMu.Unlock()
-	if c.price != nil && time.Since(c.priceAt) < tx.MaintenancePeriod {
-		cp := *c.price // defensive copy: the cache stays un-mutable through the handle
-		return &cp, nil
-	}
-	p, err := tx.EnergyPriceOf(ctx, c.inner)
+	close(c.priceRefresh)
+	c.priceRefresh = nil
 	if err != nil {
 		return nil, err
 	}
 	c.price = p
 	c.priceAt = time.Now()
-	cp := *p // never hand the cached pointer to a caller (Amount.Raw's copy rule)
+	cp := *p
 	return &cp, nil
 }
 

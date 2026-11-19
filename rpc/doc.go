@@ -14,9 +14,12 @@
 // # Connection pool
 //
 // The Client maintains a bounded pool of gRPC connections (default 1..5,
-// tunable with WithPool). GetConnection hands out a healthy connection;
-// ReturnConnection returns it. Call does both for you. Close is idempotent;
-// a closed client answers GetConnection with chain.closed.
+// tunable with WithPool). The maximum counts idle, checked-out, and
+// in-progress connections. At capacity, GetConnection waits for a slot,
+// context cancellation, or shutdown. ReturnConnection releases the lease.
+// Call does both for you. Close is idempotent. It closes idle connections,
+// wakes waiting checkouts with chain.closed, and closes connections that
+// finish creation or are returned after shutdown.
 //
 // # Call lifecycle
 //

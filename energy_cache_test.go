@@ -2,10 +2,13 @@ package tronlib
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"google.golang.org/grpc/status"
 
 	"github.com/kslamph/tronlib/v2/pb/api"
 	"github.com/kslamph/tronlib/v2/tron"
@@ -112,5 +115,88 @@ func TestEnergyPriceReturnsDefensiveCopy(t *testing.T) {
 	}
 	if p1 == p2 {
 		t.Error("EnergyPrice returned the same pointer twice; the cached value is exposed for mutation")
+	}
+}
+
+// priceWaitContext signals that EnergyPrice has reached its refresh wait.
+type priceWaitContext struct {
+	context.Context
+	waiting chan struct{}
+}
+
+func (ctx priceWaitContext) Done() <-chan struct{} {
+	select {
+	case ctx.waiting <- struct{}{}:
+	default:
+	}
+	return ctx.Context.Done()
+}
+
+func TestEnergyPriceWaiterCanCancelDuringRefresh(t *testing.T) {
+	ctx, stop := context.WithTimeout(t.Context(), 5*time.Second)
+	defer stop()
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	f := &fakeFacadeServer{
+		EnergyPrices: func(callCtx context.Context, _ *api.EmptyMessage) (*api.PricesResponseMessage, error) {
+			close(entered)
+			select {
+			case <-release:
+				return &api.PricesResponseMessage{Prices: "1691500000000:420"}, nil
+			case <-callCtx.Done():
+				return nil, status.FromContextError(callCtx.Err()).Err()
+			}
+		},
+	}
+	c := newFacadeTestClient(t, f)
+	refresh := make(chan error, 1)
+	go func() {
+		_, err := c.EnergyPrice(ctx)
+		refresh <- err
+	}()
+	select {
+	case <-entered:
+	case <-ctx.Done():
+		t.Fatal("price refresh did not reach the fake server")
+	}
+
+	waiting := make(chan struct{}, 1)
+	waitCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	waiter := make(chan error, 1)
+	go func() {
+		_, err := c.EnergyPrice(priceWaitContext{waitCtx, waiting})
+		waiter <- err
+	}()
+	select {
+	case <-waiting:
+	case <-ctx.Done():
+		t.Fatal("second caller did not wait for the outstanding refresh")
+	}
+	cancel()
+	select {
+	case err := <-waiter:
+		if !tron.HasCode(err, tron.CodeChainTimeout) || !errors.Is(err, context.Canceled) {
+			t.Fatalf("waiting EnergyPrice returned %v, want chain.timeout wrapping context.Canceled", err)
+		}
+	case <-ctx.Done():
+		t.Fatal("canceled waiter did not return during the outstanding refresh")
+	}
+
+	close(release)
+	select {
+	case err := <-refresh:
+		if err != nil {
+			t.Fatalf("original refresh failed: %v", err)
+		}
+	case <-ctx.Done():
+		t.Fatal("original refresh did not complete")
+	}
+	p, err := c.EnergyPrice(ctx)
+	if err != nil || p.SunPerEnergy != 420 {
+		t.Fatalf("cached EnergyPrice = %+v, %v; want 420 SUN per energy", p, err)
+	}
+	if n := f.energyPricesCalls.Load(); n != 1 {
+		t.Errorf("GetEnergyPrices called %d times, want 1", n)
 	}
 }

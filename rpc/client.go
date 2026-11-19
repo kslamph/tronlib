@@ -139,8 +139,9 @@ func WithTimeout(d time.Duration) DialOption {
 }
 
 // WithPool configures the initial and maximum connections for the pool:
-//   - initConnections: connections created on demand up front (default: 1)
-//   - maxConnections: maximum number of connections in the pool (default: 5)
+//   - initConnections: initial size setting validated against the maximum (default: 1)
+//     Connections are created on demand.
+//   - maxConnections: total limit across idle, checked-out, and in-progress connections (default: 5)
 func WithPool(initConnections, maxConnections int) DialOption {
 	return func(co *clientOptions) {
 		co.initConnections = initConnections
@@ -249,8 +250,8 @@ func Dial(ctx context.Context, endpoint string, opts ...DialOption) (*Client, er
 }
 
 // GetConnection safely gets a connection from the pool. Use ReturnConnection
-// to give it back — or Call, which does both. After Close this fails with
-// chain.closed.
+// to give it back — or Call, which does both. At capacity it waits for a
+// connection, context cancellation, or pool shutdown.
 func (c *Client) GetConnection(ctx context.Context) (*grpc.ClientConn, error) {
 	if c == nil {
 		return nil, &tron.Error{
@@ -267,11 +268,8 @@ func (c *Client) GetConnection(ctx context.Context) (*grpc.ClientConn, error) {
 		}
 	}
 
-	// Check if context is already cancelled
-	select {
-	case <-ctx.Done():
-		return nil, &tron.Error{Code: tron.CodeChainTimeout, Op: "rpc.GetConnection", Cause: ctx.Err()}
-	default:
+	if err := ctx.Err(); err != nil {
+		return nil, &tron.Error{Code: tron.CodeChainTimeout, Op: "rpc.GetConnection", Cause: err}
 	}
 
 	// Apply client timeout if context doesn't have a deadline.
@@ -299,25 +297,20 @@ func (c *Client) GetConnection(ctx context.Context) (*grpc.ClientConn, error) {
 	return conn, nil
 }
 
-// ReturnConnection safely returns a connection to the pool. It is a no-op on
-// a closed client and safe to call with nil.
+// ReturnConnection returns a connection checked out from this client.
+// After shutdown it closes the connection. Passing nil is safe.
 func (c *Client) ReturnConnection(conn *grpc.ClientConn) {
-	if c == nil || atomic.LoadInt32(&c.closed) == 1 {
-		return
-	}
-	if c.pool != nil {
+	if c != nil && c.pool != nil {
 		c.pool.put(conn)
 	}
 }
 
 // Close closes the client and all pooled connections. Idempotent.
 func (c *Client) Close() error {
-	if !atomic.CompareAndSwapInt32(&c.closed, 0, 1) {
-		return nil // Already closed
-	}
 	if c.pool != nil {
 		c.pool.close()
 	}
+	atomic.StoreInt32(&c.closed, 1)
 	return nil
 }
 
@@ -340,157 +333,132 @@ func (c *Client) IsConnected() bool {
 	return atomic.LoadInt32(&c.closed) == 0
 }
 
-// errPoolClosed is returned by get when the pool's channel has been closed by
-// close(); GetConnection maps it to chain.closed.
+// errPoolClosed is mapped to chain.closed by GetConnection.
 var errPoolClosed = errors.New("connection pool closed")
 
-// --- Connection pool (ported from v1 pkg/client/connection.go) ---
-
-// connPool manages a pool of gRPC client connections.
-// For testing purposes, GetFunc can be overridden to mock connection behavior.
+// connPool bounds the sum of idle connections, leases and factory reservations.
 type connPool struct {
-	mu sync.Mutex
-	// closed is guarded by mu. put() checks it and sends to conns while still
-	// holding mu, so no send to p.conns can happen after close(p.conns).
-	closed bool
-	// inPool tracks conns currently sitting in the channel so a double return
-	// of the same conn cannot add a second entry (double-return guard).
-	inPool      map[*grpc.ClientConn]struct{}
-	conns       chan *grpc.ClientConn
-	factory     func(ctx context.Context) (*grpc.ClientConn, error)
-	initialSize int
+	mu      sync.Mutex
+	closed  bool
+	changed chan struct{}
+	idle    []*grpc.ClientConn
+	leased  map[*grpc.ClientConn]struct{}
+	dialing int
 
-	// For testing only: A function to override the Get method's behavior.
-	getFunc func(ctx context.Context) (*grpc.ClientConn, error)
+	max     int
+	factory func(ctx context.Context) (*grpc.ClientConn, error)
 }
 
-// newConnPool creates a new connection pool.
-func newConnPool(factory func(ctx context.Context) (*grpc.ClientConn, error), initialSize int, capacity int) (*connPool, error) {
+func newConnPool(factory func(ctx context.Context) (*grpc.ClientConn, error), initialSize, capacity int) (*connPool, error) {
 	if initialSize < 0 || capacity <= 0 || initialSize > capacity {
 		return nil, errors.New("invalid pool configuration")
 	}
 
-	p := &connPool{
-		conns:       make(chan *grpc.ClientConn, capacity),
-		factory:     factory,
-		initialSize: initialSize,
-		inPool:      make(map[*grpc.ClientConn]struct{}),
-	}
-
-	// Don't create initial connections - let them be created on demand
-	// This allows the pool to be created even if the target is not available
-
-	return p, nil
+	// Connections are created on demand.
+	return &connPool{
+		changed: make(chan struct{}),
+		leased:  make(map[*grpc.ClientConn]struct{}),
+		max:     capacity,
+		factory: factory,
+	}, nil
 }
 
-// capacity returns the pool's maximum number of connections.
 func (p *connPool) capacity() int {
-	if p == nil || p.conns == nil {
-		return 0
-	}
-	return cap(p.conns)
+	return p.max
 }
 
-// take removes a received conn from the inPool set under mu.
-func (p *connPool) take(conn *grpc.ClientConn) *grpc.ClientConn {
-	p.mu.Lock()
-	delete(p.inPool, conn)
-	p.mu.Unlock()
-	return conn
+// notify wakes waiters to recheck pool state. Call with mu held.
+func (p *connPool) notify() {
+	close(p.changed)
+	p.changed = make(chan struct{})
 }
 
-// get retrieves a connection from the pool. If no connection is available,
-// it will try to create a new one if the pool has not reached its capacity.
 func (p *connPool) get(ctx context.Context) (*grpc.ClientConn, error) {
-	// If a mock GetFunc is provided, use it
-	if p.getFunc != nil {
-		return p.getFunc(ctx)
-	}
-
-	select {
-	case conn := <-p.conns:
-		return healthyOrNew(p, ctx, p.take(conn))
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	default:
+	for {
 		p.mu.Lock()
-		if len(p.conns) < cap(p.conns) {
-			conn, err := p.factory(ctx)
+		if p.closed {
 			p.mu.Unlock()
-			if err != nil {
-				return nil, fmt.Errorf("connection failed: %w", err)
-			}
-			return conn, nil
+			return nil, errPoolClosed
 		}
+		if err := ctx.Err(); err != nil {
+			p.mu.Unlock()
+			return nil, err
+		}
+		if n := len(p.idle); n > 0 {
+			conn := p.idle[n-1]
+			p.idle[n-1] = nil
+			p.idle = p.idle[:n-1]
+			if conn.GetState() == connectivity.Ready {
+				p.leased[conn] = struct{}{}
+				p.mu.Unlock()
+				return conn, nil
+			}
+			// Keep the old connection's slot reserved through replacement.
+			p.dialing++
+			p.mu.Unlock()
+			_ = conn.Close()
+			return p.dial(ctx)
+		}
+		if len(p.leased)+p.dialing < p.max {
+			p.dialing++
+			p.mu.Unlock()
+			return p.dial(ctx)
+		}
+		changed := p.changed
 		p.mu.Unlock()
-		// Wait for a connection to be returned to the pool. mu is NOT held
-		// here: put() needs it to return a conn, so holding it through this
-		// blocking receive would deadlock (v1 got away with it because put
-		// was lock-free — and racy).
+
 		select {
-		case conn := <-p.conns:
-			return healthyOrNew(p, ctx, p.take(conn))
+		case <-changed:
 		case <-ctx.Done():
-			return nil, ctx.Err()
 		}
 	}
 }
 
-// healthyOrNew replaces a pooled connection that is not Ready
-// with a fresh one from the factory.
-func healthyOrNew(p *connPool, ctx context.Context, conn *grpc.ClientConn) (*grpc.ClientConn, error) {
-	if conn == nil {
-		// Only close(p.conns) yields a nil receive; the pool is closed.
-		return nil, errPoolClosed
+func (p *connPool) dial(ctx context.Context) (*grpc.ClientConn, error) {
+	conn, err := p.factory(ctx)
+
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.dialing--
+	switch {
+	case p.closed:
+		err = errPoolClosed
+	case ctx.Err() != nil:
+		err = ctx.Err()
+	case err != nil:
+		err = fmt.Errorf("connection failed: %w", err)
+	case conn == nil:
+		err = errors.New("connection factory returned no connection")
 	}
-	if conn.GetState() != connectivity.Ready {
-		// Connection is not ready, close it and create a new one
-		_ = conn.Close()
-		conn, err := p.factory(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("connection failed: %w", err)
+	if err != nil {
+		if conn != nil {
+			_ = conn.Close()
 		}
-		return conn, nil
+		if !p.closed {
+			p.notify()
+		}
+		return nil, err
 	}
+	p.leased[conn] = struct{}{}
 	return conn, nil
 }
 
-// put returns a connection to the pool.
 func (p *connPool) put(conn *grpc.ClientConn) {
-	if conn == nil {
-		return
-	}
-	if p.conns == nil {
-		// No backing channel (tests override get); close to avoid leaks.
-		_ = conn.Close()
-		return
-	}
-
-	// The closed check and the channel send happen under the same mutex as
-	// close(), so a put that passes the check cannot race with close(p.conns).
 	p.mu.Lock()
 	defer p.mu.Unlock()
+
+	if _, ok := p.leased[conn]; !ok {
+		return
+	}
+	delete(p.leased, conn)
 	if p.closed {
-		// Pool closed concurrently: close the conn instead of sending on a
-		// closed channel (which would panic).
 		_ = conn.Close()
 		return
 	}
-	if _, dup := p.inPool[conn]; dup {
-		// Double return of the same conn: ignore the duplicate entry so one
-		// conn can never be handed to two callers at once.
-		return
-	}
-	select {
-	case p.conns <- conn:
-		p.inPool[conn] = struct{}{}
-	default:
-		// Pool is full, close the connection and ignore close error
-		_ = conn.Close()
-	}
+	p.idle = append(p.idle, conn)
+	p.notify()
 }
 
-// close closes all connections in the pool.
 func (p *connPool) close() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -499,14 +467,9 @@ func (p *connPool) close() {
 		return
 	}
 	p.closed = true
-
-	if p.conns == nil {
-		// Nothing to close in test/fake pools.
-		return
-	}
-
-	close(p.conns)
-	for conn := range p.conns {
+	close(p.changed)
+	for _, conn := range p.idle {
 		_ = conn.Close()
 	}
+	p.idle = nil
 }
