@@ -5,6 +5,7 @@ import (
 
 	"github.com/kslamph/tronlib/v2/pb/api"
 	"github.com/kslamph/tronlib/v2/pb/core"
+	"github.com/kslamph/tronlib/v2/tron"
 )
 
 // Transaction related gRPC calls (1:1 port of lowlevel/transaction.go).
@@ -18,9 +19,26 @@ func CreateTransaction2(cp ConnProvider, ctx context.Context, req *core.Transfer
 
 // BroadcastTransaction broadcasts a signed transaction
 func BroadcastTransaction(cp ConnProvider, ctx context.Context, req *core.Transaction) (*api.Return, error) {
-	return Call(cp, ctx, "broadcast transaction", func(client api.WalletClient, ctx context.Context) (*api.Return, error) {
+	ret, _, err := BroadcastTransactionWithInvocation(cp, ctx, req)
+	return ret, err
+}
+
+// BroadcastTransactionWithInvocation reports whether the WalletClient method
+// was called. Invocation does not establish that the request reached the node.
+func BroadcastTransactionWithInvocation(cp ConnProvider, ctx context.Context, req *core.Transaction) (*api.Return, bool, error) {
+	const op = "broadcast transaction"
+	if err := ctx.Err(); err != nil {
+		return nil, false, &tron.Error{Code: tron.CodeChainTimeout, Op: op, Cause: err}
+	}
+	invoked := false
+	ret, err := Call(cp, ctx, op, func(client api.WalletClient, ctx context.Context) (*api.Return, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		invoked = true
 		return client.BroadcastTransaction(ctx, req)
 	})
+	return ret, invoked, err
 }
 
 // GetTransactionById gets transaction by ID

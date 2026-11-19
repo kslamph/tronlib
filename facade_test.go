@@ -14,6 +14,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"net"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -561,7 +562,7 @@ func TestWaitForSolidDelegatesToSolidityEndpoint(t *testing.T) {
 		return facadeFoundInfo(in.GetValue()), nil
 	}
 	c := newFacadeTestClient(t, f)
-	got, err := c.WaitForSolid(context.Background(), "aabb")
+	got, err := c.WaitForSolid(context.Background(), strings.Repeat("ab", 32))
 	if err != nil {
 		t.Fatalf("WaitForSolid: %v", err)
 	}
@@ -616,7 +617,7 @@ func TestEventsDelegatesToLogsFor(t *testing.T) {
 		}), nil
 	}
 	c := newFacadeTestClient(t, f)
-	logs, err := c.Events(context.Background(), "aabb")
+	logs, err := c.Events(context.Background(), strings.Repeat("ab", 32))
 	if err != nil {
 		t.Fatalf("Events: %v", err)
 	}

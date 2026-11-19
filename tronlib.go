@@ -301,17 +301,17 @@ func (c *Client) Contract(_ context.Context, addr Address) (*contract.Instance, 
 	return contract.NewInstance(c.inner, addr)
 }
 
-// Broadcast submits a signed transaction to the node and returns a Receipt.
-// A node-level rejection is a Receipt (r.OK() reports it), not an error.
+// Broadcast submits a signed transaction and returns the node's answer as a
+// Receipt. Check Receipt.OK() for rejection. An unresolved invocation
+// returns chain.unconfirmed with the TxID and cause. Use Wait with that TxID
+// before rebuilding or signing a replacement.
 func (c *Client) Broadcast(ctx context.Context, t Tx) (*Receipt, error) {
 	return tx.Broadcast(ctx, c.inner, t)
 }
 
-// Wait polls until the transaction is included and executed, and returns
-// the parsed Receipt. Call it only on a broadcast the node accepted
-// (Receipt.OK()) — a rejected transaction never lands and Wait would poll
-// until the context deadline. Inclusion is not finality; use WaitForSolid
-// for custody or deposit-crediting semantics.
+// Wait polls the FullNode for the receipt matching the 64-character hex TxID.
+// Use it after acceptance or to reconcile an unknown broadcast outcome.
+// Use WaitForSolid for custody or deposit-crediting semantics.
 func (c *Client) Wait(ctx context.Context, txid string) (*Receipt, error) {
 	return tx.Wait(ctx, c.inner, txid)
 }
