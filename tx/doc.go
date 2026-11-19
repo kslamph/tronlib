@@ -72,15 +72,16 @@
 //
 // # The double-spend rule
 //
-// Broadcast performs one reconciliation poll on an ambiguous timeout. A
-// timeout after the broadcast has landed returns chain.unconfirmed with the
-// txid populated and Next = ActionWait: re-broadcasting the identical signed
-// payload cannot double-spend (a TRON txid is a pure function of raw_data and
-// the node deduplicates), but REBUILDING gets a new TAPOS reference and a new
-// txid — that is what spends twice. Never rebuild-and-resign until the
-// original txid's receipt is confirmed absent or failed.
+// When the broadcast RPC has been invoked but returns no node response,
+// Broadcast checks the FullNode once if the caller's context is still active.
+// If the outcome remains unknown, it returns chain.unconfirmed with the
+// TxID, underlying cause and ActionWait. Use Wait with the same TxID and
+// a fresh context. Rebuilding and signing before resolving the original
+// outcome can spend twice because a replacement has a different TxID.
+// A failed lookup or an absent receipt alone does not establish that the
+// original transaction failed.
 //
-// # Deviations from the node's RPC surface
+// // # Deviations from the node's RPC surface
 //
 //   - EnergyEstimate carries only Energy: the EstimateEnergy RPC
 //     (api.EstimateEnergyMessage) exposes only the penalty-inclusive total (the

@@ -1,10 +1,17 @@
 package tx
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/kslamph/tronlib/v2/pb/api"
 	"github.com/kslamph/tronlib/v2/pb/core"
@@ -29,14 +36,11 @@ const pollInterval = 500 * time.Millisecond
 // name in NodeCode — the three codes have different remedies.
 // r.OK() reports success. Transport failures still return *tron.Error.
 //
-// On an ambiguous chain.timeout from the broadcast, Broadcast performs ONE
-// reconciliation poll (GetTransactionInfoById). If the transaction was
-// found, the real receipt is returned. If not, the error is
-// chain.unconfirmed with the txid populated and Next = ActionWait, with the
-// rule the agent must learn in the Hint: poll Wait(txid); do NOT rebuild and
-// resign — resending identical bytes is deduplicated (a txid is a pure
-// function of raw_data), but rebuilding gets a new TAPOS reference and a new
-// txid, and THAT spends twice.
+// If the invocation returns no node response, Broadcast makes at most one
+// FullNode lookup while the caller's context permits. If that lookup cannot
+// establish the outcome, Broadcast returns chain.unconfirmed with the TxID,
+// original cause and ActionWait. Poll that TxID before rebuilding or signing
+// a replacement transaction.
 func Broadcast(ctx context.Context, cp rpc.ConnProvider, t Tx) (*Receipt, error) {
 	const op = "tx.Broadcast"
 	if t == nil {
@@ -63,14 +67,16 @@ func Broadcast(ctx context.Context, cp rpc.ConnProvider, t Tx) (*Receipt, error)
 			Hint: "call Sign(...) with at least one key.Signer before Broadcast",
 		}
 	}
-	txid := t.ID()
-
-	ret, err := rpc.BroadcastTransaction(cp, ctx, t.Transaction())
+	id, err := rawDigest(raw)
 	if err != nil {
-		if tron.HasCode(err, tron.CodeChainTimeout) {
-			// Ambiguous: the broadcast may or may not have landed. One
-			// reconciliation poll, then the wait-and-do-not-resend answer.
-			return reconcileAfterBroadcast(ctx, cp, op, txid)
+		return nil, &tron.Error{Code: tron.CodeTxInvalidArgument, Op: op, Cause: err}
+	}
+	txid := hex.EncodeToString(id)
+
+	ret, invoked, err := rpc.BroadcastTransactionWithInvocation(cp, ctx, t.Transaction())
+	if err != nil {
+		if invoked {
+			return reconcileAfterBroadcast(ctx, cp, id, err)
 		}
 		return nil, err
 	}
@@ -87,79 +93,132 @@ func Broadcast(ctx context.Context, cp rpc.ConnProvider, t Tx) (*Receipt, error)
 	return &Receipt{TxID: txid, NodeCode: api.Return_SUCCESS.String()}, nil
 }
 
-// reconcileAfterBroadcast is Broadcast's single reconciliation poll after an
-// ambiguous timeout.
-func reconcileAfterBroadcast(ctx context.Context, cp rpc.ConnProvider, op, txid string) (*Receipt, error) {
-	id, _ := hex.DecodeString(txid)
-	info, err := rpc.GetTransactionInfoById(cp, ctx, &api.BytesMessage{Value: id})
-	if err == nil && len(info.GetId()) > 0 {
-		return receiptFromInfo(info, false), nil
+// reconcileAfterBroadcast makes at most one lookup after an ambiguous invocation.
+func reconcileAfterBroadcast(ctx context.Context, cp rpc.ConnProvider, id []byte, cause error) (*Receipt, error) {
+	const op = "tx.Broadcast"
+	if ctx.Err() == nil {
+		info, err := getTxInfo(ctx, cp, op, id, false)
+		switch {
+		case err != nil:
+			cause = errors.Join(cause, err)
+		case info != nil:
+			return receiptFromInfo(info, false), nil
+		}
+	} else if !errors.Is(cause, ctx.Err()) {
+		cause = errors.Join(cause, ctx.Err())
 	}
 	return nil, &tron.Error{
-		Code: tron.CodeChainUnconfirmed,
-		Op:   op,
-		TxID: txid,
-		Next: tron.ActionWait,
-		Hint: "poll Wait(txid) — do NOT rebuild and resign; resending identical bytes is deduplicated, rebuilding spends twice",
+		Code:  tron.CodeChainUnconfirmed,
+		Op:    op,
+		TxID:  hex.EncodeToString(id),
+		Cause: cause,
+		Next:  tron.ActionWait,
+		Hint:  "poll Wait(txid) with a fresh context. Only consider a replacement after resolving the original outcome",
 	}
 }
 
-// Wait polls the FullNode receipt (GetTransactionInfoById) until the
-// transaction is included and executed, and returns the parsed Receipt.
-// Call it only on a broadcast the node accepted (Receipt.OK()): a
-// transaction the node rejected never lands, so Wait on it polls until
-// the context deadline. Inclusion is not finality: TRON reaches practical
-// finality when a block is solidified (~a minute) — use WaitForSolid for
-// custody or deposit-crediting semantics. Receipt.Solidified() is false here.
-//
-// Poll errors are transient: a failed poll is retried until
-// the context is done, which surfaces as chain.timeout.
+// Wait polls the FullNode for an execution receipt. Use it after acceptance
+// or to reconcile an unknown broadcast outcome. Use WaitForSolid when
+// solidification is required. Wait retries absent receipts and transient RPC
+// failures until the context ends, and returns terminal lookup errors promptly.
 func Wait(ctx context.Context, cp rpc.ConnProvider, txid string) (*Receipt, error) {
 	return pollReceipt(ctx, cp, "tx.Wait", txid, false)
 }
 
-// WaitForSolid polls the Solidity endpoint (GetTransactionInfoById on
-// WalletSolidity) until the transaction appears there — solidified
-// semantics, the finality-aware variant of Wait, including Wait's rule
-// that it is called only on a broadcast the node accepted. A receipt from
-// the solidity node reports Solidified() == true.
+// WaitForSolid polls the Solidity endpoint with the same lookup and error
+// rules as Wait. A matching receipt reports Solidified() == true.
 func WaitForSolid(ctx context.Context, cp rpc.ConnProvider, txid string) (*Receipt, error) {
 	return pollReceipt(ctx, cp, "tx.WaitForSolid", txid, true)
 }
 
-// pollReceipt is the shared polling loop of Wait/WaitForSolid.
-func pollReceipt(ctx context.Context, cp rpc.ConnProvider, op, txid string, solid bool) (*Receipt, error) {
+func decodeTxID(txid, op string) ([]byte, error) {
 	id, err := hex.DecodeString(txid)
-	if err != nil || len(id) == 0 {
+	if err != nil || len(id) != sha256.Size {
 		return nil, &tron.Error{
 			Code: tron.CodeTxInvalidArgument,
 			Op:   op,
 			Hint: "txid must be the 64-hex-character transaction id (tx.ID())",
 		}
 	}
+	return id, nil
+}
+
+func pollReceipt(ctx context.Context, cp rpc.ConnProvider, op, txid string, solid bool) (*Receipt, error) {
+	id, err := decodeTxID(txid, op)
+	if err != nil {
+		return nil, err
+	}
 	ticker := time.NewTicker(pollInterval)
 	defer ticker.Stop()
 	for {
-		info, err := getTxInfo(ctx, cp, solid, id)
-		if err == nil && len(info.GetId()) > 0 {
+		info, err := getTxInfo(ctx, cp, op, id, solid)
+		if info != nil {
 			return receiptFromInfo(info, solid), nil
+		}
+		if err != nil && (ctx.Err() != nil || !retryTxInfo(err)) {
+			return nil, err
 		}
 		select {
 		case <-ctx.Done():
-			return nil, &tron.Error{Code: tron.CodeChainTimeout, Op: op, Cause: ctx.Err()}
+			return nil, txInfoContextError(ctx.Err(), op, id)
 		case <-ticker.C:
 		}
 	}
 }
 
-// getTxInfo fetches the transaction info from the FullNode or Solidity
-// endpoint depending on solid.
-func getTxInfo(ctx context.Context, cp rpc.ConnProvider, solid bool, id []byte) (*core.TransactionInfo, error) {
-	req := &api.BytesMessage{Value: id}
-	if solid {
-		return rpc.GetTransactionInfoByIdSolidity(cp, ctx, req)
+func retryTxInfo(err error) bool {
+	if tron.HasCode(err, tron.CodeChainTimeout) {
+		return true
 	}
-	return rpc.GetTransactionInfoById(cp, ctx, req)
+	switch status.Code(err) {
+	case codes.Unavailable, codes.ResourceExhausted:
+		return true
+	default:
+		return false
+	}
+}
+
+func txInfoContextError(err error, op string, id []byte) error {
+	return &tron.Error{Code: tron.CodeChainTimeout, Op: op, TxID: hex.EncodeToString(id), Cause: err}
+}
+
+// getTxInfo returns a matching receipt, nil for absence, or a lookup error.
+func getTxInfo(ctx context.Context, cp rpc.ConnProvider, op string, id []byte, solid bool) (*core.TransactionInfo, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, txInfoContextError(err, op, id)
+	}
+	if cp == nil {
+		return nil, &tron.Error{Code: tron.CodeChainConnection, Op: op, Hint: "dial a node with rpc.Dial"}
+	}
+	req := &api.BytesMessage{Value: id}
+	var info *core.TransactionInfo
+	var err error
+	if solid {
+		info, err = rpc.GetTransactionInfoByIdSolidity(cp, ctx, req)
+	} else {
+		info, err = rpc.GetTransactionInfoById(cp, ctx, req)
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, txInfoContextError(ctxErr, op, id)
+	}
+	if status.Code(err) == codes.NotFound {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if info == nil || proto.Equal(info, &core.TransactionInfo{}) {
+		return nil, nil
+	}
+	if !bytes.Equal(info.GetId(), id) {
+		return nil, &tron.Error{
+			Code:  tron.CodeRPCMethodFailed,
+			Op:    op,
+			TxID:  hex.EncodeToString(id),
+			Cause: fmt.Errorf("node returned transaction info with ID %x", info.GetId()),
+		}
+	}
+	return info, nil
 }
 
 // mappedReturnCode maps a failed node api.Return onto the v2 code by

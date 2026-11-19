@@ -109,12 +109,14 @@ the first call. If you declared a network with `WithNetwork`, call
   `Unstake` starts the chain's cooldown rather than returning TRX —
   `WithdrawUnstaked` claims the matured balance. `ClaimRewards` is voting
   rewards, a different balance again.
-- `Client.Broadcast` returns a `Receipt` for node-level rejections —
-  `rec.OK()` reports them; they are not Go errors. Check `rec.OK()` before
-  waiting: a rejected transaction never lands, so `Wait` on it polls until
-  the context deadline.
-- `Client.Wait` reports inclusion; use `WaitForSolid` for custody or
-  deposit-crediting semantics.
+- `Client.Broadcast` returns a `Receipt` for node-level rejections.
+  Check `rec.OK()` before waiting for inclusion. If the outcome is unknown,
+  `chain.unconfirmed` carries the transaction ID and underlying error.
+  Poll that ID with `Client.Wait` and a fresh context before rebuilding
+  or signing a replacement.
+- `Client.Wait` reports inclusion. Use `WaitForSolid` for custody or
+  deposit-crediting semantics. Both require the 64-character hex transaction
+  ID and return terminal lookup errors promptly.
 - Multi-signature transactions can travel between signers:
   `tronlib.Encode` / `tronlib.Decode` carry a partially signed transaction,
   `tronlib.Sign` adds a signature, and `Account(owner).Permissions().SignWeight`

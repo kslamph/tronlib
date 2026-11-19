@@ -7,11 +7,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
 	"github.com/kslamph/tronlib/v2/pb/api"
 	"github.com/kslamph/tronlib/v2/pb/core"
+	"github.com/kslamph/tronlib/v2/rpc"
 	"github.com/kslamph/tronlib/v2/tron"
 )
 
@@ -218,8 +222,11 @@ func TestWaitPollsUntilFound(t *testing.T) {
 	var polls int
 	f.TxInfo = func(ctx context.Context, in *api.BytesMessage) (*core.TransactionInfo, error) {
 		polls++
-		if polls < 3 {
-			return &core.TransactionInfo{}, nil // not yet
+		switch polls {
+		case 1:
+			return nil, status.Error(codes.NotFound, "not indexed yet")
+		case 2:
+			return nil, status.Error(codes.Unavailable, "temporarily unavailable")
 		}
 		return foundInfo(in.Value), nil
 	}
@@ -254,4 +261,163 @@ func TestWaitContextTimeout(t *testing.T) {
 	if !tron.HasCode(err, tron.CodeChainTimeout) {
 		t.Fatalf("err = %v, want chain.timeout", err)
 	}
+}
+
+type broadcastAcquireProvider struct {
+	rpc.ConnProvider
+	acquire func(context.Context) (*grpc.ClientConn, error)
+}
+
+func (p broadcastAcquireProvider) GetConnection(ctx context.Context) (*grpc.ClientConn, error) {
+	return p.acquire(ctx)
+}
+
+func TestBroadcastAcquisitionFailureIsNotAmbiguous(t *testing.T) {
+	f := &fakeWalletServer{}
+	signed, _ := signedNative(t, f)
+	cp := newTxTestClient(t, f)
+
+	t.Run("acquisition deadline", func(t *testing.T) {
+		calls := 0
+		provider := broadcastAcquireProvider{cp, func(context.Context) (*grpc.ClientConn, error) {
+			calls++
+			return nil, context.DeadlineExceeded
+		}}
+		rec, err := Broadcast(t.Context(), provider, signed)
+		assert.Nil(t, rec)
+		assert.True(t, tron.HasCode(err, tron.CodeChainTimeout), "%v", err)
+		assert.ErrorIs(t, err, context.DeadlineExceeded)
+		assert.Equal(t, 1, calls)
+	})
+
+	t.Run("canceled after acquisition", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		provider := broadcastAcquireProvider{cp, func(ctx context.Context) (*grpc.ClientConn, error) {
+			conn, err := cp.GetConnection(ctx)
+			cancel()
+			return conn, err
+		}}
+		rec, err := Broadcast(ctx, provider, signed)
+		assert.Nil(t, rec)
+		assert.True(t, tron.HasCode(err, tron.CodeChainTimeout), "%v", err)
+		assert.ErrorIs(t, err, context.Canceled)
+	})
+
+	assert.Zero(t, f.broadcastCalls.Load())
+	assert.Zero(t, f.txInfoCalls.Load())
+}
+
+func TestBroadcastUnknownAfterInvocation(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		cancel bool
+		id     []byte
+	}{
+		{name: "caller canceled", cancel: true},
+		{name: "foreign receipt", id: repeat(0xFE, 32)},
+		{name: "short receipt ID", id: []byte{0xFE}},
+		{name: "missing receipt ID"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			f := &fakeWalletServer{
+				Broadcast: func(context.Context, *core.Transaction) (*api.Return, error) {
+					if tc.cancel {
+						cancel()
+					}
+					return nil, status.Error(codes.Unavailable, "transport dropped")
+				},
+				TxInfo: func(context.Context, *api.BytesMessage) (*core.TransactionInfo, error) {
+					return foundInfo(tc.id), nil
+				},
+			}
+			signed, id := signedNative(t, f)
+			rec, err := Broadcast(ctx, newTxTestClient(t, f), signed)
+			assert.Nil(t, rec)
+			var te *tron.Error
+			require.ErrorAs(t, err, &te)
+			assert.Equal(t, tron.CodeChainUnconfirmed, te.Code)
+			assert.Equal(t, id, te.TxID)
+			assert.Equal(t, tron.ActionWait, te.Action())
+			assert.Contains(t, te.Hint, "Wait(txid)")
+			assert.EqualValues(t, 1, f.broadcastCalls.Load())
+			if tc.cancel {
+				assert.ErrorIs(t, err, context.Canceled)
+				assert.Zero(t, f.txInfoCalls.Load())
+			} else {
+				assert.Equal(t, codes.Unavailable, status.Code(err))
+				assert.ErrorContains(t, te.Cause, "tx.Broadcast: rpc.method_failed")
+				assert.EqualValues(t, 1, f.txInfoCalls.Load())
+			}
+		})
+	}
+}
+
+func TestReceiptLookupIdentityAndTerminalFailures(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		txid      string
+		info      *core.TransactionInfo
+		lookupErr error
+		want      tron.Code
+	}{
+		{name: "short input", txid: "abcd", want: tron.CodeTxInvalidArgument},
+		{name: "long input", txid: hex.EncodeToString(repeat(0xCD, 33)), want: tron.CodeTxInvalidArgument},
+		{name: "foreign ID", info: foundInfo(repeat(0xFE, 32)), want: tron.CodeRPCMethodFailed},
+		{name: "short ID", info: foundInfo([]byte{0xCD}), want: tron.CodeRPCMethodFailed},
+		{name: "missing ID on nonempty response", info: foundInfo(nil), want: tron.CodeRPCMethodFailed},
+		{name: "terminal RPC status", lookupErr: status.Error(codes.PermissionDenied, "denied"), want: tron.CodeRPCMethodFailed},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			lookup := func(context.Context, *api.BytesMessage) (*core.TransactionInfo, error) {
+				return tc.info, tc.lookupErr
+			}
+			f := &fakeWalletServer{TxInfo: lookup, TxInfoSolidity: lookup}
+			cp := newTxTestClient(t, f)
+			ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+			defer cancel()
+			id := tc.txid
+			if id == "" {
+				id = hex.EncodeToString(hexID())
+			}
+			rec, err := Wait(ctx, cp, id)
+			assert.Nil(t, rec)
+			assert.True(t, tron.HasCode(err, tc.want), "Wait: %v", err)
+			rec, err = WaitForSolid(ctx, cp, id)
+			assert.Nil(t, rec)
+			assert.True(t, tron.HasCode(err, tc.want), "WaitForSolid: %v", err)
+			logs, err := LogsFor(ctx, cp, id)
+			assert.Empty(t, logs)
+			assert.True(t, tron.HasCode(err, tc.want), "LogsFor: %v", err)
+			if tc.txid != "" {
+				assert.Zero(t, f.txInfoCalls.Load())
+				assert.Zero(t, f.txInfoSolidityCalls.Load())
+			} else {
+				assert.EqualValues(t, 2, f.txInfoCalls.Load())
+				assert.EqualValues(t, 1, f.txInfoSolidityCalls.Load())
+			}
+		})
+	}
+}
+
+func TestLogsForAbsentReceiptAndCanceledContext(t *testing.T) {
+	f := &fakeWalletServer{TxInfo: func(context.Context, *api.BytesMessage) (*core.TransactionInfo, error) {
+		return nil, status.Error(codes.NotFound, "not indexed yet")
+	}}
+	cp := newTxTestClient(t, f)
+	id := hex.EncodeToString(hexID())
+	logs, err := LogsFor(t.Context(), cp, id)
+	require.NoError(t, err)
+	assert.Empty(t, logs)
+	assert.EqualValues(t, 1, f.txInfoCalls.Load())
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	_, err = LogsFor(ctx, cp, id)
+	assert.ErrorIs(t, err, context.Canceled)
+	_, err = Wait(ctx, cp, id)
+	assert.ErrorIs(t, err, context.Canceled)
+	assert.EqualValues(t, 1, f.txInfoCalls.Load())
 }
