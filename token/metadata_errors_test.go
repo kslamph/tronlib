@@ -175,14 +175,12 @@ func TestUndecodableAnswerIsBadMetadata(t *testing.T) {
 	}
 }
 
-// TestNewRejectsUndecodableDecimals: the constructor's own decimals() read is
-// the one place a wrong scale can be baked in permanently, so an answer that
-// does not decode as a number must fail construction rather than produce a
-// Handle whose every Amount is wrong.
-func TestNewRejectsUndecodableDecimals(t *testing.T) {
+func TestNewRejectsMalformedDecimalsLength(t *testing.T) {
 	for name, answer := range map[string][]byte{
-		"truncated word": abiWord(6)[:12],
+		"truncated word": abiWord(6)[:31],
 		"empty":          {},
+		"suffix byte":    append(abiWord(6), 0),
+		"trailing word":  append(abiWord(6), abiWord(0)...),
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := &fakeTRC20Wallet{
@@ -243,4 +241,18 @@ func okExtWith(answer []byte) *api.TransactionExtention {
 		ext.ConstantResult = [][]byte{answer}
 	}
 	return ext
+}
+
+func TestNewPropagatesExplicitRevert(t *testing.T) {
+	f := &fakeTRC20Wallet{
+		TriggerConstant: func(_ context.Context, _ *core.TriggerSmartContract) (*api.TransactionExtention, error) {
+			ext := okExt()
+			ext.Result.Message = []byte("REVERT opcode executed")
+			return ext, nil
+		},
+	}
+	h, err := New(context.Background(), newTokenTestClient(t, f), testContract)
+	if h != nil || !tron.HasCode(err, tron.CodeContractReverted) {
+		t.Fatalf("New = %v, %v; want nil Handle and contract.reverted", h, err)
+	}
 }

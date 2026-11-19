@@ -33,13 +33,21 @@ func TestParseTRX(t *testing.T) {
 		errCode Code
 	}{
 		{"1.6", 1_600_000, ""}, {"0.1", 100_000, ""}, {"100.000001", 100_000_001, ""},
-		{"1e-6", 1, ""}, {"0.300000", 300_000, ""},
+		{"1e-6", 1, ""}, {"1000E-9", 1, ""}, {"1.2e+2", 120_000_000, ""},
+		{"0.300000", 300_000, ""}, {"1.0000000", 1_000_000, ""},
 		{"-1.6", -1_600_000, ""}, {"-0.000001", -1, ""}, {"-1e-6", -1, ""},
 		// The negative band is bounded by -(MaxInt64) sun, not MinInt64:
 		// ParseTRX rejects any |value| > MaxInt64, so the most negative
 		// representable TRX string is -9223372036854.775807.
 		{"-9223372036854.775807", SUN(math.MinInt64 + 1), ""},
 		{"-9223372036854.775808", 0, CodeAmountOverflow},
+		{"9223372036854775807e-6", SUN(math.MaxInt64), ""},
+		{"9223372036854775808e-6", 0, CodeAmountOverflow},
+		{"1e2147483647", 0, CodeAmountOverflow},
+		{"1e-2147483648", 0, CodeAmountTooManyDecimals},
+		{"0e2147483647", 0, ""},
+		{"0e-2147483648", 0, ""},
+		{"1e2147483648", 0, CodeAmountInvalid},
 		{"1.6666666", 0, CodeAmountTooManyDecimals},
 		{"-1.6666666", 0, CodeAmountTooManyDecimals},
 		{"1e-7", 0, CodeAmountTooManyDecimals},
@@ -48,6 +56,9 @@ func TestParseTRX(t *testing.T) {
 		{"1,234", 0, CodeAmountInvalid},
 		{"", 0, CodeAmountInvalid},
 		{"abc", 0, CodeAmountInvalid},
+		{".-1", 0, CodeAmountInvalid},
+		{"1e-", 0, CodeAmountInvalid},
+		{"1.2.3", 0, CodeAmountInvalid},
 		{"9223372036854775808", 0, CodeAmountOverflow}, // > MaxInt64 sun
 	}
 	for _, tc := range cases {

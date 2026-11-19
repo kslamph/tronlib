@@ -172,11 +172,10 @@ func TestAmountTooManyDecimals(t *testing.T) {
 	}
 }
 
-// TestAmountParseInvalid: garbage and scientific notation rejections —
-// the parse path mirrors ParseTRX's rules.
+// TestAmountParseInvalid verifies that Amount accepts only plain decimals.
 func TestAmountParseInvalid(t *testing.T) {
 	h, _ := newTestHandle(t)
-	for _, s := range []string{"", "abc", "1,5", "+1.5", "  "} {
+	for _, s := range []string{"", "abc", "1,5", "+1.5", "  ", ".-1", "1.2.3", "1e2", "1E-6", "1e+2", "0e2147483647", "1e-2147483648"} {
 		if _, err := h.Amount(s); !tron.HasCode(err, tron.CodeAmountInvalid) {
 			t.Errorf("Amount(%q): err = %v, want amount.invalid", s, err)
 		}
@@ -258,5 +257,23 @@ func TestAmountFormatted(t *testing.T) {
 	smallest := "0." + strings.Repeat("0", 254) + "1"
 	if got := newAmount(big.NewInt(1), 255).Formatted(); got != smallest {
 		t.Errorf("Formatted(1, 255) = %q, want %q", got, smallest)
+	}
+}
+
+func TestAmountUint256Boundary(t *testing.T) {
+	maxRaw := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 256), big.NewInt(1))
+	const decimals = 6
+	h := Handle{decimals: decimals}
+
+	max := newAmount(maxRaw, decimals).String()
+	got, err := h.Amount(max + "0")
+	if err != nil || got.Raw().Cmp(maxRaw) != 0 {
+		t.Fatalf("Amount(%q) = %s, %v; want raw %s", max+"0", got, err, maxRaw)
+	}
+	nextRaw := new(big.Int).Add(maxRaw, big.NewInt(1))
+	for _, s := range []string{newAmount(nextRaw, decimals).String(), strings.Repeat("9", 100)} {
+		if _, err := h.Amount(s); !tron.HasCode(err, tron.CodeAmountOverflow) {
+			t.Errorf("Amount(%q): err = %v, want amount.overflow", s, err)
+		}
 	}
 }

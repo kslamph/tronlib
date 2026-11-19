@@ -8,29 +8,11 @@
 // v2/contract's Instance. There is no Refresh: the scale is immutable for
 // the life of the Handle, so Amount parsing (Handle.Amount) and whole-
 // token scaling (Handle.Whole) are pure in-memory operations that never do
-// I/O and never need the scale passed. A malformed metadata response — a
-// decimals value outside the uint8 range 0..255, such as a non-standard
-// contract packing decimals as a wide integer — fails construction with
-// contract.bad_metadata rather than yielding a Handle that formats every
-// amount wrong forever. (Values 0..255 are all accepted: the scale comes
-// off the wire as a uint8, and the controller's finding stands — refusing
-// scales above 18 would conflate unusual-but-valid tokens with malformed
-// responses.)
+// I/O and never need the scale passed. New requires exactly one 32-byte
+// ABI word with 31 leading zero bytes and a scale of 0..255 in the last
+// byte. Malformed responses fail construction with contract.bad_metadata.
 //
-// # Why decimals is declared uint256
-//
-// contract.Result can read a declared-uint8 output (Result.Byte), so the
-// historic "uint8 accessor gap" that once motivated this workaround is
-// closed — the uint256 declaration stays for a different reason. Declared
-// uint256, the same wire word decodes through Result.BigInt() for BOTH the
-// standard uint8 form (a uint8 value fits a uint256 word exactly) and the
-// uint256-packed form some non-standard contracts emit, and the
-// malformed-metadata check
-// becomes an explicit range test instead of a decode failure. The same
-// asymmetry means BalanceOf needs no workaround: balanceOf is declared
-// uint256 and Result.BigInt() is its accessor.
-//
-// # Immutable amounts
+// // # Immutable amounts
 //
 // Amount is a value type over the raw *big.Int: Raw() returns a copy, so
 // mutating a returned raw cannot corrupt an Amount, and String() is the
