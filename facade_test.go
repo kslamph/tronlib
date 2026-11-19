@@ -98,28 +98,28 @@ func (f *fakeFacadeServer) CreateTransaction2(ctx context.Context, in *core.Tran
 	if f.CreateTx2 != nil {
 		return f.CreateTx2(ctx, in)
 	}
-	return facadeTransferExt(), nil
+	return facadeBaseExt(facadeContractAny(core.Transaction_Contract_TransferContract, in)), nil
 }
 
 func (f *fakeFacadeServer) TransferAsset2(ctx context.Context, in *core.TransferAssetContract) (*api.TransactionExtention, error) {
 	if f.TransferAssetFn != nil {
 		return f.TransferAssetFn(ctx, in)
 	}
-	return facadeAssetExt(), nil
+	return facadeBaseExt(facadeContractAny(core.Transaction_Contract_TransferAssetContract, in)), nil
 }
 
 func (f *fakeFacadeServer) DeployContract(ctx context.Context, in *core.CreateSmartContract) (*api.TransactionExtention, error) {
 	if f.Deploy != nil {
 		return f.Deploy(ctx, in)
 	}
-	return facadeDeployExt(), nil
+	return facadeBaseExt(facadeContractAny(core.Transaction_Contract_CreateSmartContract, in)), nil
 }
 
 func (f *fakeFacadeServer) TriggerContract(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
 	if f.Trigger != nil {
 		return f.Trigger(ctx, in)
 	}
-	return facadeTriggerExt(), nil
+	return facadeBaseExt(facadeContractAny(core.Transaction_Contract_TriggerSmartContract, in)), nil
 }
 
 func (f *fakeFacadeServer) TriggerConstantContract(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {

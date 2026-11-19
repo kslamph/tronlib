@@ -118,14 +118,14 @@ func (f *fakeWalletServer) CreateTransaction2(ctx context.Context, in *core.Tran
 	if f.CreateTx2 != nil {
 		return f.CreateTx2(ctx, in)
 	}
-	return transferExt(), nil
+	return nativeOpExt(core.Transaction_Contract_TransferContract, in), nil
 }
 
 func (f *fakeWalletServer) TriggerContract(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
 	if f.Trigger != nil {
 		return f.Trigger(ctx, in)
 	}
-	return triggerExt(), nil
+	return nativeOpExt(core.Transaction_Contract_TriggerSmartContract, in), nil
 }
 
 func (f *fakeWalletServer) TriggerConstantContract(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
@@ -187,14 +187,14 @@ func (f *fakeWalletServer) DeployContract(ctx context.Context, in *core.CreateSm
 	if f.Deploy != nil {
 		return f.Deploy(ctx, in)
 	}
-	return deployExt(), nil
+	return nativeOpExt(core.Transaction_Contract_CreateSmartContract, in), nil
 }
 
 func (f *fakeWalletServer) TransferAsset2(ctx context.Context, in *core.TransferAssetContract) (*api.TransactionExtention, error) {
 	if f.TransferAssetFn != nil {
 		return f.TransferAssetFn(ctx, in)
 	}
-	return assetExt(), nil
+	return nativeOpExt(core.Transaction_Contract_TransferAssetContract, in), nil
 }
 
 func (f *fakeWalletServer) BroadcastTransaction(ctx context.Context, in *core.Transaction) (*api.Return, error) {
@@ -224,35 +224,25 @@ func (f *fakeWalletServer) GetContractInfo(ctx context.Context, in *api.BytesMes
 	return &core.SmartContractDataWrapper{SmartContract: &core.SmartContract{}}, nil
 }
 
-// manageExt is the canned build response for the contract management RPCs:
-// a transaction shell with raw data (no contract message needed — the
-// management builders never decode it).
-func manageExt() *api.TransactionExtention {
-	return &api.TransactionExtention{
-		Result:      okResult(),
-		Transaction: &core.Transaction{RawData: &core.TransactionRaw{}},
-	}
-}
-
 func (f *fakeWalletServer) UpdateSetting(ctx context.Context, in *core.UpdateSettingContract) (*api.TransactionExtention, error) {
 	if f.UpdateSettingFn != nil {
 		return f.UpdateSettingFn(ctx, in)
 	}
-	return manageExt(), nil
+	return nativeOpExt(core.Transaction_Contract_UpdateSettingContract, in), nil
 }
 
 func (f *fakeWalletServer) UpdateEnergyLimit(ctx context.Context, in *core.UpdateEnergyLimitContract) (*api.TransactionExtention, error) {
 	if f.UpdateEnergyFn != nil {
 		return f.UpdateEnergyFn(ctx, in)
 	}
-	return manageExt(), nil
+	return nativeOpExt(core.Transaction_Contract_UpdateEnergyLimitContract, in), nil
 }
 
 func (f *fakeWalletServer) ClearContractABI(ctx context.Context, in *core.ClearABIContract) (*api.TransactionExtention, error) {
 	if f.ClearABIFn != nil {
 		return f.ClearABIFn(ctx, in)
 	}
-	return manageExt(), nil
+	return nativeOpExt(core.Transaction_Contract_ClearABIContract, in), nil
 }
 
 // nativeOpExt is the canned build response for a native (non-contract)
@@ -473,28 +463,6 @@ func triggerExt() *api.TransactionExtention {
 		OwnerAddress:    testFrom.Bytes(),
 		ContractAddress: testTo.Bytes(),
 		CallValue:       0,
-	}), okResult())
-}
-
-func deployExt() *api.TransactionExtention {
-	return baseExt(contractAny(core.Transaction_Contract_CreateSmartContract, &core.CreateSmartContract{
-		OwnerAddress: testFrom.Bytes(),
-		NewContract: &core.SmartContract{
-			OriginAddress:              testFrom.Bytes(),
-			Bytecode:                   []byte{0x60, 0x80},
-			CallValue:                  0,
-			ConsumeUserResourcePercent: 10,
-			OriginEnergyLimit:          1,
-		},
-	}), okResult())
-}
-
-func assetExt() *api.TransactionExtention {
-	return baseExt(contractAny(core.Transaction_Contract_TransferAssetContract, &core.TransferAssetContract{
-		OwnerAddress: testFrom.Bytes(),
-		ToAddress:    testTo.Bytes(),
-		AssetName:    []byte("1000001"),
-		Amount:       5,
 	}), okResult())
 }
 

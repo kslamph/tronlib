@@ -84,7 +84,7 @@ func (f *fakeWallet) TriggerContract(ctx context.Context, in *core.TriggerSmartC
 	if f.Trigger != nil {
 		return f.Trigger(ctx, in)
 	}
-	return triggerExt(), nil
+	return buildExt(core.Transaction_Contract_TriggerSmartContract, in), nil
 }
 
 func (f *fakeWallet) GetContract(ctx context.Context, in *api.BytesMessage) (*core.SmartContract, error) {
@@ -105,32 +105,25 @@ func (f *fakeWallet) GetContractInfo(ctx context.Context, in *api.BytesMessage) 
 	return &core.SmartContractDataWrapper{SmartContract: &core.SmartContract{}}, nil
 }
 
-func manageExt() *api.TransactionExtention {
-	return &api.TransactionExtention{
-		Result:      okResult(),
-		Transaction: &core.Transaction{RawData: &core.TransactionRaw{}},
-	}
-}
-
 func (f *fakeWallet) UpdateSetting(ctx context.Context, in *core.UpdateSettingContract) (*api.TransactionExtention, error) {
 	if f.UpdateSettingFn != nil {
 		return f.UpdateSettingFn(ctx, in)
 	}
-	return manageExt(), nil
+	return buildExt(core.Transaction_Contract_UpdateSettingContract, in), nil
 }
 
 func (f *fakeWallet) UpdateEnergyLimit(ctx context.Context, in *core.UpdateEnergyLimitContract) (*api.TransactionExtention, error) {
 	if f.UpdateEnergyFn != nil {
 		return f.UpdateEnergyFn(ctx, in)
 	}
-	return manageExt(), nil
+	return buildExt(core.Transaction_Contract_UpdateEnergyLimitContract, in), nil
 }
 
 func (f *fakeWallet) ClearContractABI(ctx context.Context, in *core.ClearABIContract) (*api.TransactionExtention, error) {
 	if f.ClearABIFn != nil {
 		return f.ClearABIFn(ctx, in)
 	}
-	return manageExt(), nil
+	return buildExt(core.Transaction_Contract_ClearABIContract, in), nil
 }
 
 // newContractTestClient dials a bufconn-backed gRPC Wallet server with a
@@ -191,15 +184,10 @@ func contractAny(t core.Transaction_Contract_ContractType, msg proto.Message) *c
 	return &core.Transaction_Contract{Type: t, Parameter: v}
 }
 
-func triggerExt() *api.TransactionExtention {
+func buildExt(typ core.Transaction_Contract_ContractType, msg proto.Message) *api.TransactionExtention {
 	raw := &core.TransactionRaw{
 		Expiration: time.Now().Add(60 * time.Second).UnixMilli(),
-		Contract: []*core.Transaction_Contract{
-			contractAny(core.Transaction_Contract_TriggerSmartContract, &core.TriggerSmartContract{
-				OwnerAddress:    mustAddr(0x11).Bytes(),
-				ContractAddress: testContractAddress.Bytes(),
-			}),
-		},
+		Contract:   []*core.Transaction_Contract{contractAny(typ, msg)},
 	}
 	return &api.TransactionExtention{Transaction: &core.Transaction{RawData: raw}, Txid: txID(raw), Result: okResult()}
 }

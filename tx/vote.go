@@ -83,7 +83,7 @@ func BuildVoteWitness(ctx context.Context, cp rpc.ConnProvider, voter tron.Addre
 	}
 	return wrapBuildResult(func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op)
+	}, ext, KindNative, cp, op, core.Transaction_Contract_VoteWitnessContract, req)
 }
 
 // BuildWithdrawRewards builds a WithdrawBalanceContract, which moves the
@@ -103,7 +103,7 @@ func BuildWithdrawRewards(ctx context.Context, cp rpc.ConnProvider, owner tron.A
 	}
 	return wrapBuildResult(func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op)
+	}, ext, KindNative, cp, op, core.Transaction_Contract_WithdrawBalanceContract, req)
 }
 
 // VotingRewardsOf reads the rewards the account has accrued but not yet

@@ -3,16 +3,17 @@ package tx
 import (
 	"context"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/kslamph/tronlib/v2/pb/api"
 	"github.com/kslamph/tronlib/v2/pb/core"
 	"github.com/kslamph/tronlib/v2/rpc"
 	"github.com/kslamph/tronlib/v2/tron"
 )
 
-// DefaultFeeLimit is the fee limit every builder applies at build time
-// (150_000_000 SUN = 150 TRX). A transaction broadcast with
-// fee_limit 0 cannot purchase energy and fails; the default is a floor, and
-// CostPreview compares it against the energy estimate before broadcast.
+// DefaultFeeLimit is the 150 TRX fee limit applied by BuildTransfer,
+// BuildTriggerSmartContract, BuildDeploy, and BuildAssetTransfer. Callers
+// can override it before signing.
 const DefaultFeeLimit = tron.SUN(150_000_000)
 
 // validateAddress errors on the unset (zero) address via IsZero
@@ -49,34 +50,14 @@ func validateAmount(op string, amt tron.SUN) error {
 	return nil
 }
 
-// applyBuildDefaults enforces the documented default ("every
-// builder applies a documented default") on a fresh build response: the
-// node's CreateTransaction2-family responses may report fee_limit 0, which
-// cannot purchase energy, so the builder floors it at DefaultFeeLimit
-// (150_000_000). Expiration is NOT touched: the node sets it server-side
-// (head + 60 s); WithExpiration mutates it post-build when a longer
-// multi-signer circulation is needed. It mutates the response the builder
-// just received and validated.
-func applyBuildDefaults(ext *api.TransactionExtention) {
-	raw := ext.GetTransaction().GetRawData()
-	if raw == nil {
-		return // requireRaw produces the typed error for this shape
-	}
-	if raw.GetFeeLimit() == 0 {
-		raw.FeeLimit = int64(DefaultFeeLimit)
-	}
-}
-
-// wrapBuildResult converts a validated node build response into a
-// transaction kind. A failed Return never reaches it: the TxCall wrappers
-// already map it through the typed node-return cause (rpc.NodeReturnCode
-// seam, Task 5) onto the v2 code with the raw node code preserved in the
-// error's Cause.
-func wrapBuildResult[T any](mk func(*baseTx) T, ext *api.TransactionExtention, kind Kind, cp rpc.ConnProvider, op string) (T, error) {
+// wrapBuildResult validates the successful RPC response before exposing it
+// through the signable transaction type.
+func wrapBuildResult[T any](mk func(*baseTx) T, ext *api.TransactionExtention, kind Kind, cp rpc.ConnProvider, op string, contractType core.Transaction_Contract_ContractType, expected proto.Message) (T, error) {
 	var zero T
-	if err := requireRaw(ext, op); err != nil {
+	if err := validateBuildResult(ext, op, contractType, expected); err != nil {
 		return zero, err
 	}
+	ext.Transaction.RawData.FeeLimit = buildFeeLimit(contractType)
 	return mk(&baseTx{ext: ext, kind: kind, cp: cp}), nil
 }
 
@@ -103,10 +84,9 @@ func BuildTransfer(ctx context.Context, cp rpc.ConnProvider, from, to tron.Addre
 	if err != nil {
 		return nil, err
 	}
-	applyBuildDefaults(ext)
 	return wrapBuildResult(func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op)
+	}, ext, KindNative, cp, op, core.Transaction_Contract_TransferContract, req)
 }
 
 // BuildTriggerSmartContract builds a TriggerSmartContract transaction
@@ -134,10 +114,9 @@ func BuildTriggerSmartContract(ctx context.Context, cp rpc.ConnProvider, owner, 
 	if err != nil {
 		return nil, err
 	}
-	applyBuildDefaults(ext)
 	return wrapBuildResult(func(b *baseTx) *ContractTx {
 		return &ContractTx{baseTx: *b}
-	}, ext, KindContract, cp, op)
+	}, ext, KindContract, cp, op, core.Transaction_Contract_TriggerSmartContract, req)
 }
 
 // BuildDeploy builds a CreateSmartContract transaction (DeployTx) via the
@@ -191,10 +170,9 @@ func BuildDeploy(ctx context.Context, cp rpc.ConnProvider, owner tron.Address, p
 	if err != nil {
 		return nil, err
 	}
-	applyBuildDefaults(ext)
 	return wrapBuildResult(func(b *baseTx) *DeployTx {
 		return &DeployTx{baseTx: *b}
-	}, ext, KindDeploy, cp, op)
+	}, ext, KindDeploy, cp, op, core.Transaction_Contract_CreateSmartContract, req)
 }
 
 // BuildAssetTransfer builds a TransferAssetContract transaction (AssetTx)
@@ -231,8 +209,7 @@ func BuildAssetTransfer(ctx context.Context, cp rpc.ConnProvider, from, to tron.
 	if err != nil {
 		return nil, err
 	}
-	applyBuildDefaults(ext)
 	return wrapBuildResult(func(b *baseTx) *AssetTx {
 		return &AssetTx{baseTx: *b}
-	}, ext, KindAssetTransfer, cp, op)
+	}, ext, KindAssetTransfer, cp, op, core.Transaction_Contract_TransferAssetContract, req)
 }

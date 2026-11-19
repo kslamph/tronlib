@@ -64,7 +64,7 @@ func (f *fakeTRC20Wallet) TriggerContract(ctx context.Context, in *core.TriggerS
 	if f.Trigger != nil {
 		return f.Trigger(ctx, in)
 	}
-	return okExt(), nil
+	return triggerExt(in), nil
 }
 
 func (f *fakeTRC20Wallet) GetContract(ctx context.Context, in *api.BytesMessage) (*core.SmartContract, error) {
@@ -80,15 +80,12 @@ func okExt() *api.TransactionExtention {
 
 // triggerExt is the TransactionExtention the tx builder's TriggerContract
 // RPC needs: a built transaction with a txid (ported from contract's fake).
-func triggerExt() *api.TransactionExtention {
+func triggerExt(in *core.TriggerSmartContract) *api.TransactionExtention {
 	raw := &core.TransactionRaw{
 		Expiration: time.Now().Add(60 * time.Second).UnixMilli(),
 		Contract: []*core.Transaction_Contract{{
-			Type: core.Transaction_Contract_TriggerSmartContract,
-			Parameter: mustAny(&core.TriggerSmartContract{
-				OwnerAddress:    mustAddr(0x11).Bytes(),
-				ContractAddress: testContract.Bytes(),
-			}),
+			Type:      core.Transaction_Contract_TriggerSmartContract,
+			Parameter: mustAny(in),
 		}},
 	}
 	data, err := proto.Marshal(raw)

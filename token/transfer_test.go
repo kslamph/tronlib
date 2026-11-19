@@ -136,7 +136,7 @@ func TestTransferBuildsContractTx(t *testing.T) {
 		},
 		Trigger: func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
 			gotReq = in
-			return triggerExt(), nil
+			return triggerExt(in), nil
 		},
 	}
 	h, _ := newTestHandleWith(t, f)

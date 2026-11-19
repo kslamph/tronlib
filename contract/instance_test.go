@@ -383,7 +383,7 @@ func TestInvokeReturnsContractTx(t *testing.T) {
 	f := &fakeWallet{
 		Trigger: func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
 			gotReq = in
-			return triggerExt(), nil
+			return buildExt(core.Transaction_Contract_TriggerSmartContract, in), nil
 		},
 	}
 	i := newInstanceWithTestABIOn(t, f)
@@ -603,15 +603,15 @@ func TestInstanceManagementOps(t *testing.T) {
 	f := &fakeWallet{
 		UpdateSettingFn: func(ctx context.Context, in *core.UpdateSettingContract) (*api.TransactionExtention, error) {
 			gotSetting = in
-			return manageExt(), nil
+			return buildExt(core.Transaction_Contract_UpdateSettingContract, in), nil
 		},
 		UpdateEnergyFn: func(ctx context.Context, in *core.UpdateEnergyLimitContract) (*api.TransactionExtention, error) {
 			gotLimit = in
-			return manageExt(), nil
+			return buildExt(core.Transaction_Contract_UpdateEnergyLimitContract, in), nil
 		},
 		ClearABIFn: func(ctx context.Context, in *core.ClearABIContract) (*api.TransactionExtention, error) {
 			gotClear = in
-			return manageExt(), nil
+			return buildExt(core.Transaction_Contract_ClearABIContract, in), nil
 		},
 	}
 	i := newInstanceWithTestABIOn(t, f)

@@ -256,7 +256,7 @@ func BuildAccountPermissionUpdate(ctx context.Context, cp rpc.ConnProvider, owne
 	}
 	return wrapBuildResult(func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op)
+	}, ext, KindNative, cp, op, core.Transaction_Contract_AccountPermissionUpdateContract, req)
 }
 
 // permissionPB validates one permission and renders it as the wire message.

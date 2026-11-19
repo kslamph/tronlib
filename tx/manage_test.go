@@ -18,7 +18,7 @@ func TestBuildUpdateSetting(t *testing.T) {
 	f := &fakeWalletServer{
 		UpdateSettingFn: func(ctx context.Context, in *core.UpdateSettingContract) (*api.TransactionExtention, error) {
 			gotReq = in
-			return manageExt(), nil
+			return nativeOpExt(core.Transaction_Contract_UpdateSettingContract, in), nil
 		},
 	}
 	ntx, err := BuildUpdateSetting(t.Context(), newTxTestClient(t, f), testFrom, testTo, 30)
@@ -53,8 +53,7 @@ func TestBuildUpdateSettingValidation(t *testing.T) {
 			t.Errorf("percent %d: want tx.invalid_argument, got %v", percent, err)
 		}
 	}
-	// Boundaries are accepted (validation only, no network assertion here —
-	// the fake answers manageExt for any percent in range).
+	// Boundaries are accepted.
 	for _, percent := range []int64{0, 100} {
 		if _, err := BuildUpdateSetting(t.Context(), cp, testFrom, testTo, percent); err != nil {
 			t.Errorf("percent %d: %v", percent, err)
@@ -70,7 +69,7 @@ func TestBuildUpdateEnergyLimit(t *testing.T) {
 	f := &fakeWalletServer{
 		UpdateEnergyFn: func(ctx context.Context, in *core.UpdateEnergyLimitContract) (*api.TransactionExtention, error) {
 			gotReq = in
-			return manageExt(), nil
+			return nativeOpExt(core.Transaction_Contract_UpdateEnergyLimitContract, in), nil
 		},
 	}
 	ntx, err := BuildUpdateEnergyLimit(t.Context(), newTxTestClient(t, f), testFrom, testTo, 1_000_000)
@@ -93,7 +92,7 @@ func TestBuildClearABI(t *testing.T) {
 	f := &fakeWalletServer{
 		ClearABIFn: func(ctx context.Context, in *core.ClearABIContract) (*api.TransactionExtention, error) {
 			gotReq = in
-			return manageExt(), nil
+			return nativeOpExt(core.Transaction_Contract_ClearABIContract, in), nil
 		},
 	}
 	ntx, err := BuildClearABI(t.Context(), newTxTestClient(t, f), testFrom, testTo)

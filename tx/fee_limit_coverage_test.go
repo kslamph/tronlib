@@ -5,7 +5,7 @@ package tx
 // test is what keeps the document honest: the four core builders floor a
 // zero fee_limit (they buy energy, and fee_limit = 0 cannot purchase any),
 // while the twelve native-operation builders make no energy purchase and
-// never touch the field.
+// require it to be zero.
 //
 // A new builder that falls on the other side of this line fails here, and the
 // failure asks for a decision rather than passing silently.
@@ -54,8 +54,7 @@ var stampedBuilders = map[string]func(t *testing.T, cp rpc.ConnProvider) Tx{
 }
 
 // untouchedBuilders make no energy purchase, so a fee-limit ceiling has
-// nothing to bound: they pass the node's value through, and the fake reports
-// 0 — the value a real CreateTransaction2-family RPC commonly answers with.
+// nothing to bound. They require zero.
 var untouchedBuilders = map[string]func(t *testing.T, cp rpc.ConnProvider) Tx{
 	"BuildVoteWitness": func(t *testing.T, cp rpc.ConnProvider) Tx {
 		tx, err := BuildVoteWitness(t.Context(), cp, testFrom, []Vote{{Witness: testTo, Count: 10}})
@@ -160,9 +159,9 @@ func TestFeeLimitDefaultCoverage(t *testing.T) {
 		})
 	}
 	for name, build := range untouchedBuilders {
-		t.Run(name+"/leaves the node's value", func(t *testing.T) {
+		t.Run(name+"/keeps zero", func(t *testing.T) {
 			if got := build(t, cp).FeeLimit(); got != 0 {
-				t.Errorf("FeeLimit = %d, want the node's 0 passed through: this builder buys no energy, so it must not stamp a default (see architecture.md §6.4)", got)
+				t.Errorf("FeeLimit = %d, want zero for this bandwidth-only builder", got)
 			}
 		})
 	}
@@ -223,24 +222,38 @@ func contains(list []string, want string) bool {
 	return false
 }
 
-// TestStampedBuildersFloorOnlyZero pins the flooring rule itself: a non-zero
-// fee_limit from the node is passed through, not overwritten. A builder that
-// overwrote a node-supplied cap would silently raise a user's chosen ceiling
-// back to 150 TRX.
-func TestStampedBuildersFloorOnlyZero(t *testing.T) {
-	const nodeValue = 42_000_000
-	cp := newTxTestClient(t, &fakeWalletServer{
-		CreateTx2: func(_ context.Context, _ *core.TransferContract) (*api.TransactionExtention, error) {
-			ext := transferExt()
-			ext.GetTransaction().GetRawData().FeeLimit = nodeValue
-			return ext, nil
-		},
-	})
-	tx, err := BuildTransfer(t.Context(), cp, testFrom, testTo, 1_000_000)
-	if err != nil {
-		t.Fatalf("BuildTransfer: %v", err)
-	}
-	if got := tx.FeeLimit(); got != tron.SUN(nodeValue) {
-		t.Errorf("FeeLimit = %d, want the node's %d passed through; the default is a floor, not an overwrite", got, nodeValue)
+func TestBuildFeeLimitPolicy(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		fee     int64
+		wantErr bool
+	}{
+		{"local default", int64(DefaultFeeLimit), false},
+		{"unexpected lower fee", 42_000_000, true},
+		{"unexpected higher fee", int64(DefaultFeeLimit) + 1, true},
+		{"negative fee", -1, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cp := newTxTestClient(t, &fakeWalletServer{
+				CreateTx2: func(_ context.Context, in *core.TransferContract) (*api.TransactionExtention, error) {
+					ext := nativeOpExt(core.Transaction_Contract_TransferContract, in)
+					ext.GetTransaction().GetRawData().FeeLimit = tc.fee
+					return ext, nil
+				},
+			})
+			tx, err := BuildTransfer(t.Context(), cp, testFrom, testTo, 1_000_000)
+			if tc.wantErr {
+				if tx != nil || !tron.HasCode(err, tron.CodeRPCMethodFailed) {
+					t.Fatalf("BuildTransfer returned tx = %t, err = %v, want rpc.method_failed", tx != nil, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tx.FeeLimit() != DefaultFeeLimit {
+				t.Fatalf("FeeLimit = %d, want %d", tx.FeeLimit(), DefaultFeeLimit)
+			}
+		})
 	}
 }

@@ -132,7 +132,7 @@ func BuildFreezeBalanceV2(ctx context.Context, cp rpc.ConnProvider, owner tron.A
 	}
 	return wrapBuildResult(func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op)
+	}, ext, KindNative, cp, op, core.Transaction_Contract_FreezeBalanceV2Contract, req)
 }
 
 // BuildUnfreezeBalanceV2 builds a Stake 2.0 unstake (UnfreezeBalanceV2Contract),
@@ -166,7 +166,7 @@ func BuildUnfreezeBalanceV2(ctx context.Context, cp rpc.ConnProvider, owner tron
 	}
 	return wrapBuildResult(func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op)
+	}, ext, KindNative, cp, op, core.Transaction_Contract_UnfreezeBalanceV2Contract, req)
 }
 
 // BuildWithdrawExpireUnfreeze builds a WithdrawExpireUnfreezeContract: it
@@ -184,7 +184,7 @@ func BuildWithdrawExpireUnfreeze(ctx context.Context, cp rpc.ConnProvider, owner
 	}
 	return wrapBuildResult(func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op)
+	}, ext, KindNative, cp, op, core.Transaction_Contract_WithdrawExpireUnfreezeContract, req)
 }
 
 // BuildCancelAllUnfreezeV2 builds a CancelAllUnfreezeV2Contract: it re-stakes
@@ -204,7 +204,7 @@ func BuildCancelAllUnfreezeV2(ctx context.Context, cp rpc.ConnProvider, owner tr
 	}
 	return wrapBuildResult(func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op)
+	}, ext, KindNative, cp, op, core.Transaction_Contract_CancelAllUnfreezeV2Contract, req)
 }
 
 // BuildDelegateResource builds a DelegateResourceContract: it lends staked
@@ -258,7 +258,7 @@ func BuildDelegateResource(ctx context.Context, cp rpc.ConnProvider, owner, rece
 	}
 	return wrapBuildResult(func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op)
+	}, ext, KindNative, cp, op, core.Transaction_Contract_DelegateResourceContract, req)
 }
 
 // BuildUnDelegateResource builds an UnDelegateResourceContract: it returns
@@ -299,7 +299,7 @@ func BuildUnDelegateResource(ctx context.Context, cp rpc.ConnProvider, owner, re
 	}
 	return wrapBuildResult(func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op)
+	}, ext, KindNative, cp, op, core.Transaction_Contract_UnDelegateResourceContract, req)
 }
 
 // ResourceState is an account's decoded GetAccountResource answer: the

@@ -42,15 +42,25 @@
 // AttachSignature let a remote or hardware signer produce the signature
 // without the private key entering this process.
 //
-// # Defaults, stated so they are testable
+// # Node-built transaction validation
 //
-//   - fee_limit: 150_000_000 SUN (150 TRX), applied by every builder at
-//     build time unless a later
-//     ContractTx.WithFeeLimit overrides it (a node response with fee_limit 0
-//     cannot purchase energy)
-//   - expiration: head + 60 s — set server-side by the build RPC; WithExpiration
-//     mutates raw_data.expiration post-build for long multi-signer circulation
-//   - permission_id: 0 (owner); multi-sig under active permissions needs 2–9
+// Build functions return rpc.method_failed when the node's transaction differs
+// from the request. Each response must contain one contract of the requested
+// enum and protobuf Any type. The decoded payload must match the request,
+// including nested fields and default values. The transaction must be unsigned
+// and free of execution results, memos, scripts, extra authorization,
+// and unknown fields in its transaction envelope.
+//
+// The node supplies the reference block, timestamp, and expiration. The
+// builder preserves those fields without independently checking them against
+// the chain. ID derives from the final raw data. Extension exposes the original
+// node-reported metadata, including its build-time transaction ID.
+//
+// The initial signing permission is 0 (owner). BuildTransfer,
+// BuildTriggerSmartContract, BuildDeploy, and BuildAssetTransfer accept a
+// zero fee limit or the 150 TRX DefaultFeeLimit and return DefaultFeeLimit.
+// The other builders require a zero fee limit. Use the applicable With
+// methods before signing to set a different fee limit, permission, or expiration.
 //
 // # Cost prediction in two phases
 //
