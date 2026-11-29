@@ -19,16 +19,16 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v7
       with:
-        go-version: '1.27.3'
+        go-version: '1.27.4'
 
     - name: Install dependencies
       run: go mod download
 
     # Lint gate. golangci-lint is installed from source rather than via a
-    # prebuilt release: the module targets go 1.27.1 and prebuilt binaries
-    # lag the toolchain (the 2.5.0 stock binary cannot even parse go1.27
-    # export data). v2.14.0 is the pinned, verified-working version — bump
-    # it deliberately, together with the Go version.
+    # prebuilt release: the module's toolchain is pinned to go1.27.4 and
+    # prebuilt binaries lag the toolchain (the 2.5.0 stock binary cannot
+    # even parse go1.27 export data). v2.14.0 is the pinned, verified-working
+    # version — bump it deliberately, together with the Go version.
     - name: Lint (golangci-lint)
       run: |
         go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
@@ -44,8 +44,10 @@ jobs:
       run: go run ./cmd/docgen sync-docs -pkg ./tron -example-pkg . -docs ./docs/errors.md -docs ./docs/examples.md -check
 
     # Vulnerability gate: fail on any advisory REACHABLE from the module.
-    # The Go patch version is pinned above (1.27.3) because the crypto/tls,
-    # x509, asn1 and net/textproto advisories are only fixed in the toolchain.
+    # The Go patch version is pinned above (1.27.4) because the crypto/tls,
+    # x509, asn1, net/textproto and net/http (GO-2026-6859) advisories are
+    # only fixed in the toolchain. Keep it in lockstep with go.mod's
+    # `toolchain` line and tests.yaml.
     - name: Install govulncheck
       run: go install golang.org/x/vuln/cmd/govulncheck@latest
 

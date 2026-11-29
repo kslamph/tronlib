@@ -21,8 +21,8 @@ an issue to getting a PR merged.
 
 | Tool | Version |
 |---|---|
-| Go | 1.27.1+ (`go.mod` requires 1.27.1, and CI runs 1.27.3, the patch release that clears the reachable stdlib advisories) |
-| golangci-lint | v2.14.0 (pinned in CI) — install with `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0`; the module targets go 1.27.1 and prebuilt release binaries lag the toolchain, so build it from source with your local Go |
+| Go | 1.27.1+ (`go.mod` requires 1.27.1; its `toolchain` line pins go1.27.4, the patch release that clears the reachable stdlib advisories, and CI runs the same 1.27.4) |
+| golangci-lint | v2.14.0 (pinned in CI) — install with `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0`; the module's toolchain is go1.27.4 and prebuilt release binaries lag the toolchain, so build it from source with your local Go |
 | protoc + plugins | only if changing `protos/` (see `scripts/proto-gen.sh`) |
 
 ## Setup
