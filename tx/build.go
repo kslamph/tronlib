@@ -79,7 +79,7 @@ func buildFeeLimit(contractType core.Transaction_Contract_ContractType) int64 {
 //
 // Like every Build* function it constructs the transaction locally, reading
 // the head and reference blocks from the node for the TAPOS reference and
-// expiration (head block time + 60s). Balances, account existence and
+// expiration (the later of head block time and local time, + 60s). Balances, account existence and
 // permissions are not checked here; the node rejects them at broadcast.
 func BuildTransfer(ctx context.Context, cp rpc.ConnProvider, from, to tron.Address, amt tron.SUN) (*NativeTx, error) {
 	const op = "tx.BuildTransfer"

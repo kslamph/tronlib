@@ -27,7 +27,7 @@ func (t *NativeTx) clone() *NativeTx { return &NativeTx{baseTx: *t.cloneBase()} 
 // WithExpiration returns a COPY of t whose raw_data.expiration is moved to
 // now+d (milliseconds). Use
 // it to circulate an unsigned transaction between signers for longer than the
-// builders' head+60s default. It must be called BEFORE Sign: the signature
+// builders' 60s default. It must be called BEFORE Sign: the signature
 // covers raw_data, so signing first is tx.already_signed here rather than a
 // SIGERROR at broadcast.
 func (t *NativeTx) WithExpiration(d time.Duration) (*NativeTx, error) {

@@ -37,7 +37,7 @@ func (t *ContractTx) WithFeeLimit(s tron.SUN) (*ContractTx, error) {
 // WithExpiration returns a COPY of t whose raw_data.expiration is moved to
 // now+d (milliseconds). Use
 // it to circulate an unsigned transaction between signers for longer than the
-// builders' head+60s default. Call it before Sign (tx.already_signed
+// builders' 60s default. Call it before Sign (tx.already_signed
 // otherwise).
 func (t *ContractTx) WithExpiration(d time.Duration) (*ContractTx, error) {
 	if err := ensureUnsigned(t.IsSigned(), "tx.ContractTx.WithExpiration"); err != nil {

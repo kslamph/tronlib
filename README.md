@@ -39,6 +39,11 @@ v2.2.0 has breaking changes:
   `WithSolidityEndpoint`.
 - An unreachable node is `chain.unavailable`; a refused API key is
   `chain.unauthorized`.
+- `PreviewCost` and `TotalCostOf` return an error when the simulated call
+  reverts or is rejected.
+- A log with surplus data or a non-canonical indexed value appears in a
+  receipt without an `EventName`. Do not skip such logs silently.
+- `Dial` rejects endpoints with a path, query or userinfo.
 
 ## Quickstart
 
@@ -170,8 +175,7 @@ the first call. If you declared a network with `WithNetwork`, call
   service. Public endpoints serve it on a different port from Wallet, so pass
   `tronlib.WithSolidityEndpoint`; without it they fail with
   `rpc.method_failed`. The API key and other dial options apply to both
-  endpoints. Use the same network for both: `VerifyNetwork` checks only the
-  main one.
+  endpoints. Use the same network for both: `VerifyNetwork` checks both.
 
   | Network | Wallet (`Dial`) | `WithSolidityEndpoint` |
   | --- | --- | --- |
@@ -198,6 +202,11 @@ the first call. If you declared a network with `WithNetwork`, call
   chain parameters. `CostPreview` (pre-sign) prices energy **and** bandwidth
   — `TotalFloor` is the all-in floor on a single-signature estimate of the
   broadcast bytes; sign and call `TotalCost` for the all-in answer.
+
+  TronGrid also serves both services over TLS at `grpcs://grpc.trongrid.io:443`,
+  which is what `WithAPIKey` needs. Without a key its rate limit rejects
+  whole-block reads on Mainnet, so `ScanTransfers` needs a key or your own
+  node there.
 
 ## Examples
 
