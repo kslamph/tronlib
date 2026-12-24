@@ -186,7 +186,7 @@ func TestReceiptLogsUnparseableAddressUsesGlobalRegistry(t *testing.T) {
 		Receipt: resourceReceipt(core.Transaction_Result_SUCCESS),
 		Log: []*core.TransactionInfo_Log{
 			{
-				Address: repeat(0x41, 20), // 20 bytes: not a 0x41-prefixed 21-byte address
+				Address: repeat(0x41, 19), // neither the 20-byte nor the 21-byte form
 				Topics:  [][]byte{trc20Sig, from, to},
 				Data:    u256Word(500),
 			},

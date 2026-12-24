@@ -152,7 +152,12 @@ func decodeReceiptLog(l *core.TransactionInfo_Log) event.Log {
 	// Unparseable address bytes yield the zero Address, which DecodeLenientFor
 	// reads as "no scope": the log still decodes against the global registry
 	// instead of being reduced to raw bytes.
-	addr, _ := tron.AddressFromBytes(l.GetAddress())
+	// Nodes send the 20-byte form here, without TRON's 0x41 prefix.
+	raw := l.GetAddress()
+	if len(raw) == 20 {
+		raw = append([]byte{0x41}, raw...)
+	}
+	addr, _ := tron.AddressFromBytes(raw)
 	el, err := event.DecodeLenientFor(addr, l.GetTopics(), l.GetData())
 	if err != nil || el == nil {
 		el = &event.Log{Address: addr, Topics: l.GetTopics(), Data: l.GetData(), EventName: ""}
