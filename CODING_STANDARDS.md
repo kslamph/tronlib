@@ -33,7 +33,7 @@ Anything not covered here falls back to the official Go style:
   tron/              core types: addresses, SUN, coded errors
   tx/                transaction builders (incl. deploy), signing, broadcast, receipts
 pb/                  GENERATED protobuf code — do not hand-edit (regenerate)
-protos/              protobuf sources for pb/ (git submodule)
+buf.gen.yaml         pins the upstream protobuf source and generator plugins
 internal/format/     private formatting helpers
 internal/compilecheck/ compile-time API guards
 cmd/docgen/          docs + generated-code tooling
@@ -134,7 +134,7 @@ tronlib's error contract is part of its public API.
   since 1.27.1 stay covered by `govulncheck`. Bump the `toolchain` line and
   both workflows together; don't raise the `go.mod` minimum casually.
 - Generated code (`pb/`) changes only via `scripts/proto-gen.sh`. Never
-  hand-edit `pb/`; regenerate and commit the result separately from logic
+  hand-edit `pb/`; the upstream commit is pinned in `buf.gen.yaml`. Regenerate and commit the result separately from logic
   changes.
 
 ## 5. Public API stability

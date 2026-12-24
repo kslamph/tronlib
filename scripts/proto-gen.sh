@@ -1,132 +1,19 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Regenerates pb/ from the upstream protobuf definitions pinned in buf.gen.yaml.
+# Needs only Go and network access; buf and the plugins are fetched by version.
+set -euo pipefail
 
-# Exit on error
-set -e
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# Directory containing this script
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BUF_VERSION=v1.66.1
 
-# Root directory of the project (parent of scripts directory)
-PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
 
-# Input and output directories
-PROTO_ROOT="$PROJECT_ROOT/protos"
-OUTPUT_DIR="$PROJECT_ROOT/pb"
+go run "github.com/bufbuild/buf/cmd/buf@$BUF_VERSION" generate -o "$tmp"
 
-rm -rf "$OUTPUT_DIR"
-# Create output directory if it doesn't exist
-mkdir -p "$OUTPUT_DIR"
-
-# Generate M options for core files
-M_OPTIONS=""
-M_GRPC_OPTIONS=""
-
-# Find all core proto files and generate M options
-find "$PROTO_ROOT/core" -type f -name "*.proto" ! -empty ! -path "*/core/tron/*" | while read proto_file; do
-	rel_path=${proto_file#"$PROTO_ROOT"/}
-	# Map both the full path and the base name to handle different import styles
-	M_OPTIONS="$M_OPTIONS --go_opt=M$rel_path=github.com/kslamph/tronlib/v2/pb/core"
-	M_GRPC_OPTIONS="$M_GRPC_OPTIONS --go-grpc_opt=M$rel_path=github.com/kslamph/tronlib/v2/pb/core"
-done
-
-# Find all proto files recursively, excluding empty files and the tron directory
-find "$PROTO_ROOT" -type f -name "*.proto" ! -empty ! -path "*/core/tron/*" | while read proto_file; do
-	# Get the relative path from PROTO_ROOT
-	rel_path=${proto_file#"$PROTO_ROOT"/}
-	# Get the directory part of the relative path
-	dir_path=$(dirname "$rel_path")
-
-	# For core files, we want them directly in pb/core
-	if [[ $dir_path == core/* ]]; then
-		target_dir="core"
-		output_path="$OUTPUT_DIR/core/$(basename "$proto_file" .proto)"
-	else
-		target_dir="$dir_path"
-		output_path="$OUTPUT_DIR/$dir_path/$(basename "$proto_file" .proto)"
-	fi
-
-	# Create the output directory structure
-	mkdir -p "$(dirname "$output_path")"
-
-	echo "Generating Go code for: $rel_path"
-
-	# Run protoc compiler
-	protoc \
-		-I "$PROTO_ROOT" \
-		-I "/usr/include" \
-		--go_out="$OUTPUT_DIR" \
-		--go_opt=paths=source_relative \
-		--go_opt=Mgithub.com/tronprotocol/grpc-gateway/core/Tron.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mgithub.com/tronprotocol/grpc-gateway/core/Discover.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mgithub.com/tronprotocol/grpc-gateway/core/TronInventoryItems.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/account_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/asset_issue_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/balance_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/common.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/exchange_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/market_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/proposal_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/shield_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/smart_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/storage_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/vote_asset_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/witness_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mcore/Tron.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mcore/Discover.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mcore/TronInventoryItems.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mcore/contract/account_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mcore/contract/asset_issue_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mcore/contract/balance_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mcore/contract/common.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mcore/contract/exchange_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mcore/contract/market_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mcore/contract/proposal_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mcore/contract/shield_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mcore/contract/smart_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mcore/contract/storage_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mcore/contract/vote_asset_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=Mcore/contract/witness_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go_opt=M"${rel_path}"=github.com/kslamph/tronlib/v2/pb/"${target_dir}" \
-		--go-grpc_out="$OUTPUT_DIR" \
-		--go-grpc_opt=paths=source_relative \
-		--go-grpc_opt=Mgithub.com/tronprotocol/grpc-gateway/core/Tron.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mgithub.com/tronprotocol/grpc-gateway/core/Discover.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mgithub.com/tronprotocol/grpc-gateway/core/TronInventoryItems.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/account_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/asset_issue_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/balance_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/common.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/exchange_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/market_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/proposal_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/shield_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/smart_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/storage_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/vote_asset_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mgithub.com/tronprotocol/grpc-gateway/core/contract/witness_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mcore/Tron.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mcore/Discover.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mcore/TronInventoryItems.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mcore/contract/account_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mcore/contract/asset_issue_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mcore/contract/balance_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mcore/contract/common.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mcore/contract/exchange_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mcore/contract/market_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mcore/contract/proposal_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mcore/contract/shield_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mcore/contract/smart_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mcore/contract/storage_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mcore/contract/vote_asset_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=Mcore/contract/witness_contract.proto=github.com/kslamph/tronlib/v2/pb/core \
-		--go-grpc_opt=M"${rel_path}"=github.com/kslamph/tronlib/v2/pb/"${target_dir}" \
-		"$proto_file"
-done
-
-# Move all core/contract/*.pb.go files to core/
-if [ -d "$OUTPUT_DIR/core/contract" ]; then
-	mv "$OUTPUT_DIR/core/contract/"*.pb.go "$OUTPUT_DIR/core/"
-	rm -rf "$OUTPUT_DIR/core/contract"
-fi
-
-echo "Proto generation completed successfully!"
+# Replace pb/ only once generation produced both packages.
+test -s "$tmp/pb/api/api_grpc.pb.go"
+test -s "$tmp/pb/core/Tron.pb.go"
+rm -rf pb
+mv "$tmp/pb" pb

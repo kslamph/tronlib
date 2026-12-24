@@ -171,6 +171,8 @@ built-ins only and nothing can register into them.
 
 ### Upstream protobuf — what v4.8.2 changes and what it unlocks
 
+> Historical analysis. The `protos/` submodule has since been removed: `buf.gen.yaml` pins the upstream source (java-tron's `protocol/src/main/protos`) and `scripts/proto-gen.sh` regenerates `pb/` from it.
+
 `protos/` is a git submodule of `tronprotocol/protocol`. It was found **uninitialized** in the working tree (0 proto files on disk) with the gitlink pinned at `2a678934` = `GreatVoyage-v4.7.4(Bias)`; the generated tree in `pb/` is **exactly in sync** with that pin — 153 RPC names in the proto, 153 generated, the only textual delta being protoc's capitalisation of the lowercase rpc `getBlockReference` to `GetBlockReference`.
 
 Production java-tron is at **`GreatVoyage-v4.8.2(Pyrrho)`** (`8432beca9`, nine commits ahead). Diffing every proto between the two tags produces:

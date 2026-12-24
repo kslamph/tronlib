@@ -1,3 +1,0 @@
-[submodule "reference/protocol"]
-	path = protos
-	url = https://github.com/tronprotocol/protocol.git
