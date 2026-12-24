@@ -15,8 +15,9 @@ import (
 // wrong number.
 type Result struct {
 	// val is the decoded ABI value in its natural Go shape: bool, string,
-	// *big.Int (uintN/intN of any width except uint8), tron.Address (0x41
-	// re-prepended), uint8 (see Byte), uint64, []byte (dynamic bytes),
+	// uint8/16/32/64 and int8/16/32/64 (for exactly those declared widths),
+	// *big.Int (every other integer width), tron.Address (0x41
+	// re-prepended), []byte (dynamic bytes),
 	// [N]byte (bytesN), a typed slice for collection returns ([]tron.Address,
 	// [][]byte, []*big.Int, ...), or []any for multi-output methods (whose
 	// singular accessors then fail — see the package doc). nil means the
@@ -68,16 +69,31 @@ func (r *Result) String() (string, error) {
 	return v, nil
 }
 
-// BigInt reads an integer return (uintN/intN of any width decode as
-// *big.Int — the ERC-20 balance/allowance shape). The one exception is the
-// declared uint8 type, which geth decodes as Go uint8 and must be read with
-// Byte; this accessor reports contract.result_type_mismatch for it.
+// BigInt reads an integer return of any signed or unsigned width. geth
+// decodes the 8, 16, 32 and 64 bit widths as native Go integers, which are
+// converted to a new *big.Int; every other width already is a *big.Int.
 func (r *Result) BigInt() (*big.Int, error) {
-	v, ok := r.value().(*big.Int)
-	if !ok {
-		return nil, r.resultError("BigInt")
+	switch v := r.value().(type) {
+	case *big.Int:
+		return v, nil
+	case uint8:
+		return new(big.Int).SetUint64(uint64(v)), nil
+	case uint16:
+		return new(big.Int).SetUint64(uint64(v)), nil
+	case uint32:
+		return new(big.Int).SetUint64(uint64(v)), nil
+	case uint64:
+		return new(big.Int).SetUint64(v), nil
+	case int8:
+		return big.NewInt(int64(v)), nil
+	case int16:
+		return big.NewInt(int64(v)), nil
+	case int32:
+		return big.NewInt(int64(v)), nil
+	case int64:
+		return big.NewInt(v), nil
 	}
-	return v, nil
+	return nil, r.resultError("BigInt")
 }
 
 // Address reads an address return. The 0x41 rule's decode half:
@@ -92,8 +108,8 @@ func (r *Result) Address() (tron.Address, error) {
 }
 
 // Byte reads a uint8 return (geth decodes the declared uint8 ABI type as Go
-// uint8, e.g. a TRC-20 decimals() on some contracts). Wider integers decode
-// as *big.Int — use BigInt for those.
+// uint8, e.g. a TRC-20 decimals() on some contracts). It accepts no other
+// type — use BigInt for other integer widths.
 func (r *Result) Byte() (uint8, error) {
 	v, ok := r.value().(uint8)
 	if !ok {
@@ -103,8 +119,8 @@ func (r *Result) Byte() (uint8, error) {
 }
 
 // Uint64 reads a uint64 return (geth decodes the declared uint64 ABI type
-// as Go uint64; wider integers decode as *big.Int — use BigInt for those,
-// and read a uint8 with Byte).
+// as Go uint64). It accepts no other type — use BigInt for other integer
+// widths.
 func (r *Result) Uint64() (uint64, error) {
 	v, ok := r.value().(uint64)
 	if !ok {

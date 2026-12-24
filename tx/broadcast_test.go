@@ -368,7 +368,7 @@ func TestReceiptLookupIdentityAndTerminalFailures(t *testing.T) {
 		{name: "foreign ID", info: foundInfo(repeat(0xFE, 32)), want: tron.CodeRPCMethodFailed},
 		{name: "short ID", info: foundInfo([]byte{0xCD}), want: tron.CodeRPCMethodFailed},
 		{name: "missing ID on nonempty response", info: foundInfo(nil), want: tron.CodeRPCMethodFailed},
-		{name: "terminal RPC status", lookupErr: status.Error(codes.PermissionDenied, "denied"), want: tron.CodeRPCMethodFailed},
+		{name: "terminal RPC status", lookupErr: status.Error(codes.PermissionDenied, "denied"), want: tron.CodeChainUnauthorized},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			lookup := func(context.Context, *api.BytesMessage) (*core.TransactionInfo, error) {

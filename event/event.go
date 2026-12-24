@@ -45,12 +45,13 @@ type Param struct {
 // Errors are *tron.Error:
 //   - no topics, or a first topic that is not exactly 32 bytes →
 //     tron.CodeContractArgMismatch (malformed log, not an unknown event)
-//   - no registered definition matches the signature, or the signature is
-//     ambiguous (two different layouts registered for it) →
+//   - no registered definition matches the signature, or the matching one is
+//     ambiguous (different indexed positions registered with the same count) →
 //     tron.CodeEventUnknown (register the emitting contract's ABI)
-//   - a known event whose topics/data don't match its ABI (missing topic,
-//     empty data, or data that fails ABI decoding) →
-//     tron.CodeContractArgMismatch
+//   - a known event whose topics/data don't match its ABI (no definition with
+//     this topic count, a noncanonical indexed address or bool, empty data,
+//     data that fails ABI decoding, or surplus data when every non-indexed
+//     type is static) → tron.CodeContractArgMismatch
 func Decode(topics [][]byte, data []byte) (*Log, error) {
 	return decodeAt(tron.Address{}, topics, data, "event.Decode")
 }
@@ -58,9 +59,9 @@ func Decode(topics [][]byte, data []byte) (*Log, error) {
 // DecodeFor decodes a log emitted by addr, consulting the definitions
 // registered for that contract first (RegisterABIJSONForAddress) and the
 // global registry for signatures it does not define. This is the correct entry
-// point for any caller that knows the emitting contract — a log's signature
-// topic alone cannot distinguish two contracts that use the same event name
-// with different indexed layouts, which is the ambiguity Decode refuses to
+// point for any caller that knows the emitting contract — a log's topics
+// alone cannot distinguish two contracts that index different parameters of
+// the same signature in equal number, which is the ambiguity Decode refuses to
 // guess. The returned Log carries Address = addr.
 //
 // Errors are the same as Decode's, scoped to addr's registry first.
@@ -82,15 +83,21 @@ func decodeAt(addr tron.Address, topics [][]byte, data []byte, op string) (*Log,
 	var key sigKey
 	copy(key[:], sigTopic)
 
-	def, ambiguous := lookup(addr, key)
-	if ambiguous {
+	def, result := lookup(addr, key, len(topics)-1)
+	switch result {
+	case lookupAmbiguous:
 		return nil, &tron.Error{
 			Code: tron.CodeEventUnknown,
 			Op:   op,
-			Hint: fmt.Sprintf("two different definitions are registered for signature 0x%s and they disagree about which parameters are indexed, so neither can be decoded safely; register the emitting contract's ABI with event.RegisterABIJSONForAddress and decode with event.DecodeFor", hex.EncodeToString(key[:])),
+			Hint: fmt.Sprintf("two different definitions are registered for signature 0x%s and they disagree about which parameters are indexed, so neither can be decoded safely; register the emitting contract's ABI with event.RegisterABIJSONForAddress (event.ReplaceABIJSONForAddress if that address already registered one) and decode with event.DecodeFor", hex.EncodeToString(key[:])),
 		}
-	}
-	if def == nil {
+	case lookupCountMismatch:
+		return nil, &tron.Error{
+			Code: tron.CodeContractArgMismatch,
+			Op:   op,
+			Hint: fmt.Sprintf("signature 0x%s is registered, but no definition has %d indexed parameters as this log's topics require; register the emitting contract's ABI with event.RegisterABIJSONForAddress (or event.ReplaceABIJSONForAddress if it registered a different layout)", hex.EncodeToString(key[:]), len(topics)-1),
+		}
+	case lookupUnknown:
 		return nil, &tron.Error{
 			Code: tron.CodeEventUnknown,
 			Op:   op,
@@ -145,9 +152,9 @@ func decodeLenientAt(addr tron.Address, topics [][]byte, data []byte, op string)
 // registered definition in the global registry (built-ins included).
 //
 // Unlike Decode this answers for the global registry only — it takes no
-// emitting address — and it still answers for an ambiguous signature: the two
-// competing definitions hash to the same topic precisely because their
-// signature strings agree, so the name is known even when the layout is not.
+// emitting address — and it needs no topic count, so it still answers for an
+// ambiguous signature: all layouts under one topic share the signature string,
+// so the name is known even when the layout is not.
 func DecodeEventSignature(sig []byte) (string, bool) {
 	if len(sig) != len(sigKey{}) {
 		return "", false
@@ -175,11 +182,11 @@ func decodeEvent(def *Definition, topics [][]byte, data []byte, op string) (*Log
 		}
 	}
 
-	// Indexed parameters come from topics[1:].
+	// Indexed parameters come from topics[1:]; lookup matched their number.
 	indexedValues := make([]Param, 0, len(indexedParams))
 	for i, param := range indexedParams {
-		if i+1 >= len(topics) {
-			return nil, &tron.Error{Code: tron.CodeContractArgMismatch, Op: op, Hint: fmt.Sprintf("event %s: missing topic %d for indexed parameter %q", def.Name, i+1, param.Name)}
+		if !canonicalTopic(topics[i+1], param.Type) {
+			return nil, &tron.Error{Code: tron.CodeContractArgMismatch, Op: op, Hint: fmt.Sprintf("event %s: topic %d is not a canonical %s for indexed parameter %q", def.Name, i+1, param.Type, param.Name)}
 		}
 		indexedValues = append(indexedValues, Param{
 			Name:  param.Name,
@@ -199,6 +206,11 @@ func decodeEvent(def *Definition, topics [][]byte, data []byte, op string) (*Log
 			return nil, &tron.Error{Code: tron.CodeContractArgMismatch, Op: op, Hint: fmt.Sprintf("event %s: data does not match the registered ABI types", def.Name), Cause: err}
 		}
 		nonIndexedValues = decoded
+	}
+	// Bytes beyond the declared static types mean the layout is not this
+	// log's. With a dynamic type the expected length is not fixed.
+	if size, static := staticDataSize(nonIndexedParams); static && len(data) > size {
+		return nil, &tron.Error{Code: tron.CodeContractArgMismatch, Op: op, Hint: fmt.Sprintf("event %s: data is %d bytes, but its non-indexed parameters take %d", def.Name, len(data), size)}
 	}
 
 	// Combine all parameters in original declared order. indexedValues and
@@ -229,6 +241,63 @@ func decodeEvent(def *Definition, topics [][]byte, data []byte, op string) (*Log
 		EventName:  def.Name,
 		Parameters: allParams,
 	}, nil
+}
+
+// canonicalTopic reports whether topic is a canonical encoding of an indexed
+// value of paramType. Only address and bool are checked: an address is zero in
+// its upper 12 bytes (byte 11 may also be TRON's 0x41 prefix, tolerated so that
+// such a log is not rejected), a bool is the word 0 or 1.
+func canonicalTopic(topic []byte, paramType string) bool {
+	var zeros int
+	switch paramType {
+	case "address":
+		zeros = 11
+	case "bool":
+		zeros = 31
+	default:
+		return true
+	}
+	if len(topic) != 32 {
+		return false
+	}
+	for _, b := range topic[:zeros] {
+		if b != 0 {
+			return false
+		}
+	}
+	if paramType == "address" {
+		return topic[11] == 0 || topic[11] == 0x41
+	}
+	return topic[31] <= 1
+}
+
+// staticDataSize returns the encoded size of params, and false if any of them
+// is dynamic (or is not a type this package can size).
+func staticDataSize(params []ParamDef) (int, bool) {
+	total := 0
+	for _, p := range params {
+		t, err := eABI.NewType(p.Type, "", nil)
+		if err != nil {
+			return 0, false
+		}
+		size, static := staticTypeSize(t)
+		if !static {
+			return 0, false
+		}
+		total += size
+	}
+	return total, true
+}
+
+func staticTypeSize(t eABI.Type) (int, bool) {
+	switch t.T {
+	case eABI.StringTy, eABI.BytesTy, eABI.SliceTy, eABI.TupleTy:
+		return 0, false
+	case eABI.ArrayTy:
+		size, static := staticTypeSize(*t.Elem)
+		return t.Size * size, static
+	}
+	return 32, true
 }
 
 // tronAddressFromEVM converts a 20-byte EVM address into a tron.Address by

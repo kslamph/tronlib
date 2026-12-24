@@ -18,7 +18,7 @@ AI coding agents are equal first-class users — see
 ## Install
 
 ```bash
-go get github.com/kslamph/tronlib/v2@v2.0.0
+go get github.com/kslamph/tronlib/v2@v2.1.1
 ```
 
 ## Quickstart
@@ -29,12 +29,16 @@ package main
 import (
 	"context"
 	"fmt"
+	"time"
 
 	tronlib "github.com/kslamph/tronlib/v2"
 )
 
 func main() {
-	ctx := context.Background()
+	// Wait and WaitForSolid poll until the context ends, so always set a
+	// deadline.
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
 
 	cli, err := tronlib.Dial(ctx, "grpc://grpc.nile.trongrid.io:50051")
 	if err != nil {
@@ -67,10 +71,14 @@ func main() {
 		panic("node rejected: " + rec.NodeCode)
 	}
 	// Inclusion is not finality; WaitForSolid waits for solidification.
-	if _, err := cli.WaitForSolid(ctx, rec.TxID); err != nil {
-		panic(err)
+	final, err := cli.WaitForSolid(ctx, rec.TxID)
+	if err != nil {
+		panic(err) // outcome unknown: query rec.TxID again before resending
 	}
-	fmt.Println("confirmed", rec.TxID)
+	if !final.OK() {
+		panic("execution failed: " + string(final.Code))
+	}
+	fmt.Println("confirmed", final.TxID)
 }
 ```
 

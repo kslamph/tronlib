@@ -12,7 +12,7 @@
 // or lazily from the chain (GetContract) on first use. A no-ABI contract can
 // reuse a family ABI when its code hash (or bytecode fallback identity) was
 // registered first. Loading also registers the ABI's event definitions with
-// the event package's registry, so event.Decode works for the instance's
+// the event package's registry, so event.DecodeFor works for the instance's
 // events without a second registration step.
 //
 // Address rule: AddressArg strips TRON's 0x41

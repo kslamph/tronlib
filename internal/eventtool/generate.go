@@ -28,9 +28,22 @@ package event
 // DefaultGeneratedPath is the generated built-in table generate writes.
 const DefaultGeneratedPath = "event/builtin_gen.go"
 
+// HasTupleInput reports whether any input is a tuple or tuple array. The corpus
+// records no tuple components, so such an event's topic hash cannot be derived
+// and a built-in entry for it could never match a log.
+func (e *SavedEvent) HasTupleInput() bool {
+	for _, in := range e.Inputs {
+		if strings.HasPrefix(in.Type, "tuple") {
+			return true
+		}
+	}
+	return false
+}
+
 // Generate renders event/builtin_gen.go from a verified corpus. Keys are 32-byte
 // array literals (sorted by sighash for stable diffs) and the source is run
-// through go/format.
+// through go/format. Events with tuple inputs are verified but not emitted (see
+// HasTupleInput).
 func Generate(events []SavedEvent) ([]byte, error) {
 	sorted := append([]SavedEvent(nil), events...)
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Sighash < sorted[j].Sighash })
@@ -42,6 +55,9 @@ func Generate(events []SavedEvent) ([]byte, error) {
 		e := &sorted[i]
 		if err := verifyEvent(e); err != nil {
 			return nil, err
+		}
+		if e.HasTupleInput() {
+			continue
 		}
 		key, err := hex.DecodeString(e.Sighash)
 		if err != nil || len(key) != 32 {

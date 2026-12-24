@@ -91,12 +91,13 @@ func (i *Instance) ClearABI(ctx context.Context, owner tron.Address) (*tx.Native
 // UseABI loads the contract's ABI from a Solidity JSON string, replacing
 // any previously loaded ABI. Loading parses the JSON (contract.bad_abi on
 // failure) and registers the ABI's event definitions for THIS contract's
-// address (event.RegisterABIJSONForAddress), so logs emitted by this
+// address (event.ReplaceABIJSONForAddress: earlier definitions of the same
+// signatures at this address are dropped, others are kept), so logs emitted by this
 // contract decode with their correct layout — receipts and event.DecodeFor
 // see them — without feeding the global registry, where another contract's
 // conflicting layout for the same signature could not coexist.
 func (i *Instance) UseABI(abiJSON string) error {
-	parsed, err := parseAndRegisterABI(i.address, abiJSON, "contract.UseABI")
+	parsed, err := parseAndRegisterABI(i.address, abiJSON, "contract.UseABI", event.ReplaceABIJSONForAddress)
 	if err != nil {
 		return err
 	}
@@ -113,8 +114,10 @@ func (i *Instance) UseABI(abiJSON string) error {
 // locking here would deadlock). op is the operation to report in errors, so
 // the lazy load path (contract.loadABI) is not mislabelled as UseABI.
 // Event definitions land in addr's per-address scope: NewInstance rejects
-// the unset address, so the scope is always a real contract's.
-func parseAndRegisterABI(addr tron.Address, abiJSON, op string) (*eABI.ABI, error) {
+// the unset address, so the scope is always a real contract's. register is
+// ReplaceABIJSONForAddress for an ABI the caller supplied and
+// RegisterABIJSONForAddressIfAbsent for one loaded lazily.
+func parseAndRegisterABI(addr tron.Address, abiJSON, op string, register func(tron.Address, string) error) (*eABI.ABI, error) {
 	if strings.TrimSpace(abiJSON) == "" {
 		return nil, &tron.Error{Code: tron.CodeContractBadABI, Op: op, Hint: "ABI JSON is empty; pass the contract's Solidity ABI JSON"}
 	}
@@ -128,13 +131,14 @@ func parseAndRegisterABI(addr tron.Address, abiJSON, op string) (*eABI.ABI, erro
 	// Feed this contract's scope so its logs decode with their own layout —
 	// receipts and DecodeFor consult the address scope first, and the global
 	// registry is not polluted (two contracts may disagree about a layout).
-	if err := event.RegisterABIJSONForAddress(addr, abiJSON); err != nil {
+	if err := register(addr, abiJSON); err != nil {
 		return nil, &tron.Error{Code: tron.CodeContractBadABI, Op: op, Hint: "the ABI JSON's event entries do not parse", Cause: err}
 	}
 	return parsed, nil
 }
 
-// loadABI performs the lazy network load: GetContract returns the
+// loadABI performs the lazy network load (its event definitions are added only
+// for signatures this address has none for): GetContract returns the
 // SmartContract; no contract at the address is contract.not_found, a
 // missing/empty ABI is looked up in the code-family registry before it is
 // reported as contract.no_abi, and an unparseable one is contract.bad_abi.
@@ -158,7 +162,7 @@ func (i *Instance) loadABI(ctx context.Context) error {
 		identity, identityErr := codeIdentity(sc)
 		if identityErr == nil {
 			if abiJSON, ok := lookupABIFamily(identity); ok {
-				parsed, perr := parseAndRegisterABI(i.address, abiJSON, op)
+				parsed, perr := parseAndRegisterABI(i.address, abiJSON, op, event.RegisterABIJSONForAddressIfAbsent)
 				if perr == nil {
 					i.abiJSON = abiJSON
 					i.parsed = parsed
@@ -175,7 +179,7 @@ func (i *Instance) loadABI(ctx context.Context) error {
 	}
 	abiJSON, err := pbABIToJSON(sc.GetAbi())
 	if err == nil {
-		parsed, perr := parseAndRegisterABI(i.address, abiJSON, op)
+		parsed, perr := parseAndRegisterABI(i.address, abiJSON, op, event.RegisterABIJSONForAddressIfAbsent)
 		if perr == nil {
 			// i.mu is already held by ensureABI — set the fields directly.
 			i.abiJSON = abiJSON
@@ -197,7 +201,9 @@ func (i *Instance) loadABI(ctx context.Context) error {
 // UseABIFamily validates abiJSON and registers it for this deployed
 // contract's code identity. Other Instances for the same code can then load
 // it lazily when their node response has no ABI entries. The current
-// instance also loads the ABI immediately and registers its events by address.
+// instance also loads the ABI immediately and registers its events by address,
+// replacing that address's definitions for the same signatures (as UseABI
+// does). Instances that load it lazily never override an explicit ABI.
 func (i *Instance) UseABIFamily(ctx context.Context, abiJSON string) error {
 	const op = "contract.UseABIFamily"
 	sc, err := rpc.GetContract(i.cp, ctx, &api.BytesMessage{Value: i.address.Bytes()})
@@ -211,7 +217,7 @@ func (i *Instance) UseABIFamily(ctx context.Context, abiJSON string) error {
 	if err != nil {
 		return &tron.Error{Code: tron.CodeContractNoABI, Op: op, Hint: "the node did not return a code hash or bytecode for this contract", Cause: err}
 	}
-	parsed, err := parseAndRegisterABI(i.address, abiJSON, op)
+	parsed, err := parseAndRegisterABI(i.address, abiJSON, op, event.ReplaceABIJSONForAddress)
 	if err != nil {
 		return err
 	}

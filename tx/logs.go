@@ -9,7 +9,7 @@ import (
 
 // LogsFor fetches the transaction's logs, decoded against the definitions
 // registered for each log's emitting contract (global registry as the
-// fallback) — unknown or ambiguous signatures materialize with EventName empty
+// fallback) — unknown, ambiguous or mismatching logs materialize with EventName empty
 // and raw bytes preserved; never dropped. It performs ONE non-polling
 // GetTransactionInfoById fetch on the FullNode endpoint for a 64-character
 // hex TxID. An absent receipt yields no logs. A mismatched receipt or an RPC

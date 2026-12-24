@@ -56,8 +56,9 @@ func classifyConnError(op string, err error) error {
 
 // mapCallError applies the same error-code mapping as Call: an existing
 // *tron.Error passes through, a mid-call deadline/cancel is chain.timeout,
-// and every other node/RPC failure is rpc.method_failed with the operation
-// string in Op (the v2 boundary every free-function wrapper inherits).
+// gRPC Unavailable is chain.unavailable, gRPC Unauthenticated and
+// PermissionDenied are chain.unauthorized, and every other node/RPC failure is
+// rpc.method_failed, with the operation string in Op (the v2 boundary every free-function wrapper inherits).
 // Call's mid-call path and callSolidity share this one implementation.
 func mapCallError(operation string, err error) error {
 	var te *tron.Error
@@ -69,6 +70,17 @@ func mapCallError(operation string, err error) error {
 		status.Code(err) == codes.DeadlineExceeded,
 		status.Code(err) == codes.Canceled:
 		return &tron.Error{Code: tron.CodeChainTimeout, Op: operation, Cause: err}
+	case status.Code(err) == codes.Unavailable:
+		return &tron.Error{Code: tron.CodeChainUnavailable, Op: operation, Cause: err}
+	case status.Code(err) == codes.Unauthenticated,
+		status.Code(err) == codes.PermissionDenied:
+		return &tron.Error{
+			Code:  tron.CodeChainUnauthorized,
+			Op:    operation,
+			Cause: err,
+			Hint: "check the API key: if the endpoint requires one, send it as outgoing gRPC metadata on the context, " +
+				`e.g. metadata.AppendToOutgoingContext(ctx, "TRON-PRO-API-KEY", key)`,
+		}
 	default:
 		return &tron.Error{Code: tron.CodeRPCMethodFailed, Op: operation, Cause: err}
 	}
@@ -104,9 +116,7 @@ func Call[T any](cp ConnProvider, ctx context.Context, operation string, call fu
 
 	result, err := call(cl, ctx)
 	if err != nil {
-		// Shared mapping with callSolidity: *tron.Error passes through, a
-		// mid-call deadline hit is chain.timeout, anything else is
-		// rpc.method_failed with the operation in Op.
+		// Shared mapping with callSolidity; see mapCallError.
 		return zero, mapCallError(operation, err)
 	}
 	if len(validateFunc) > 0 && validateFunc[0] != nil {
@@ -139,9 +149,12 @@ func WithTimeout(d time.Duration) DialOption {
 }
 
 // WithPool configures the initial and maximum connections for the pool:
-//   - initConnections: initial size setting validated against the maximum (default: 1)
-//     Connections are created on demand.
+//   - initConnections: initial size setting validated against the maximum (default: 1).
+//     It does not pre-warm the pool: connections are created on demand.
 //   - maxConnections: total limit across idle, checked-out, and in-progress connections (default: 5)
+//
+// Sizes <= 0 fall back to the defaults. An initial size above the maximum makes
+// Dial fail with tx.invalid_argument.
 func WithPool(initConnections, maxConnections int) DialOption {
 	return func(co *clientOptions) {
 		co.initConnections = initConnections
@@ -160,47 +173,44 @@ type Client struct {
 	closed      int32
 }
 
+// parseEndpoint splits a grpc://host:port or grpcs://host:port endpoint into
+// its host:port and lower-cased scheme.
+func parseEndpoint(endpoint string) (hostPort, scheme string, err error) {
+	bad := func(hint string) (string, string, error) {
+		return "", "", &tron.Error{Code: tron.CodeChainConnection, Op: "rpc.Dial", Hint: hint}
+	}
+	const hint = "endpoint must be grpc://host:port or grpcs://host:port"
+
+	parsed, perr := url.Parse(endpoint)
+	if perr != nil {
+		return bad(hint)
+	}
+	scheme = strings.ToLower(parsed.Scheme)
+	if (scheme != "grpc" && scheme != "grpcs") || parsed.Host == "" {
+		return bad(hint)
+	}
+	// Reject parts the dialer would silently drop. The Hint is static so that
+	// credentials in the endpoint are never echoed.
+	if parsed.User != nil || (parsed.Path != "" && parsed.Path != "/") ||
+		parsed.RawQuery != "" || parsed.Fragment != "" {
+		return bad(hint + ", without userinfo, path, query or fragment")
+	}
+	return parsed.Host, scheme, nil
+}
+
 // Dial creates a new Client to a TRON node at endpoint, which must be
-// grpc://host:port (plaintext) or grpcs://host:port (TLS). Anything else
-// fails with chain.connection and a remediation Hint.
+// grpc://host:port (plaintext) or grpcs://host:port (TLS). Anything else,
+// including a path other than "/", a query, a fragment or userinfo, fails with
+// chain.connection and a remediation Hint.
 //
 // Dial is lazy: it builds the connection factory without
 // network I/O, so reachability is proven by the first call, not by Dial.
 // Options: WithTimeout (default 30s), WithPool (default 1..5; sizes <= 0
 // fall back to the defaults).
 func Dial(ctx context.Context, endpoint string, opts ...DialOption) (*Client, error) {
-	if endpoint == "" {
-		return nil, &tron.Error{
-			Code: tron.CodeChainConnection,
-			Op:   "rpc.Dial",
-			Hint: "endpoint must be grpc://host:port or grpcs://host:port",
-		}
-	}
-
-	// Enforce scheme-based address: grpc://host:port or grpcs://host:port
-	parsed, err := url.Parse(endpoint)
-	if err != nil || parsed.Scheme == "" {
-		return nil, &tron.Error{
-			Code: tron.CodeChainConnection,
-			Op:   "rpc.Dial",
-			Hint: "endpoint must be grpc://host:port or grpcs://host:port",
-		}
-	}
-	scheme := strings.ToLower(parsed.Scheme)
-	if scheme != "grpc" && scheme != "grpcs" {
-		return nil, &tron.Error{
-			Code: tron.CodeChainConnection,
-			Op:   "rpc.Dial",
-			Hint: "endpoint must be grpc://host:port or grpcs://host:port",
-		}
-	}
-	hostPort := parsed.Host
-	if hostPort == "" {
-		return nil, &tron.Error{
-			Code: tron.CodeChainConnection,
-			Op:   "rpc.Dial",
-			Hint: "endpoint must be grpc://host:port or grpcs://host:port",
-		}
+	hostPort, scheme, err := parseEndpoint(endpoint)
+	if err != nil {
+		return nil, err
 	}
 
 	// Apply options with defaults (sizes <= 0 fall back).
@@ -231,7 +241,7 @@ func Dial(ctx context.Context, endpoint string, opts ...DialOption) (*Client, er
 
 	pool, err := newConnPool(factory, co.initConnections, co.maxConnections)
 	if err != nil {
-		return nil, classifyConnError("rpc.Dial", err)
+		return nil, poolConfigError("rpc.Dial", err)
 	}
 
 	// A caller that hands Dial an already-expired context almost certainly
@@ -307,10 +317,11 @@ func (c *Client) ReturnConnection(conn *grpc.ClientConn) {
 
 // Close closes the client and all pooled connections. Idempotent.
 func (c *Client) Close() error {
+	// Mark closed first, so IsConnected never reports a shut-down pool as open.
+	atomic.StoreInt32(&c.closed, 1)
 	if c.pool != nil {
 		c.pool.close()
 	}
-	atomic.StoreInt32(&c.closed, 1)
 	return nil
 }
 
@@ -347,6 +358,17 @@ type connPool struct {
 
 	max     int
 	factory func(ctx context.Context) (*grpc.ClientConn, error)
+}
+
+// poolConfigError reports pool sizes that newConnPool refused: a bad argument,
+// which no retry or endpoint switch can fix.
+func poolConfigError(op string, err error) error {
+	return &tron.Error{
+		Code:  tron.CodeTxInvalidArgument,
+		Op:    op,
+		Cause: err,
+		Hint:  "WithPool: initConnections must not exceed maxConnections (sizes <= 0 take the defaults)",
+	}
 }
 
 func newConnPool(factory func(ctx context.Context) (*grpc.ClientConn, error), initialSize, capacity int) (*connPool, error) {

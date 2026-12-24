@@ -67,6 +67,7 @@ const (
 	CodeChainUnavailable     Code = "chain.unavailable"
 	CodeChainUnconfirmed     Code = "chain.unconfirmed"
 	CodeChainNetworkMismatch Code = "chain.network_mismatch"
+	CodeChainUnauthorized    Code = "chain.unauthorized"
 
 	CodeReceiptReverted    Code = "receipt.reverted"
 	CodeReceiptOutOfEnergy Code = "receipt.out_of_energy"
@@ -128,6 +129,7 @@ var AllCodes = []Code{
 	CodeChainUnavailable,
 	CodeChainUnconfirmed,
 	CodeChainNetworkMismatch,
+	CodeChainUnauthorized,
 
 	// receipt
 	CodeReceiptReverted,

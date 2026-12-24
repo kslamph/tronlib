@@ -3,11 +3,13 @@ package eventtool
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -24,6 +26,9 @@ const tronscanContractsPath = "https://apilist.tronscanapi.com/api/contracts"
 
 // DefaultContractsURL is the real TronScan ranking endpoint; --api overrides it.
 const DefaultContractsURL = tronscanContractsPath
+
+// apiKeyHeader carries the TronScan API key.
+const apiKeyHeader = "TRON-PRO-API-KEY" //nolint:gosec // G101: a header name, not a credential
 
 // pageSize is the API's maximum rows per request (100 → HTTP 400).
 const pageSize = 50
@@ -72,6 +77,7 @@ func FetchTop(ctx context.Context, hc *http.Client, baseURL string, limit int) (
 	if hc == nil {
 		hc = http.DefaultClient
 	}
+	hc = keepKeyOnOrigin(hc)
 	snap := &Snapshot{
 		Source:    baseURL + "?sort=-trxCount",
 		RankBy:    "trxCount",
@@ -110,6 +116,29 @@ func FetchTop(ctx context.Context, hc *http.Client, baseURL string, limit int) (
 	return snap, nil
 }
 
+// keepKeyOnOrigin returns a copy of hc that drops the API key from any redirect
+// leaving the original request's scheme and host; net/http forwards custom
+// headers across origins. hc itself is not modified.
+func keepKeyOnOrigin(hc *http.Client) *http.Client {
+	c := *hc
+	c.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if hc.CheckRedirect != nil {
+			if err := hc.CheckRedirect(req, via); err != nil {
+				return err
+			}
+		} else if len(via) >= 10 { // net/http's default, replaced by this hook
+			return errors.New("stopped after 10 redirects")
+		}
+		// Checked after the caller's hook, so it cannot restore the key.
+		from := via[0].URL
+		if !strings.EqualFold(req.URL.Scheme, from.Scheme) || !strings.EqualFold(req.URL.Host, from.Host) {
+			req.Header.Del(apiKeyHeader)
+		}
+		return nil
+	}
+	return &c
+}
+
 func fetchPage(ctx context.Context, hc *http.Client, baseURL string, start, limit int) (*tronscanPage, error) {
 	u, err := url.Parse(baseURL)
 	if err != nil {
@@ -127,7 +156,7 @@ func fetchPage(ctx context.Context, hc *http.Client, baseURL string, start, limi
 	}
 	req.Header.Set("Accept", "application/json")
 	if key := os.Getenv("TRONSCAN_API_KEY"); key != "" {
-		req.Header.Set("TRON-PRO-API-KEY", key)
+		req.Header.Set(apiKeyHeader, key)
 	}
 	resp, err := hc.Do(req)
 	if err != nil {

@@ -18,7 +18,7 @@ import (
 // another contract's definition. Three changes, each tested here:
 //
 //   - topics[0] must be the full 32-byte signature hash, and is the key;
-//   - a conflicting registration makes the signature ambiguous (event.unknown,
+//   - a conflicting registration makes the layout ambiguous (event.unknown,
 //     materialized raw by the lenient path) instead of silently winning;
 //   - definitions can be registered per emitting address, which is the only
 //     information that tells two layouts of one signature apart.
@@ -27,8 +27,8 @@ import (
 // state, so a signature one test makes ambiguous must not be reused by another.
 
 // Two layouts of ONE canonical signature ("Mixed(address,address,uint256)"):
-// the standard TRC-20 layout, and a variant whose second parameter is not
-// indexed. Indexed status is not part of the signature string, so both layouts
+// the standard TRC-20 layout, and a variant that indexes the value instead of
+// the second parameter (same indexed count, different positions). Indexed status is not part of the signature string, so both layouts
 // hash to the same topic — which is precisely why the signature alone cannot
 // select a definition.
 const (
@@ -43,7 +43,7 @@ const (
 		{"type":"event","name":"Mixed","inputs":[
 			{"name":"a","type":"address","indexed":true},
 			{"name":"b","type":"address","indexed":false},
-			{"name":"v","type":"uint256","indexed":false}
+			{"name":"v","type":"uint256","indexed":true}
 		]}
 	]`
 )
@@ -165,7 +165,7 @@ func TestAddressScopedRegistrationResolvesAnAmbiguousGlobalSignature(t *testing.
 	if err := RegisterABIJSON(abiWithLayout(name, true, true, false)); err != nil {
 		t.Fatalf("RegisterABIJSON(layout A): %v", err)
 	}
-	if err := RegisterABIJSON(abiWithLayout(name, true, false, false)); err != nil {
+	if err := RegisterABIJSON(abiWithLayout(name, true, false, true)); err != nil {
 		t.Fatalf("RegisterABIJSON(layout B): %v", err)
 	}
 
@@ -201,8 +201,8 @@ func TestRegisterABIJSONConflictingLayoutsRefusesToGuess(t *testing.T) {
 
 	topicsA := [][]byte{mixedSigTopic(t), wordA, wordB}
 	dataA := valueWord(7)
-	topicsB := [][]byte{mixedSigTopic(t), wordA}
-	dataB := append(append([]byte{}, wordB...), valueWord(7)...)
+	topicsB := [][]byte{mixedSigTopic(t), wordA, valueWord(7)}
+	dataB := wordB
 
 	logA, err := Decode(topicsA, dataA)
 	if err != nil {
@@ -220,8 +220,8 @@ func TestRegisterABIJSONConflictingLayoutsRefusesToGuess(t *testing.T) {
 		topics [][]byte
 		data   []byte
 	}{
-		"layout A (two indexed topics)": {topicsA, dataA},
-		"layout B (one indexed topic)":  {topicsB, dataB},
+		"layout A (indexes both addresses)": {topicsA, dataA},
+		"layout B (indexes a and value)":    {topicsB, dataB},
 	} {
 		_, err := Decode(tc.topics, tc.data)
 		if err == nil {

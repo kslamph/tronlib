@@ -205,7 +205,14 @@ func runGenerate(args []string) error {
 	if err := writeFileAtomic(*out, src); err != nil {
 		return err
 	}
-	fmt.Printf("generate: %d definitions -> %s\n", store.Len(), *out)
+	skipped := 0
+	for _, e := range store.Events() {
+		if e.HasTupleInput() {
+			skipped++
+		}
+	}
+	fmt.Printf("generate: %d definitions (%d with tuple inputs skipped) -> %s\n",
+		store.Len()-skipped, skipped, *out)
 	return nil
 }
 

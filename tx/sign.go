@@ -98,6 +98,8 @@ func signBase(b *baseTx, signers []key.Signer) (*baseTx, error) {
 				Cause: err,
 			}
 		}
+		// The signer may reuse its buffer; keep a private copy.
+		sig = append([]byte(nil), sig...)
 		// The recorded signer address must be the one the signature actually
 		// belongs to: a custom signer (the interface is public) could return a
 		// signature from key A while claiming address B. This is the load-bearing
@@ -171,7 +173,8 @@ func (b *baseTx) withSignature(op string, addr tron.Address, sig []byte) error {
 				Hint: "signer " + addr.String() + " already signed this transaction; a duplicate signature invalidates the whole transaction"}
 		}
 	}
-	b.tx().Signature = append(b.tx().Signature, sig)
+	// Copied so the caller cannot change the stored signature afterwards.
+	b.tx().Signature = append(b.tx().Signature, append([]byte(nil), sig...))
 	return nil
 }
 

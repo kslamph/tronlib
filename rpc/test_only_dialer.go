@@ -34,7 +34,7 @@ func NewClientWithDialer(endpoint string, dialer func(ctx context.Context, s str
 
 	pool, err := newConnPool(factory, co.initConnections, co.maxConnections)
 	if err != nil {
-		return nil, classifyConnError("rpc.NewClientWithDialer", err)
+		return nil, poolConfigError("rpc.NewClientWithDialer", err)
 	}
 
 	return &Client{

@@ -25,6 +25,7 @@ Every error returned by tronlib v2 is `*tron.Error` carrying a `Code` (machine-r
 | `chain.connection` | `retry` | the node could not be reached |
 | `chain.network_mismatch` | `fix_call` | the endpoint is on a different TRON network than expected |
 | `chain.timeout` | `retry` | the node did not respond in time |
+| `chain.unauthorized` | `fix_call` | the node or its gateway refused the call's credentials; supply a valid API key or use an endpoint that does not require one |
 | `chain.unavailable` | `retry` | the node is unavailable (server error or maintenance) |
 | `chain.unconfirmed` | `wait` | the transaction was broadcast but is not yet confirmed |
 | `contract.arg_mismatch` | `fix_call` | the arguments do not match the method's ABI signature |

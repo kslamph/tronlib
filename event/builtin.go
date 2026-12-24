@@ -3,14 +3,14 @@ package event
 import "sync"
 
 // builtin.go keeps the explicit built-in entry point. The full generated
-// ecosystem table (747 definitions) lives in builtin_gen.go and registers
+// ecosystem table (889 definitions) lives in builtin_gen.go and registers
 // itself via init(); this file documents the opt-in trigger.
 
 // builtinOnce guards the one-time explicit re-assertion of the built-ins.
 var builtinOnce sync.Once
 
 // BuiltinTRC20 asserts that the built-in event definitions are registered
-// in the global registry: the full generated ecosystem table (747 defs,
+// in the global registry: the full generated ecosystem table (889 defs,
 // builtin_gen.go) is auto-registered by package init(), so after importing
 // this package the built-ins are already present and this function is a
 // near-no-op. It remains as the explicit, idempotent re-assertion for

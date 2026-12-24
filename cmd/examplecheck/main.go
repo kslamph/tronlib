@@ -193,8 +193,9 @@ type checker struct {
 
 // step runs one flow and records its outcome. A node-side rejection that the
 // flow documents as possible is a note, not a failure; a transport, decode or
-// unexpected-typed error is a failure.
-func (c *checker) step(name string, fn func() error) {
+// unexpected-typed error is a failure. It reports whether the outcome was OK,
+// so a preflight step can stop the broadcast that depends on it.
+func (c *checker) step(name string, fn func() error) bool {
 	started := time.Now()
 	err := fn()
 	switch {
@@ -208,6 +209,7 @@ func (c *checker) step(name string, fn func() error) {
 		c.failed++
 		fmt.Printf("  FAIL  %-46s %v\n", name, err)
 	}
+	return err == nil
 }
 
 // noteWorthy reports whether the node declined for a reason the examples
@@ -1557,7 +1559,8 @@ func (c *checker) permissionCycle(perms *tronlib.Permissions) {
 		return
 	}
 
-	c.step("Price the update (fee burns per broadcast)", func() error {
+	// Both preflights must come back OK: a NOTE stops the broadcast too.
+	if !c.step("Price the update (fee burns per broadcast)", func() error {
 		tx, err := perms.Update(c.ctx, update)
 		if err != nil {
 			return err
@@ -1579,19 +1582,25 @@ func (c *checker) permissionCycle(perms *tronlib.Permissions) {
 				balBefore.Formatted(), total.Formatted())
 		}
 		return nil
-	})
+	}) {
+		fmt.Println("        broadcast skipped: preflight not OK")
+		return
+	}
 
-	c.step("Add active permission (build + sign + SignWeight)", func() error {
+	if !c.step("Add active permission (build + sign + SignWeight)", func() error {
 		status, err := c.signWeight(perms, update)
 		if err != nil {
 			return err
 		}
-		fmt.Printf("        sign weight %s — authorized\n", status.String())
+		fmt.Printf("        sign weight %s\n", status.String())
 		if !status.Enough {
 			return fmt.Errorf("collected weight does not meet the threshold — refusing to send")
 		}
 		return nil
-	})
+	}) {
+		fmt.Println("        broadcast skipped: preflight not OK")
+		return
+	}
 	c.step("Add active permission (broadcast + wait)", func() error {
 		return c.send("permission-update", func() (tronlib.Tx, error) {
 			tx, err := perms.Update(c.ctx, update)

@@ -188,7 +188,8 @@ func KeyFromMnemonic(mnemonic, passphrase, path string) (Signer, error) {
 }
 
 // Dial creates a Client to a TRON node at endpoint, which must be
-// grpc://host:port (plaintext) or grpcs://host:port (TLS). Dial is lazy:
+// grpc://host:port (plaintext) or grpcs://host:port (TLS), with no userinfo,
+// path (other than "/"), query or fragment. Dial is lazy:
 // it builds the connection factory without network I/O, so reachability is
 // proven by the first call. Options: WithTimeout (default 30s), WithPool
 // (default 1..5), WithNetwork. Dial does NOT verify the network — call
@@ -224,7 +225,9 @@ func WithTimeout(d time.Duration) DialOption {
 
 // WithPool configures the initial and maximum connections for the pool
 // (default 1..5; sizes <= 0 fall back to the defaults). The maximum counts idle,
-// checked-out, and in-progress connections.
+// checked-out, and in-progress connections. initConnections does not pre-warm
+// the pool: connections are created on demand. An initial size above the
+// maximum makes Dial fail with tx.invalid_argument.
 func WithPool(initConnections, maxConnections int) DialOption {
 	return DialOption{rpcOpts: []rpc.DialOption{rpc.WithPool(initConnections, maxConnections)}}
 }
@@ -308,20 +311,23 @@ func (c *Client) Contract(_ context.Context, addr Address) (*contract.Instance, 
 // Broadcast submits a signed transaction and returns the node's answer as a
 // Receipt. Check Receipt.OK() for rejection. An unresolved invocation
 // returns chain.unconfirmed with the TxID and cause. Use Wait with that TxID
-// before rebuilding or signing a replacement.
+// before rebuilding or signing a replacement. An authentication or permission
+// refusal is returned as chain.unauthorized: the transaction was not accepted.
 func (c *Client) Broadcast(ctx context.Context, t Tx) (*Receipt, error) {
 	return tx.Broadcast(ctx, c.inner, t)
 }
 
 // Wait polls the FullNode for the receipt matching the 64-character hex TxID.
 // Use it after acceptance or to reconcile an unknown broadcast outcome.
-// Use WaitForSolid for custody or deposit-crediting semantics.
+// Use WaitForSolid for custody or deposit-crediting semantics. It polls until
+// ctx ends, so pass a context with a deadline.
 func (c *Client) Wait(ctx context.Context, txid string) (*Receipt, error) {
 	return tx.Wait(ctx, c.inner, txid)
 }
 
 // WaitForSolid polls the Solidity endpoint until the transaction appears
-// there — solidified semantics, the finality-aware variant of Wait.
+// there — solidified semantics, the finality-aware variant of Wait. It polls
+// until ctx ends, so pass a context with a deadline.
 func (c *Client) WaitForSolid(ctx context.Context, txid string) (*Receipt, error) {
 	return tx.WaitForSolid(ctx, c.inner, txid)
 }

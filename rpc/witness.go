@@ -144,8 +144,7 @@ func callSolidity[T any](cp ConnProvider, ctx context.Context, operation string,
 
 	result, err := call(cl, ctx)
 	if err != nil {
-		// Same mapping as Call: mid-call deadline/cancel is chain.timeout,
-		// every other failure is rpc.method_failed.
+		// Same mapping as Call; see mapCallError.
 		return zero, mapCallError(operation, err)
 	}
 	return result, nil

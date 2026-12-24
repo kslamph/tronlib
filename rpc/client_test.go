@@ -118,8 +118,8 @@ func TestDialInitialExceedsCapacityFails(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error when initial connections exceed capacity")
 	}
-	if !tron.HasCode(err, tron.CodeChainConnection) {
-		t.Fatalf("err = %v, want chain.connection", err)
+	if !tron.HasCode(err, tron.CodeTxInvalidArgument) {
+		t.Fatalf("err = %v, want tx.invalid_argument", err)
 	}
 }
 

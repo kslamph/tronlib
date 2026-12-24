@@ -7,9 +7,8 @@
 // Dial validates the endpoint scheme (grpc://host:port for plaintext,
 // grpcs://host:port for TLS) and returns a *Client. Dial is lazy:
 // it constructs the gRPC connection factory without network I/O,
-// so a dead node is discovered on the first call (as chain.connection), not
-// at dial time. (The root facade's Dial performs the reachability round trip;
-// that is the facade's concern, not this package's.)
+// so a dead node is discovered on the first call (normally as
+// chain.unavailable), not at dial time. The root facade's Dial is equally lazy.
 //
 // # Connection pool
 //
@@ -34,9 +33,11 @@
 // client is closed), returns it on the way out, applies the provider's
 // timeout when the context carries no deadline (chain.timeout on expiry,
 // with the context error preserved so errors.Is(err, context.DeadlineExceeded)
-// also holds), invokes the call, and runs the optional validator. The node
-// reporting an RPC failure surfaces as rpc.method_failed with the operation
-// name in Op. Validation failures pass through: a *tron.Error from the
+// also holds), invokes the call, and runs the optional validator. A gRPC
+// Unavailable status is chain.unavailable; Unauthenticated and
+// PermissionDenied are chain.unauthorized (not retryable: check the API key);
+// any other RPC failure is rpc.method_failed. All carry the operation name in
+// Op. Validation failures pass through: a *tron.Error from the
 // validator is returned unchanged; any other error is wrapped the same way.
 //
 // # The ConnProvider seam

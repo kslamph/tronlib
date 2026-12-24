@@ -66,6 +66,9 @@ func trimHexPrefix(s string) string {
 // with "0x" or "0X" is treated as hex-encoded bytes and MUST be well-formed
 // hex (an odd digit count or a non-hex character is key.invalid); anything
 // else is signed as UTF-8 text.
+//
+// The signer may return V as 0/1 or 27/28. Output that is not 65 bytes or
+// does not recover to s.Address() is key.invalid.
 func SignMessageV2(s Signer, message string) (string, error) {
 	const op = "SignMessageV2"
 	prefixedMessage, err := tip191Prefixed(message)
@@ -82,10 +85,21 @@ func SignMessageV2(s Signer, message string) (string, error) {
 		return "", &tron.Error{Code: tron.CodeKeyInvalid, Op: op, Hint: "check the signer's private key", Cause: err}
 	}
 
-	// Adjust the recovery ID (v). go-ethereum's Sign function returns
-	// the signature in [R || S || V] format, where V is 0 or 1. Tron
-	// expects V to be 27 or 28, so we add 27.
-	signature[64] += 27
+	// RecoverAddress also rejects any length other than 65.
+	recovered, err := RecoverAddress(hash.Bytes(), signature)
+	if err != nil || recovered != s.Address() {
+		return "", &tron.Error{Code: tron.CodeKeyInvalid, Op: op, Hint: "the signer must return a 65-byte [R || S || V] signature that recovers to its Address()", Cause: err}
+	}
+
+	// Tron expects V to be 27 or 28; go-ethereum signers return 0 or 1. The
+	// slice belongs to the signer, so adjust a copy.
+	signature = append([]byte(nil), signature...)
+	if signature[64] < 27 {
+		signature[64] += 27
+	}
+	if signature[64] > 28 {
+		return "", &tron.Error{Code: tron.CodeKeyInvalid, Op: op, Hint: fmt.Sprintf("invalid recovery ID, must be 27 or 28, got %d", signature[64])}
+	}
 
 	return "0x" + common.Bytes2Hex(signature), nil
 }
@@ -184,10 +198,4 @@ func recoverAddress(hash, sig []byte) (tron.Address, error) {
 	}
 	ethAddr := crypto.PubkeyToAddress(*pubKey)
 	return tron.AddressFromBytes(append([]byte{0x41}, ethAddr.Bytes()...))
-}
-
-// keccak256 hashes b with Keccak-256. Test helper.
-func keccak256(b []byte) []byte {
-	h := crypto.Keccak256Hash(b)
-	return h.Bytes()
 }

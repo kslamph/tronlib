@@ -226,18 +226,18 @@ func TestRegisterABIJSONBadJSON(t *testing.T) {
 // --- FIX 1: full vendored builtin registry ---
 
 // TestBuiltinTableCountAndKeys asserts the generated table keeps at least the
-// 747-entry curated baseline and that every entry's map key — the full 32-byte
+// 734 entries of the 747-entry curated baseline that have no tuple inputs, and that every entry's map key — the full 32-byte
 // signature hash — equals the hash derived from the definition itself, that the
 // keys are distinct, and that each definition is actually reachable in the
 // global registry by that key. Together those prove the table and the registry
 // agree on the key space and that no built-in is shadowed or lost.
 //
-// The reconstruction covers every entry, tuple and trcToken ones included:
-// the generator hashed the same literal type strings the table stores, which is
+// The reconstruction covers every entry, trcToken ones included (tuple events
+// are not generated): the generator hashed the same literal type strings the table stores, which is
 // what makes the derivation exact.
 func TestBuiltinTableCountAndKeys(t *testing.T) {
-	if len(builtinSig) < 747 {
-		t.Fatalf("builtin table has %d entries, want at least the 747 curated entries", len(builtinSig))
+	if len(builtinSig) < 734 {
+		t.Fatalf("builtin table has %d entries, want at least the 734 curated non-tuple entries", len(builtinSig))
 	}
 	derived := make(map[sigKey]string, len(builtinSig))
 	for key, def := range builtinSig {

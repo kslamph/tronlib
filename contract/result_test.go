@@ -196,7 +196,7 @@ func TestResultWrongAccessorIsTypeMismatch(t *testing.T) {
 			// Skip the accessor that matches the value's real type.
 			if (acc == "Bool" && name == "bool") ||
 				(acc == "String" && name == "string") ||
-				(acc == "BigInt" && name == "bigint") ||
+				(acc == "BigInt" && (name == "bigint" || name == "uint64")) ||
 				(acc == "Uint64" && name == "uint64") ||
 				(acc == "Bytes" && name == "bytes") ||
 				// Bytes() on a string is deliberately tolerated by the
@@ -229,15 +229,13 @@ func TestResultWrongAccessorIsTypeMismatch(t *testing.T) {
 }
 
 // uint8ABI declares a decimals()-style uint8 return — geth decodes the
-// declared uint8 ABI type as Go uint8, which neither BigInt nor Uint64 can
-// read.
+// declared uint8 ABI type as Go uint8.
 const uint8ABI = `[
   {"type":"function","name":"decimals","stateMutability":"view","inputs":[],"outputs":[{"name":"","type":"uint8"}]}
 ]`
 
-// TestResultByteAccessor: a uint8 return is read through Byte(); the wider
-// integer accessors report a type mismatch for it rather than silently
-// widening.
+// TestResultByteAccessor: a uint8 return is read through Byte() or BigInt();
+// Uint64 stays strict and reports a type mismatch.
 func TestResultByteAccessor(t *testing.T) {
 	i := newInstanceWithABI(t, uint8ABI)
 	res, err := i.Decode("decimals", packOutput(t, "uint8", uint8(6)))
@@ -248,8 +246,8 @@ func TestResultByteAccessor(t *testing.T) {
 	if err != nil || v != 6 {
 		t.Errorf("Byte() = (%d, %v), want (6, nil)", v, err)
 	}
-	if _, err := res.BigInt(); !tron.HasCode(err, tron.CodeContractResultTypeMismatch) {
-		t.Errorf("BigInt() on a uint8 return: err = %v, want contract.result_type_mismatch", err)
+	if b, err := res.BigInt(); err != nil || b.Int64() != 6 {
+		t.Errorf("BigInt() on a uint8 return = (%v, %v), want (6, nil)", b, err)
 	}
 	if _, err := res.Uint64(); !tron.HasCode(err, tron.CodeContractResultTypeMismatch) {
 		t.Errorf("Uint64() on a uint8 return: err = %v, want contract.result_type_mismatch", err)

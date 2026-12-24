@@ -113,7 +113,7 @@ func TestTransportFailureIsNotBadMetadata(t *testing.T) {
 		err  error
 		want tron.Code
 	}{
-		{"unavailable", nil, status.Error(codes.Unavailable, "node down"), tron.CodeRPCMethodFailed},
+		{"unavailable", nil, status.Error(codes.Unavailable, "node down"), tron.CodeChainUnavailable},
 		{"internal", nil, status.Error(codes.Internal, "boom"), tron.CodeRPCMethodFailed},
 		{"server busy", failedExt(api.Return_SERVER_BUSY), nil, tron.CodeChainUnavailable},
 		{"no connection", failedExt(api.Return_NO_CONNECTION), nil, tron.CodeChainConnection},
@@ -214,8 +214,8 @@ func TestNewPropagatesTransportFailure(t *testing.T) {
 	if tron.HasCode(err, tron.CodeContractBadMetadata) {
 		t.Errorf("err = %v; an unreachable node is not malformed metadata", err)
 	}
-	if !tron.HasCode(err, tron.CodeRPCMethodFailed) {
-		t.Errorf("err = %v, want rpc.method_failed", err)
+	if !tron.HasCode(err, tron.CodeChainUnavailable) {
+		t.Errorf("err = %v, want chain.unavailable", err)
 	}
 }
 

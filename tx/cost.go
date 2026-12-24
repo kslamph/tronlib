@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	eABI "github.com/ethereum/go-ethereum/accounts/abi"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/kslamph/tronlib/v2/pb/api"
@@ -17,8 +18,9 @@ import (
 
 // CostPreview predicts what broadcasting a ContractTx will cost the owner
 // in SUN, from four read-only node answers: the dry-run Simulate (accurate
-// energy and revert check; its error is returned, a cost prediction for a
-// call that cannot run would be noise), the owner's GetAccountResource
+// energy and revert check; its error, or a non-empty Estimate.Code, is
+// returned as a *tron.Error — a cost prediction for a call that cannot run
+// would be noise), the owner's GetAccountResource
 // (staked energy and bandwidth), and the current energy and bandwidth
 // prices. TronToBurn is max(0, EnergyNeeded−EnergyAvailable) converted at
 // SunPerEnergy; an overflow returns amount.overflow.
@@ -113,6 +115,9 @@ func PreviewCost(ctx context.Context, cp rpc.ConnProvider, t *ContractTx, owner 
 	if err != nil {
 		return nil, err
 	}
+	if sim.Code != "" {
+		return nil, simulationError(op, sim)
+	}
 	// Read 2: the owner's staked energy AND bandwidth (one GetAccountResource
 	// read feeds both halves — EnergyAvailable here, the Bandwidth half in
 	// previewBandwidth below).
@@ -178,6 +183,23 @@ func PreviewCost(ctx context.Context, cp rpc.ConnProvider, t *ContractTx, owner 
 		TotalFloor:      total,
 		BandwidthNote:   BandwidthEstimateNote,
 	}, nil
+}
+
+// simulationError turns a failed Estimate into the error PreviewCost returns,
+// carrying the node's message and, when the payload decodes, the revert reason.
+func simulationError(op string, sim *Estimate) *tron.Error {
+	hint := "the simulated call failed, so it has no cost to predict"
+	if sim.Revert != "" {
+		hint += ": " + sim.Revert
+	}
+	var payload []byte
+	for _, r := range sim.ConstantResult {
+		payload = append(payload, r...)
+	}
+	if reason, err := eABI.UnpackRevert(payload); err == nil && reason != "" {
+		hint += ": " + reason
+	}
+	return &tron.Error{Code: sim.Code, Op: op, Hint: hint}
 }
 
 // previewBandwidth computes the bandwidth half of a CostPreview on the

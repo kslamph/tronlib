@@ -36,7 +36,11 @@ const pollInterval = 500 * time.Millisecond
 // name in NodeCode — the three codes have different remedies.
 // r.OK() reports success. Transport failures still return *tron.Error.
 //
-// If the invocation returns no node response, Broadcast makes at most one
+// A gRPC Unauthenticated or PermissionDenied status is a definite rejection:
+// the transaction was not accepted, and the chain.unauthorized error is
+// returned without a lookup.
+//
+// If the invocation otherwise returns no node response, Broadcast makes at most one
 // FullNode lookup while the caller's context permits. If that lookup cannot
 // establish the outcome, Broadcast returns chain.unconfirmed with the TxID,
 // original cause and ActionWait. Poll that TxID before rebuilding or signing
@@ -75,7 +79,11 @@ func Broadcast(ctx context.Context, cp rpc.ConnProvider, t Tx) (*Receipt, error)
 
 	ret, invoked, err := rpc.BroadcastTransactionWithInvocation(cp, ctx, t.Transaction())
 	if err != nil {
-		if invoked {
+		// Only an auth refusal proves the node did not accept the transaction.
+		// Any other failure may follow acceptance, and calling it "not sent"
+		// could cause a double payment.
+		code := status.Code(err)
+		if invoked && code != codes.Unauthenticated && code != codes.PermissionDenied {
 			return reconcileAfterBroadcast(ctx, cp, id, err)
 		}
 		return nil, err
@@ -90,7 +98,7 @@ func Broadcast(ctx context.Context, cp rpc.ConnProvider, t Tx) (*Receipt, error)
 			Revert:   string(ret.GetMessage()),
 		}, nil
 	}
-	return &Receipt{TxID: txid, NodeCode: api.Return_SUCCESS.String()}, nil
+	return &Receipt{TxID: txid, NodeCode: ret.GetCode().String()}, nil
 }
 
 // reconcileAfterBroadcast makes at most one lookup after an ambiguous invocation.
@@ -100,7 +108,9 @@ func reconcileAfterBroadcast(ctx context.Context, cp rpc.ConnProvider, id []byte
 		info, err := getTxInfo(ctx, cp, op, id, false)
 		switch {
 		case err != nil:
-			cause = errors.Join(cause, err)
+			// Text only: the lookup's code (say chain.unauthorized) must not
+			// satisfy errors.Is on an outcome that is still unknown.
+			cause = errors.Join(cause, errors.New(err.Error()))
 		case info != nil:
 			return receiptFromInfo(info, false), nil
 		}
@@ -121,12 +131,16 @@ func reconcileAfterBroadcast(ctx context.Context, cp rpc.ConnProvider, id []byte
 // or to reconcile an unknown broadcast outcome. Use WaitForSolid when
 // solidification is required. Wait retries absent receipts and transient RPC
 // failures until the context ends, and returns terminal lookup errors promptly.
+//
+// Polling has no time limit of its own: pass a context with a deadline, or Wait
+// may never return for a transaction that is not included.
 func Wait(ctx context.Context, cp rpc.ConnProvider, txid string) (*Receipt, error) {
 	return pollReceipt(ctx, cp, "tx.Wait", txid, false)
 }
 
 // WaitForSolid polls the Solidity endpoint with the same lookup and error
-// rules as Wait. A matching receipt reports Solidified() == true.
+// rules as Wait. A matching receipt reports Solidified() == true. It polls until
+// the context ends, so pass a context with a deadline.
 func WaitForSolid(ctx context.Context, cp rpc.ConnProvider, txid string) (*Receipt, error) {
 	return pollReceipt(ctx, cp, "tx.WaitForSolid", txid, true)
 }

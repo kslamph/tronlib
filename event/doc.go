@@ -4,14 +4,14 @@
 //
 // Decoding works off a signature registry. The first log topic is the
 // keccak-256 of the canonical event signature
-// ("Transfer(address,address,uint256)"), and the whole 32-byte topic is the
-// registry key — not a prefix of it. A 4-byte prefix collides often enough to
+// ("Transfer(address,address,uint256)"). The whole 32-byte topic identifies the
+// signature — not a prefix of it — and the topic count picks the layout (below). A 4-byte prefix collides often enough to
 // matter (two unrelated signatures can share one), and a colliding prefix made
 // a log decode against someone else's definition. Decode rejects a first topic
 // that is not exactly 32 bytes as malformed.
 //
 // The registry comes pre-loaded with the built-in ecosystem event definitions
-// (the 747-entry curated baseline, including TRC-20's Transfer and Approval,
+// (the 889-entry curated baseline, including TRC-20's Transfer and Approval,
 // plus any contracts captured since), generated from the corpus in
 // internal/eventdata/ and auto-registered in init() — decoding is zero-config,
 // as in v1. Register additional ABIs with RegisterABIJSON (Solidity JSON ABI) or
@@ -25,19 +25,28 @@
 // same value by construction (see docs/runbook.md).
 //
 // Indexed parameters are not part of the hashed signature, so two contracts
-// can share a topic while disagreeing about which parameters are indexed — and
-// only the emitting contract can say which layout a log uses. That motivates
-// the two rules the registry enforces:
+// can share a topic while disagreeing about which parameters are indexed. The
+// registry therefore keys definitions by the signature hash and the number of
+// indexed parameters, which a log shows as len(topics)-1:
 //
-//   - Registrations never overwrite silently. Re-registering an identical
-//     definition is a no-op; registering a DIFFERENT one for a signature
-//     already on file makes that signature ambiguous, and it then decodes
-//     nowhere (event.unknown) rather than guessing a layout.
+//   - Layouts with different indexed counts coexist (TRC-20 and TRC-721
+//     Transfer). A log whose topic count no layout of a known signature has
+//     is rejected (contract.arg_mismatch).
+//   - Registrations never overwrite silently. A definition that differs only
+//     in parameter names keeps the first one; one with the same count but
+//     different types or indexed positions makes that key ambiguous, and it
+//     then decodes nowhere (event.unknown) rather than guessing a layout.
 //   - Definitions can be registered per emitting address with
 //     RegisterABIJSONForAddress / RegisterABIObjectForAddress and decoded with
 //     DecodeFor / DecodeLenientFor. Address-scoped definitions win for that
-//     contract; signatures it does not define still resolve through the global
-//     registry, so zero-config decoding keeps working.
+//     contract; a signature, or an indexed count of one, that it does not
+//     define still resolves through the global registry, so zero-config
+//     decoding keeps working.
+//     ReplaceABIJSONForAddress and RegisterABIJSONForAddressIfAbsent supersede
+//     and defer to earlier registrations for an address.
+//
+// Events with tuple parameters cannot be registered from an ABI and are
+// skipped.
 //
 // The registry is global mutable state: registrations are process-wide and
 // built-in definitions never

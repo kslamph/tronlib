@@ -3,9 +3,11 @@ package tx
 import (
 	"context"
 	"math"
+	"strings"
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/kslamph/tronlib/v2/pb/api"
 	"github.com/kslamph/tronlib/v2/pb/core"
 	"github.com/kslamph/tronlib/v2/rpc"
 	"github.com/kslamph/tronlib/v2/tron"
@@ -34,9 +36,10 @@ type Estimate struct {
 	Net int64
 	// Revert is the node's revert/failure message (ResMessage), when any.
 	Revert string
-	// Code is the v2 classification of a node-level rejection; "" means the
-	// simulation ran (which does NOT mean the eventual broadcast will — an
-	// execution revert surfaces here as Revert + Code receipt.reverted).
+	// Code is the v2 classification of a failed simulation: a node-level
+	// rejection, or an execution revert (receipt.reverted, with Revert the
+	// node's message). "" means the simulation succeeded, which does NOT mean
+	// the eventual broadcast will.
 	Code tron.Code
 }
 
@@ -137,12 +140,15 @@ func (t *DeployTx) Estimate(ctx context.Context) (*DeployEstimate, error) {
 		Penalty: ext.GetEnergyPenalty(),
 		Revert:  string(ext.GetResult().GetMessage()),
 	}
-	if ret := ext.GetResult(); !ret.GetResult() {
-		if isRevertMessage(est.Revert) {
-			est.Code = tron.CodeReceiptReverted
-		} else {
-			est.Code = mappedReturnCode(ret, op)
-		}
+	ret := ext.GetResult()
+	if ret == nil {
+		return nil, &tron.Error{Code: tron.CodeContractBadMetadata, Op: op, Hint: "node response carries no result verdict"}
+	}
+	switch {
+	case isSimulatedRevert(ext), !ret.GetResult() && isRevertMessage(est.Revert):
+		est.Code = tron.CodeReceiptReverted
+	case !ret.GetResult():
+		est.Code = mappedReturnCode(ret, op)
 	}
 	return est, nil
 }
@@ -181,8 +187,9 @@ func (e *Estimate) EffectiveFactor() (factor int64, ok bool) {
 // returns the decoded constant results, the energy/penalty split and any
 // revert message. It exists ONLY on *ContractTx —
 // calling it on any other kind is a compile error, pinned in
-// v2/internal/compilecheck. A node-level rejection is returned in
-// Estimate.Code/Revert, not as an error; transport failures are *tron.Error.
+// v2/internal/compilecheck. A node-level rejection or a revert is returned in
+// Estimate.Code/Revert, not as an error; transport failures and a reply
+// without a Return are *tron.Error.
 func (t *ContractTx) Simulate(ctx context.Context) (*Estimate, error) {
 	const op = "tx.Simulate"
 	req, err := triggerParam(&t.baseTx, op)
@@ -193,26 +200,43 @@ func (t *ContractTx) Simulate(ctx context.Context) (*Estimate, error) {
 	if err != nil {
 		return nil, err
 	}
+	ret := ext.GetResult()
+	if ret == nil {
+		// Without a Return there is no verdict to report in-band.
+		return nil, rpc.ValidateTransactionResult(ext, op)
+	}
 	est := &Estimate{
 		ConstantResult: ext.GetConstantResult(),
 		Energy:         ext.GetEnergyUsed(),
 		Penalty:        ext.GetEnergyPenalty(),
 		// TransactionExtention carries no message of its own; the node's
 		// revert/diagnostic text rides on the embedded Result (Return.Message).
-		Revert: string(ext.GetResult().GetMessage()),
+		Revert: string(ret.GetMessage()),
 	}
-	if ret := ext.GetResult(); !ret.GetResult() {
-		// The node rejected the simulated call. A revert marker in the
-		// failure message means the contract deliberately reverted —
-		// receipt-style, the same classification a real broadcast receipt
-		// would carry — otherwise the raw Return maps through rpc's table.
-		if isRevertMessage(est.Revert) {
-			est.Code = tron.CodeReceiptReverted
-		} else {
-			est.Code = mappedReturnCode(ret, op)
-		}
+	// A revert is classified receipt-style, the same way a real broadcast
+	// receipt would carry it. Live nodes report one with a SUCCESS Return, so
+	// it is checked independently of ret.Result. Any other rejection maps
+	// through rpc's table.
+	switch {
+	case isSimulatedRevert(ext), !ret.GetResult() && isRevertMessage(est.Revert):
+		est.Code = tron.CodeReceiptReverted
+	case !ret.GetResult():
+		est.Code = mappedReturnCode(ret, op)
 	}
 	return est, nil
+}
+
+// isSimulatedRevert reports whether a constant call reverted whatever its
+// Return says: by VM status, or by the node's exact revert message. A
+// successful Return may carry other text, so this is narrower than
+// isRevertMessage.
+func isSimulatedRevert(ext *api.TransactionExtention) bool {
+	for _, r := range ext.GetTransaction().GetRet() {
+		if r.GetContractRet() == core.Transaction_Result_REVERT {
+			return true
+		}
+	}
+	return strings.Contains(strings.ToLower(string(ext.GetResult().GetMessage())), "revert opcode executed")
 }
 
 // EstimateEnergy asks the node's EstimateEnergy RPC for the penalty-inclusive

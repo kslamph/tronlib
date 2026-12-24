@@ -678,7 +678,7 @@ tx.fee_limit_too_low    tx.invalid_argument          tx.unknown_contract
 tx.tapos_invalid        tx.too_large
 
 chain.connection        chain.timeout                chain.closed           chain.unavailable
-chain.unconfirmed
+chain.unconfirmed       chain.unauthorized
 
 receipt.reverted        receipt.out_of_energy        receipt.failed
 
@@ -821,7 +821,7 @@ func (c *Client) Events(ctx, txid string) ([]event.Log, error)
 
 **Aliases, not wrappers.** `type Address = tron.Address` makes a `tron.Address` and a `tronlib.Address` the same type, so facade and subpackage calls interoperate with zero conversion. This is only possible because v2 is a single module (C1); the decision is coupled to it.
 
-**`Dial` performs no network I/O.** It builds the connection factory and records the declared network, so `Dial` to a dead node returns `err == nil` and the failure surfaces on the first real call as `chain.connection → retry`. This is deliberate: reachability is proven by the first call, not by `Dial`, and there is no `WithLazyDial` option — laziness is the only behaviour. Validating URL *shape* is not validating reachability, so an agent that dials a dead endpoint retries the wrong operation instead of switching endpoint; the fix is to treat `chain.connection` as an endpoint problem.
+**`Dial` performs no network I/O.** It builds the connection factory and records the declared network, so `Dial` to a dead node returns `err == nil` and the failure surfaces on the first real call as `chain.unavailable → retry`. This is deliberate: reachability is proven by the first call, not by `Dial`, and there is no `WithLazyDial` option — laziness is the only behaviour. Validating URL *shape* is not validating reachability, so an agent that dials a dead endpoint retries the wrong operation instead of switching endpoint; the fix is to treat `chain.unavailable` and `chain.connection` as endpoint problems.
 
 **Network identity is explicit configuration, not a derivation.** An earlier version of this spec claimed mainnet addresses use `0x41` and testnet addresses use `0x65`. That is **false** and has been removed: the 21-byte address prefix is `0x41` on Mainnet, Shasta **and** Nile; the only other documented value is `0xa0`, a legacy `net.type = testnet` config value no active network uses. (`0x65` appears nowhere in the protocol — it is almost certainly `0x41` read as the decimal 65.) Two consequences:
 

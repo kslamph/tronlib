@@ -63,6 +63,8 @@ func (c Code) Action() Action {
 		return ActionWait
 	case CodeChainNetworkMismatch: // chain.network_mismatch
 		return ActionFixCall
+	case CodeChainUnauthorized: // chain.unauthorized
+		return ActionFixCall
 	case CodeReceiptReverted: // receipt.reverted
 		return ActionFixTransaction
 	case CodeReceiptOutOfEnergy: // receipt.out_of_energy
@@ -156,6 +158,8 @@ func (c Code) Doc() string {
 		return `the transaction was broadcast but is not yet confirmed`
 	case CodeChainNetworkMismatch: // chain.network_mismatch
 		return `the endpoint is on a different TRON network than expected`
+	case CodeChainUnauthorized: // chain.unauthorized
+		return `the node or its gateway refused the call's credentials; supply a valid API key or use an endpoint that does not require one`
 	case CodeReceiptReverted: // receipt.reverted
 		return `the contract execution reverted`
 	case CodeReceiptOutOfEnergy: // receipt.out_of_energy

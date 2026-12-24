@@ -337,12 +337,6 @@ func TestFacadeDialOptions(t *testing.T) {
 	})
 	// Sizes <= 0 are documented to fall back to the defaults rather than
 	// fail, and they must not panic on the way to the pool.
-	//
-	// NOT asserted here: init > max (e.g. WithPool(3, 1)). That combination
-	// is refused by rpc.Dial, but reported as chain.connection — the code
-	// whose remedy is "retry or switch endpoint", which can never help a
-	// bad argument. Left as-is deliberately: changing an rpc error code is
-	// a compatibility decision for the maintainer, not a test's to make.
 	t.Run("degenerate pool sizes fall back instead of failing", func(t *testing.T) {
 		for _, sizes := range [][2]int{{0, 0}, {-1, -1}, {2, 2}} {
 			c, err := Dial(t.Context(), "grpc://127.0.0.1:1", WithPool(sizes[0], sizes[1]))
@@ -351,6 +345,11 @@ func TestFacadeDialOptions(t *testing.T) {
 				continue
 			}
 			_ = c.Close()
+		}
+	})
+	t.Run("an initial pool size above the maximum is a bad argument", func(t *testing.T) {
+		if _, err := Dial(t.Context(), "grpc://127.0.0.1:1", WithPool(3, 1)); !tron.HasCode(err, tron.CodeTxInvalidArgument) {
+			t.Errorf("Dial WithPool(3, 1): err = %v, want tx.invalid_argument", err)
 		}
 	})
 	t.Run("a malformed endpoint is refused", func(t *testing.T) {
