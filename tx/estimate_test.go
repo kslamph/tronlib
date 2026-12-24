@@ -21,11 +21,6 @@ func TestSimulateDecodesEnergyPenaltyAndResult(t *testing.T) {
 	f := &fakeWalletServer{}
 	cp := newTxTestClient(t, f)
 	ctx := t.Context()
-	// Echo the request into the canned ext so the built tx wraps the real
-	// owner/contract/data (the default triggerExt() carries no Data).
-	f.Trigger = func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
-		return baseExt(contractAny(core.Transaction_Contract_TriggerSmartContract, in), okResult()), nil
-	}
 	ctxTx, err := BuildTriggerSmartContract(ctx, cp, testFrom, testTo, []byte{0xa9, 0x05}, 0)
 	if err != nil {
 		t.Fatalf("build: %v", err)

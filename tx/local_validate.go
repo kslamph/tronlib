@@ -8,7 +8,7 @@ import (
 )
 
 // Payload rules for BuildOffline. They mirror the argument checks the Build*
-// functions make before their RPC, applied to the wire message.
+// functions make before reading from the node, applied to the wire message.
 
 // validateOfflinePayload checks the owner of any contract, then the rules of
 // the specific type. Types with no Build* function get the owner check only.
@@ -34,10 +34,18 @@ func validateOfflinePayload(msg proto.Message) error {
 	case *core.AccountPermissionUpdateContract:
 		return validateOfflinePermissions(m)
 	default:
-		if err := validateOfflineStake(msg); err != nil {
-			return err
+		// Only the kinds with a Build* counterpart have argument rules; the
+		// rest are refused rather than signed unchecked.
+		switch msg.(type) {
+		case *core.FreezeBalanceV2Contract, *core.UnfreezeBalanceV2Contract,
+			*core.WithdrawExpireUnfreezeContract, *core.CancelAllUnfreezeV2Contract,
+			*core.DelegateResourceContract, *core.UnDelegateResourceContract,
+			*core.WithdrawBalanceContract:
+			return validateOfflineStake(msg)
+		case *core.UpdateSettingContract, *core.UpdateEnergyLimitContract, *core.ClearABIContract:
+			return validateOfflineManage(msg)
 		}
-		return validateOfflineManage(msg)
+		return offlineError("this contract type is not supported offline")
 	}
 }
 

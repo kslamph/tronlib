@@ -37,13 +37,9 @@ func BuildUpdateSetting(ctx context.Context, cp rpc.ConnProvider, owner, contrac
 		ContractAddress:            contract.Bytes(),
 		ConsumeUserResourcePercent: percent,
 	}
-	ext, err := rpc.UpdateSetting(cp, ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return wrapBuildResult(func(b *baseTx) *NativeTx {
+	return buildLocal(ctx, cp, op, core.Transaction_Contract_UpdateSettingContract, req, KindNative, func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op, core.Transaction_Contract_UpdateSettingContract, req)
+	})
 }
 
 // BuildUpdateEnergyLimit builds an UpdateEnergyLimitContract transaction
@@ -67,13 +63,9 @@ func BuildUpdateEnergyLimit(ctx context.Context, cp rpc.ConnProvider, owner, con
 		ContractAddress:   contract.Bytes(),
 		OriginEnergyLimit: limit,
 	}
-	ext, err := rpc.UpdateEnergyLimit(cp, ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return wrapBuildResult(func(b *baseTx) *NativeTx {
+	return buildLocal(ctx, cp, op, core.Transaction_Contract_UpdateEnergyLimitContract, req, KindNative, func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op, core.Transaction_Contract_UpdateEnergyLimitContract, req)
+	})
 }
 
 // BuildClearABI builds a ClearABIContract transaction removing the
@@ -91,11 +83,7 @@ func BuildClearABI(ctx context.Context, cp rpc.ConnProvider, owner, contract tro
 		OwnerAddress:    owner.Bytes(),
 		ContractAddress: contract.Bytes(),
 	}
-	ext, err := rpc.ClearContractABI(cp, ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return wrapBuildResult(func(b *baseTx) *NativeTx {
+	return buildLocal(ctx, cp, op, core.Transaction_Contract_ClearABIContract, req, KindNative, func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op, core.Transaction_Contract_ClearABIContract, req)
+	})
 }

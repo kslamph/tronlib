@@ -5,26 +5,19 @@ package tx
 // (no energy, no simulation path); validation mirrors v1's Manager.
 
 import (
-	"context"
 	"testing"
 
-	"github.com/kslamph/tronlib/v2/pb/api"
 	"github.com/kslamph/tronlib/v2/pb/core"
 	"github.com/kslamph/tronlib/v2/tron"
 )
 
 func TestBuildUpdateSetting(t *testing.T) {
-	var gotReq *core.UpdateSettingContract
-	f := &fakeWalletServer{
-		UpdateSettingFn: func(ctx context.Context, in *core.UpdateSettingContract) (*api.TransactionExtention, error) {
-			gotReq = in
-			return nativeOpExt(core.Transaction_Contract_UpdateSettingContract, in), nil
-		},
-	}
+	f := &fakeWalletServer{}
 	ntx, err := BuildUpdateSetting(t.Context(), newTxTestClient(t, f), testFrom, testTo, 30)
 	if err != nil {
 		t.Fatalf("BuildUpdateSetting: %v", err)
 	}
+	gotReq := builtParam(t, ntx, &core.UpdateSettingContract{})
 	var _ *NativeTx = ntx
 	if ntx.Kind() != KindNative {
 		t.Fatalf("Kind = %v, want native (no energy, no simulate)", ntx.Kind())
@@ -65,17 +58,12 @@ func TestBuildUpdateSettingValidation(t *testing.T) {
 }
 
 func TestBuildUpdateEnergyLimit(t *testing.T) {
-	var gotReq *core.UpdateEnergyLimitContract
-	f := &fakeWalletServer{
-		UpdateEnergyFn: func(ctx context.Context, in *core.UpdateEnergyLimitContract) (*api.TransactionExtention, error) {
-			gotReq = in
-			return nativeOpExt(core.Transaction_Contract_UpdateEnergyLimitContract, in), nil
-		},
-	}
+	f := &fakeWalletServer{}
 	ntx, err := BuildUpdateEnergyLimit(t.Context(), newTxTestClient(t, f), testFrom, testTo, 1_000_000)
 	if err != nil {
 		t.Fatalf("BuildUpdateEnergyLimit: %v", err)
 	}
+	gotReq := builtParam(t, ntx, &core.UpdateEnergyLimitContract{})
 	if ntx.Kind() != KindNative {
 		t.Fatalf("Kind = %v, want native", ntx.Kind())
 	}
@@ -88,17 +76,12 @@ func TestBuildUpdateEnergyLimit(t *testing.T) {
 }
 
 func TestBuildClearABI(t *testing.T) {
-	var gotReq *core.ClearABIContract
-	f := &fakeWalletServer{
-		ClearABIFn: func(ctx context.Context, in *core.ClearABIContract) (*api.TransactionExtention, error) {
-			gotReq = in
-			return nativeOpExt(core.Transaction_Contract_ClearABIContract, in), nil
-		},
-	}
+	f := &fakeWalletServer{}
 	ntx, err := BuildClearABI(t.Context(), newTxTestClient(t, f), testFrom, testTo)
 	if err != nil {
 		t.Fatalf("BuildClearABI: %v", err)
 	}
+	gotReq := builtParam(t, ntx, &core.ClearABIContract{})
 	if ntx.Kind() != KindNative {
 		t.Fatalf("Kind = %v, want native", ntx.Kind())
 	}

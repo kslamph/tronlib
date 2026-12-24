@@ -126,13 +126,9 @@ func BuildFreezeBalanceV2(ctx context.Context, cp rpc.ConnProvider, owner tron.A
 		FrozenBalance: int64(amount),
 		Resource:      res.proto(),
 	}
-	ext, err := rpc.FreezeBalanceV2(cp, ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return wrapBuildResult(func(b *baseTx) *NativeTx {
+	return buildLocal(ctx, cp, op, core.Transaction_Contract_FreezeBalanceV2Contract, req, KindNative, func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op, core.Transaction_Contract_FreezeBalanceV2Contract, req)
+	})
 }
 
 // BuildUnfreezeBalanceV2 builds a Stake 2.0 unstake (UnfreezeBalanceV2Contract),
@@ -160,13 +156,9 @@ func BuildUnfreezeBalanceV2(ctx context.Context, cp rpc.ConnProvider, owner tron
 		UnfreezeBalance: int64(amount),
 		Resource:        res.proto(),
 	}
-	ext, err := rpc.UnfreezeBalanceV2(cp, ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return wrapBuildResult(func(b *baseTx) *NativeTx {
+	return buildLocal(ctx, cp, op, core.Transaction_Contract_UnfreezeBalanceV2Contract, req, KindNative, func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op, core.Transaction_Contract_UnfreezeBalanceV2Contract, req)
+	})
 }
 
 // BuildWithdrawExpireUnfreeze builds a WithdrawExpireUnfreezeContract: it
@@ -178,13 +170,9 @@ func BuildWithdrawExpireUnfreeze(ctx context.Context, cp rpc.ConnProvider, owner
 		return nil, err
 	}
 	req := &core.WithdrawExpireUnfreezeContract{OwnerAddress: owner.Bytes()}
-	ext, err := rpc.WithdrawExpireUnfreeze(cp, ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return wrapBuildResult(func(b *baseTx) *NativeTx {
+	return buildLocal(ctx, cp, op, core.Transaction_Contract_WithdrawExpireUnfreezeContract, req, KindNative, func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op, core.Transaction_Contract_WithdrawExpireUnfreezeContract, req)
+	})
 }
 
 // BuildCancelAllUnfreezeV2 builds a CancelAllUnfreezeV2Contract: it re-stakes
@@ -198,13 +186,9 @@ func BuildCancelAllUnfreezeV2(ctx context.Context, cp rpc.ConnProvider, owner tr
 		return nil, err
 	}
 	req := &core.CancelAllUnfreezeV2Contract{OwnerAddress: owner.Bytes()}
-	ext, err := rpc.CancelAllUnfreezeV2(cp, ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return wrapBuildResult(func(b *baseTx) *NativeTx {
+	return buildLocal(ctx, cp, op, core.Transaction_Contract_CancelAllUnfreezeV2Contract, req, KindNative, func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op, core.Transaction_Contract_CancelAllUnfreezeV2Contract, req)
+	})
 }
 
 // BuildDelegateResource builds a DelegateResourceContract: it lends staked
@@ -252,13 +236,9 @@ func BuildDelegateResource(ctx context.Context, cp rpc.ConnProvider, owner, rece
 		Lock:            opts.Lock,
 		LockPeriod:      opts.LockBlocks,
 	}
-	ext, err := rpc.DelegateResource(cp, ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return wrapBuildResult(func(b *baseTx) *NativeTx {
+	return buildLocal(ctx, cp, op, core.Transaction_Contract_DelegateResourceContract, req, KindNative, func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op, core.Transaction_Contract_DelegateResourceContract, req)
+	})
 }
 
 // BuildUnDelegateResource builds an UnDelegateResourceContract: it returns
@@ -293,13 +273,9 @@ func BuildUnDelegateResource(ctx context.Context, cp rpc.ConnProvider, owner, re
 		Balance:         int64(amount),
 		ReceiverAddress: receiver.Bytes(),
 	}
-	ext, err := rpc.UnDelegateResource(cp, ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return wrapBuildResult(func(b *baseTx) *NativeTx {
+	return buildLocal(ctx, cp, op, core.Transaction_Contract_UnDelegateResourceContract, req, KindNative, func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op, core.Transaction_Contract_UnDelegateResourceContract, req)
+	})
 }
 
 // ResourceState is an account's decoded GetAccountResource answer: the

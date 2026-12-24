@@ -5,6 +5,8 @@ import (
 	"math/big"
 	"testing"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/kslamph/tronlib/v2/pb/api"
 	"github.com/kslamph/tronlib/v2/pb/core"
 	"github.com/kslamph/tronlib/v2/tron"
@@ -125,7 +127,6 @@ func TestBalanceOf(t *testing.T) {
 // through contract.Instance.Invoke and returns a *tx.ContractTx with the
 // right owner, contract, and data (to + raw amount in the call data).
 func TestTransferBuildsContractTx(t *testing.T) {
-	var gotReq *core.TriggerSmartContract
 	f := &fakeTRC20Wallet{
 		TriggerConstant: func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
 			ext := okExt()
@@ -133,10 +134,6 @@ func TestTransferBuildsContractTx(t *testing.T) {
 				ext.ConstantResult = [][]byte{abiWord(6)}
 			}
 			return ext, nil
-		},
-		Trigger: func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
-			gotReq = in
-			return triggerExt(in), nil
 		},
 	}
 	h, _ := newTestHandleWith(t, f)
@@ -153,9 +150,7 @@ func TestTransferBuildsContractTx(t *testing.T) {
 	if ct == nil {
 		t.Fatal("Transfer returned a nil ContractTx without error")
 	}
-	if gotReq == nil {
-		t.Fatal("the tx builder never reached TriggerContract")
-	}
+	gotReq := builtParam(t, ct, &core.TriggerSmartContract{})
 	if string(gotReq.GetOwnerAddress()) != string(from.Bytes()) {
 		t.Errorf("owner = %x, want %x", gotReq.GetOwnerAddress(), from.Bytes())
 	}
@@ -205,7 +200,7 @@ func TestTransferZeroOwner(t *testing.T) {
 	if !asTronError(err, &te) || te.Code != tron.CodeAddressInvalid {
 		t.Errorf("Transfer(zero owner): err = %v, want address.invalid", err)
 	}
-	if f.triggerCalls != 0 {
+	if f.headReads != 0 {
 		t.Error("Transfer with a zero owner must not reach the network")
 	}
 }
@@ -218,4 +213,17 @@ func newTestHandleWith(t *testing.T, f *fakeTRC20Wallet) (*Handle, *fakeTRC20Wal
 		t.Fatalf("New: %v", err)
 	}
 	return h, f
+}
+
+// builtParam decodes the contract parameter of a built transaction.
+func builtParam[M proto.Message](t *testing.T, built tx.Tx, into M) M {
+	t.Helper()
+	contracts := built.Transaction().GetRawData().GetContract()
+	if len(contracts) != 1 {
+		t.Fatalf("contracts = %d, want 1", len(contracts))
+	}
+	if err := contracts[0].GetParameter().UnmarshalTo(into); err != nil {
+		t.Fatalf("decode parameter: %v", err)
+	}
+	return into
 }

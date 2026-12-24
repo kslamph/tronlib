@@ -3,13 +3,14 @@ package tx
 // Bufconn fake for the tx package tests. v2/rpc's fake lives in rpc's test
 // files (unexported, not importable from here), so this is a minimal
 // same-pattern mirror covering only the RPCs the tx package touches: the
-// four build RPCs, BroadcastTransaction and GetTransactionInfoById on both
+// builders' two block reads, BroadcastTransaction and GetTransactionInfoById on both
 // the Wallet and WalletSolidity services. Tests customize behavior through
 // typed handler fields; nil fields fall back to canned success defaults.
 
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"net"
 	"sync/atomic"
 	"testing"
@@ -59,8 +60,6 @@ func repeat(b byte, n int) []byte {
 type fakeWalletServer struct {
 	api.UnimplementedWalletServer
 
-	CreateTx2       func(ctx context.Context, in *core.TransferContract) (*api.TransactionExtention, error)
-	Trigger         func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error)
 	TriggerConstant func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error)
 	EstimateEnerg   func(ctx context.Context, in *core.TriggerSmartContract) (*api.EstimateEnergyMessage, error)
 	AccountResource func(ctx context.Context, in *core.Account) (*api.AccountResourceMessage, error)
@@ -68,26 +67,14 @@ type fakeWalletServer struct {
 	BandwidthPrices func(ctx context.Context, in *api.EmptyMessage) (*api.PricesResponseMessage, error)
 	ChainParameters func(ctx context.Context, in *api.EmptyMessage) (*core.ChainParameters, error)
 	Account         func(ctx context.Context, in *core.Account) (*core.Account, error)
-	Deploy          func(ctx context.Context, in *core.CreateSmartContract) (*api.TransactionExtention, error)
-	TransferAssetFn func(ctx context.Context, in *core.TransferAssetContract) (*api.TransactionExtention, error)
 	Broadcast       func(ctx context.Context, in *core.Transaction) (*api.Return, error)
 	TxInfo          func(ctx context.Context, in *api.BytesMessage) (*core.TransactionInfo, error)
 	TxInfoSolidity  func(ctx context.Context, in *api.BytesMessage) (*core.TransactionInfo, error)
 	ContractInfo    func(ctx context.Context, in *api.BytesMessage) (*core.SmartContractDataWrapper, error)
-	UpdateSettingFn func(ctx context.Context, in *core.UpdateSettingContract) (*api.TransactionExtention, error)
-	UpdateEnergyFn  func(ctx context.Context, in *core.UpdateEnergyLimitContract) (*api.TransactionExtention, error)
-	ClearABIFn      func(ctx context.Context, in *core.ClearABIContract) (*api.TransactionExtention, error)
 
-	// Stake 2.0, delegation, voting and permission RPCs (native operations).
-	FreezeV2        func(ctx context.Context, in *core.FreezeBalanceV2Contract) (*api.TransactionExtention, error)
-	UnfreezeV2      func(ctx context.Context, in *core.UnfreezeBalanceV2Contract) (*api.TransactionExtention, error)
-	DelegateFn      func(ctx context.Context, in *core.DelegateResourceContract) (*api.TransactionExtention, error)
-	UnDelegateFn    func(ctx context.Context, in *core.UnDelegateResourceContract) (*api.TransactionExtention, error)
-	CancelUnfreeze  func(ctx context.Context, in *core.CancelAllUnfreezeV2Contract) (*api.TransactionExtention, error)
-	WithdrawUnfreez func(ctx context.Context, in *core.WithdrawExpireUnfreezeContract) (*api.TransactionExtention, error)
-	VoteWitnessFn   func(ctx context.Context, in *core.VoteWitnessContract) (*api.TransactionExtention, error)
-	WithdrawBalFn   func(ctx context.Context, in *core.WithdrawBalanceContract) (*api.TransactionExtention, error)
-	PermissionUpd   func(ctx context.Context, in *core.AccountPermissionUpdateContract) (*api.TransactionExtention, error)
+	// Block reads the builders make; nil answers a coherent current block.
+	NowBlock   func(ctx context.Context, in *api.EmptyMessage) (*api.BlockExtention, error)
+	BlockByNum func(ctx context.Context, in *api.NumberMessage) (*api.BlockExtention, error)
 
 	// Native reads.
 	CanDelegateMax  func(ctx context.Context, in *api.CanDelegatedMaxSizeRequestMessage) (*api.CanDelegatedMaxSizeResponseMessage, error)
@@ -114,18 +101,31 @@ type fakeWalletServer struct {
 	txInfoSolidityCalls atomic.Int32
 }
 
-func (f *fakeWalletServer) CreateTransaction2(ctx context.Context, in *core.TransferContract) (*api.TransactionExtention, error) {
-	if f.CreateTx2 != nil {
-		return f.CreateTx2(ctx, in)
+// fakeHeadNumber is the default head block height.
+const fakeHeadNumber = 1000
+
+// fakeBlock is a well-formed block: the id starts with the big-endian number.
+func fakeBlock(number, timestampMS int64) *api.BlockExtention {
+	id := repeat(0xab, 32)
+	binary.BigEndian.PutUint64(id, uint64(number)) //nolint:gosec // test data
+	return &api.BlockExtention{
+		Blockid:     id,
+		BlockHeader: &core.BlockHeader{RawData: &core.BlockHeaderRaw{Number: number, Timestamp: timestampMS}},
 	}
-	return nativeOpExt(core.Transaction_Contract_TransferContract, in), nil
 }
 
-func (f *fakeWalletServer) TriggerContract(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
-	if f.Trigger != nil {
-		return f.Trigger(ctx, in)
+func (f *fakeWalletServer) GetNowBlock2(ctx context.Context, in *api.EmptyMessage) (*api.BlockExtention, error) {
+	if f.NowBlock != nil {
+		return f.NowBlock(ctx, in)
 	}
-	return nativeOpExt(core.Transaction_Contract_TriggerSmartContract, in), nil
+	return fakeBlock(fakeHeadNumber, time.Now().UnixMilli()), nil
+}
+
+func (f *fakeWalletServer) GetBlockByNum2(ctx context.Context, in *api.NumberMessage) (*api.BlockExtention, error) {
+	if f.BlockByNum != nil {
+		return f.BlockByNum(ctx, in)
+	}
+	return fakeBlock(in.GetNum(), time.Now().UnixMilli()), nil
 }
 
 func (f *fakeWalletServer) TriggerConstantContract(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
@@ -183,20 +183,6 @@ func (f *fakeWalletServer) GetAccount(ctx context.Context, in *core.Account) (*c
 	return &core.Account{Address: in.GetAddress()}, nil
 }
 
-func (f *fakeWalletServer) DeployContract(ctx context.Context, in *core.CreateSmartContract) (*api.TransactionExtention, error) {
-	if f.Deploy != nil {
-		return f.Deploy(ctx, in)
-	}
-	return nativeOpExt(core.Transaction_Contract_CreateSmartContract, in), nil
-}
-
-func (f *fakeWalletServer) TransferAsset2(ctx context.Context, in *core.TransferAssetContract) (*api.TransactionExtention, error) {
-	if f.TransferAssetFn != nil {
-		return f.TransferAssetFn(ctx, in)
-	}
-	return nativeOpExt(core.Transaction_Contract_TransferAssetContract, in), nil
-}
-
 func (f *fakeWalletServer) BroadcastTransaction(ctx context.Context, in *core.Transaction) (*api.Return, error) {
 	f.broadcastCalls.Add(1)
 	if f.Broadcast != nil {
@@ -222,97 +208,6 @@ func (f *fakeWalletServer) GetContractInfo(ctx context.Context, in *api.BytesMes
 	// no state row yet, which the node reports as an absent ContractState
 	// (DynamicEnergyOf maps it to zero).
 	return &core.SmartContractDataWrapper{SmartContract: &core.SmartContract{}}, nil
-}
-
-func (f *fakeWalletServer) UpdateSetting(ctx context.Context, in *core.UpdateSettingContract) (*api.TransactionExtention, error) {
-	if f.UpdateSettingFn != nil {
-		return f.UpdateSettingFn(ctx, in)
-	}
-	return nativeOpExt(core.Transaction_Contract_UpdateSettingContract, in), nil
-}
-
-func (f *fakeWalletServer) UpdateEnergyLimit(ctx context.Context, in *core.UpdateEnergyLimitContract) (*api.TransactionExtention, error) {
-	if f.UpdateEnergyFn != nil {
-		return f.UpdateEnergyFn(ctx, in)
-	}
-	return nativeOpExt(core.Transaction_Contract_UpdateEnergyLimitContract, in), nil
-}
-
-func (f *fakeWalletServer) ClearContractABI(ctx context.Context, in *core.ClearABIContract) (*api.TransactionExtention, error) {
-	if f.ClearABIFn != nil {
-		return f.ClearABIFn(ctx, in)
-	}
-	return nativeOpExt(core.Transaction_Contract_ClearABIContract, in), nil
-}
-
-// nativeOpExt is the canned build response for a native (non-contract)
-// operation: it wraps the request message so the contract type is the real
-// one — portable round-trips and contract-type checks depend on it.
-func nativeOpExt(t core.Transaction_Contract_ContractType, msg proto.Message) *api.TransactionExtention {
-	return baseExt(contractAny(t, msg), okResult())
-}
-
-func (f *fakeWalletServer) FreezeBalanceV2(ctx context.Context, in *core.FreezeBalanceV2Contract) (*api.TransactionExtention, error) {
-	if f.FreezeV2 != nil {
-		return f.FreezeV2(ctx, in)
-	}
-	return nativeOpExt(core.Transaction_Contract_FreezeBalanceV2Contract, in), nil
-}
-
-func (f *fakeWalletServer) UnfreezeBalanceV2(ctx context.Context, in *core.UnfreezeBalanceV2Contract) (*api.TransactionExtention, error) {
-	if f.UnfreezeV2 != nil {
-		return f.UnfreezeV2(ctx, in)
-	}
-	return nativeOpExt(core.Transaction_Contract_UnfreezeBalanceV2Contract, in), nil
-}
-
-func (f *fakeWalletServer) DelegateResource(ctx context.Context, in *core.DelegateResourceContract) (*api.TransactionExtention, error) {
-	if f.DelegateFn != nil {
-		return f.DelegateFn(ctx, in)
-	}
-	return nativeOpExt(core.Transaction_Contract_DelegateResourceContract, in), nil
-}
-
-func (f *fakeWalletServer) UnDelegateResource(ctx context.Context, in *core.UnDelegateResourceContract) (*api.TransactionExtention, error) {
-	if f.UnDelegateFn != nil {
-		return f.UnDelegateFn(ctx, in)
-	}
-	return nativeOpExt(core.Transaction_Contract_UnDelegateResourceContract, in), nil
-}
-
-func (f *fakeWalletServer) CancelAllUnfreezeV2(ctx context.Context, in *core.CancelAllUnfreezeV2Contract) (*api.TransactionExtention, error) {
-	if f.CancelUnfreeze != nil {
-		return f.CancelUnfreeze(ctx, in)
-	}
-	return nativeOpExt(core.Transaction_Contract_CancelAllUnfreezeV2Contract, in), nil
-}
-
-func (f *fakeWalletServer) WithdrawExpireUnfreeze(ctx context.Context, in *core.WithdrawExpireUnfreezeContract) (*api.TransactionExtention, error) {
-	if f.WithdrawUnfreez != nil {
-		return f.WithdrawUnfreez(ctx, in)
-	}
-	return nativeOpExt(core.Transaction_Contract_WithdrawExpireUnfreezeContract, in), nil
-}
-
-func (f *fakeWalletServer) VoteWitnessAccount2(ctx context.Context, in *core.VoteWitnessContract) (*api.TransactionExtention, error) {
-	if f.VoteWitnessFn != nil {
-		return f.VoteWitnessFn(ctx, in)
-	}
-	return nativeOpExt(core.Transaction_Contract_VoteWitnessContract, in), nil
-}
-
-func (f *fakeWalletServer) WithdrawBalance2(ctx context.Context, in *core.WithdrawBalanceContract) (*api.TransactionExtention, error) {
-	if f.WithdrawBalFn != nil {
-		return f.WithdrawBalFn(ctx, in)
-	}
-	return nativeOpExt(core.Transaction_Contract_WithdrawBalanceContract, in), nil
-}
-
-func (f *fakeWalletServer) AccountPermissionUpdate(ctx context.Context, in *core.AccountPermissionUpdateContract) (*api.TransactionExtention, error) {
-	if f.PermissionUpd != nil {
-		return f.PermissionUpd(ctx, in)
-	}
-	return nativeOpExt(core.Transaction_Contract_AccountPermissionUpdateContract, in), nil
 }
 
 func (f *fakeWalletServer) GetCanDelegatedMaxSize(ctx context.Context, in *api.CanDelegatedMaxSizeRequestMessage) (*api.CanDelegatedMaxSizeResponseMessage, error) {
@@ -410,7 +305,7 @@ func newTxTestClient(t *testing.T, f *fakeWalletServer) *rpc.Client {
 	return c
 }
 
-// --- canned build responses ---
+// --- canned responses ---
 
 // txID computes the hex txid of a transaction the same way baseTx.ID() does
 // (sha256 of raw_data), so the canned ext's Txid matches what the tx layer

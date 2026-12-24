@@ -4,6 +4,8 @@ import (
 	"testing"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/kslamph/tronlib/v2/pb/api"
 	"github.com/kslamph/tronlib/v2/pb/core"
 	"github.com/kslamph/tronlib/v2/tron"
@@ -341,45 +343,64 @@ func TestVotingReadsAndBuilds(t *testing.T) {
 	if err != nil || tally.UnixMilli() != 1_700_000_000_000 {
 		t.Fatalf("NextTally = %v, %v", tally, err)
 	}
-	if _, err := h.Voting().SetVotes(t.Context(), []tx.Vote{{Witness: testTo, Count: 10}}); err != nil {
+	vote, err := h.Voting().SetVotes(t.Context(), []tx.Vote{{Witness: testTo, Count: 10}})
+	if err != nil {
 		t.Fatalf("SetVotes: %v", err)
 	}
-	if f.gotVote == nil || len(f.gotVote.GetVotes()) != 1 {
-		t.Fatalf("vote request = %+v", f.gotVote)
+	if got := builtParam(t, vote, &core.VoteWitnessContract{}); len(got.GetVotes()) != 1 {
+		t.Fatalf("vote = %+v", got)
 	}
 	if _, err := h.Voting().ClaimRewards(t.Context()); err != nil {
 		t.Fatalf("ClaimRewards: %v", err)
 	}
 }
 
-func TestHandleBuildersReachTheNode(t *testing.T) {
+func TestHandleBuildersBindTheOwner(t *testing.T) {
 	f := &fakeWalletServer{}
 	h := newTestHandle(t, f)
 
-	if _, err := h.TransferTRX(t.Context(), testTo, tron.TRX(1)); err != nil {
+	transfer, err := h.TransferTRX(t.Context(), testTo, tron.TRX(1))
+	if err != nil {
 		t.Fatalf("TransferTRX: %v", err)
 	}
-	if f.gotCreate.GetAmount() != 1_000_000 {
-		t.Errorf("transfer request = %+v", f.gotCreate)
+	if got := builtParam(t, transfer, &core.TransferContract{}); got.GetAmount() != 1_000_000 {
+		t.Errorf("transfer = %+v", got)
 	}
-	if _, err := h.TransferTRC10(t.Context(), testTo, "1000001", 5); err != nil {
+	asset, err := h.TransferTRC10(t.Context(), testTo, "1000001", 5)
+	if err != nil {
 		t.Fatalf("TransferTRC10: %v", err)
 	}
-	if string(f.gotAsset.GetAssetName()) != "1000001" {
-		t.Errorf("asset request = %+v", f.gotAsset)
+	if got := builtParam(t, asset, &core.TransferAssetContract{}); string(got.GetAssetName()) != "1000001" {
+		t.Errorf("asset = %+v", got)
 	}
-	if _, err := h.Deploy(t.Context(), tx.DeployParams{Bytecode: []byte{0x60}}); err != nil {
+	deploy, err := h.Deploy(t.Context(), tx.DeployParams{Bytecode: []byte{0x60}})
+	if err != nil {
 		t.Fatalf("Deploy: %v", err)
 	}
-	if len(f.gotDeploy.GetNewContract().GetBytecode()) == 0 {
-		t.Errorf("deploy request = %+v", f.gotDeploy)
+	if got := builtParam(t, deploy, &core.CreateSmartContract{}); len(got.GetNewContract().GetBytecode()) == 0 {
+		t.Errorf("deploy = %+v", got)
 	}
-	if _, err := h.Resources().Stake(t.Context(), tx.ResourceEnergy, tron.TRX(5)); err != nil {
+	stake, err := h.Resources().Stake(t.Context(), tx.ResourceEnergy, tron.TRX(5))
+	if err != nil {
 		t.Fatalf("Stake: %v", err)
 	}
-	if f.gotFreeze.GetFrozenBalance() != 5_000_000 || f.gotFreeze.GetResource() != core.ResourceCode_ENERGY {
-		t.Errorf("stake request = %+v", f.gotFreeze)
+	got := builtParam(t, stake, &core.FreezeBalanceV2Contract{})
+	if got.GetFrozenBalance() != 5_000_000 || got.GetResource() != core.ResourceCode_ENERGY {
+		t.Errorf("stake = %+v", got)
 	}
+}
+
+// builtParam decodes the contract parameter of a built transaction.
+func builtParam[M proto.Message](t *testing.T, built tx.Tx, into M) M {
+	t.Helper()
+	contracts := built.Transaction().GetRawData().GetContract()
+	if len(contracts) != 1 {
+		t.Fatalf("contracts = %d, want 1", len(contracts))
+	}
+	if err := contracts[0].GetParameter().UnmarshalTo(into); err != nil {
+		t.Fatalf("decode parameter: %v", err)
+	}
+	return into
 }
 
 func TestCostPreviewAndTotalCostUseTheBoundOwner(t *testing.T) {

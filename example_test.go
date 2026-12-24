@@ -475,11 +475,10 @@ func ExampleClient_Token() {
 // the TRX is not spendable in the middle one. The cooldown length is a chain
 // parameter (14 days on Mainnet, 1 on Nile) — read it, never assume it.
 //
-// Note that the build RPCs for the reverse operations are state-validated by
-// the node: withdrawing with nothing matured, cancelling when no unstake is
-// pending, or undelegating a delegation that does not exist is rejected at
-// build time (tx.invalid_argument), before there is anything to sign. That is
-// why the reads below come first.
+// Note that building checks nothing against chain state: withdrawing with
+// nothing matured, cancelling when no unstake is pending, or undelegating a
+// delegation that does not exist builds and signs, and is rejected only at
+// broadcast. That is why the reads below come first.
 func ExampleResources_Stake() {
 	ctx := context.Background()
 

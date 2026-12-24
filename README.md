@@ -122,6 +122,9 @@ the first call. If you declared a network with `WithNetwork`, call
   `Unstake` starts the chain's cooldown rather than returning TRX —
   `WithdrawUnstaked` claims the matured balance. `ClaimRewards` is voting
   rewards, a different balance again.
+- Builders construct transactions locally from two block reads; they do not
+  check balances, account or contract existence, or permissions. Those errors
+  surface at broadcast.
 - `Client.Broadcast` returns a `Receipt` for node-level rejections.
   Check `rec.OK()` before waiting for inclusion. If the outcome is unknown,
   `chain.unconfirmed` carries the transaction ID and underlying error.

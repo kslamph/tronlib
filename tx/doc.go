@@ -7,8 +7,8 @@
 // NativeTx (TRX transfer and other non-contract operations), ContractTx
 // (TriggerSmartContract — contract calls and all TRC-20 operations), DeployTx
 // (CreateSmartContract) and AssetTx (TransferAssetContract, TRC-10 transfers)
-// each wrap the pb transaction returned by the node's server-side build RPC
-// and carry only the options meaningful for their kind. The builders decide
+// each wrap a pb transaction and carry only the options meaningful for their
+// kind. The builders decide
 // the Kind statically; no runtime inspection is involved.
 //
 // The Tx interface is sealed with the unexported txInternal method: a
@@ -42,24 +42,28 @@
 // AttachSignature let a remote or hardware signer produce the signature
 // without the private key entering this process.
 //
-// # Node-built transaction validation
+// # Local construction
 //
-// Build functions return rpc.method_failed when the node's transaction differs
-// from the request. Each response must contain one contract of the requested
-// enum and protobuf Any type. The decoded payload must match the request,
-// including nested fields and default values. The transaction must be unsigned
-// and free of execution results, memos, scripts, extra authorization,
-// and unknown fields in its transaction envelope.
+// Build functions validate their arguments and construct the transaction
+// locally; the node is not asked to build it. Each call reads the head block
+// and then the reference block 19 behind it (the head itself below block 19).
+// raw_data takes its TAPOS reference from the reference block, its expiration
+// from the later of the head block time and the local clock plus 60s, and its timestamp from the local clock,
+// strictly increasing within the process so that identical requests get
+// different transaction IDs.
 //
-// The node supplies the reference block, timestamp, and expiration. The
-// builder preserves those fields without independently checking them against
-// the chain. ID derives from the final raw data. Extension exposes the original
-// node-reported metadata, including its build-time transaction ID.
+// A build fails, without clamping, when the head block time differs from local
+// time by more than 5 minutes (rpc.method_failed), and when the node returns a
+// malformed block (rpc.method_failed).
+//
+// Nothing is checked against chain state at build time. Insufficient balance,
+// a missing account or contract, a missing permission and similar errors
+// surface at broadcast, in the Receipt. Extension holds the transaction, its
+// build-time ID and a success Result.
 //
 // The initial signing permission is 0 (owner). BuildTransfer,
-// BuildTriggerSmartContract, BuildDeploy, and BuildAssetTransfer accept a
-// zero fee limit or the 150 TRX DefaultFeeLimit and return DefaultFeeLimit.
-// The other builders require a zero fee limit. Use the applicable With
+// BuildTriggerSmartContract, BuildDeploy, and BuildAssetTransfer set the 150
+// TRX DefaultFeeLimit; the other builders set none. Use the applicable With
 // methods before signing to set a different fee limit, permission, or expiration.
 //
 // # Cost prediction in two phases

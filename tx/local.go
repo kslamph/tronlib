@@ -14,7 +14,7 @@ import (
 )
 
 // Local (offline) transaction construction: no I/O, no clock, no randomness.
-// The caller supplies everything the node's build RPC would otherwise fill in.
+// The caller supplies the reference data the Build* functions read from a node.
 
 const (
 	opBuildOffline = "tx.BuildOffline"

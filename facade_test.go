@@ -13,6 +13,7 @@ package tronlib
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"net"
 	"strings"
 	"sync/atomic"
@@ -66,10 +67,6 @@ type fakeFacadeServer struct {
 
 	api.UnimplementedWalletServer
 
-	CreateTx2       func(ctx context.Context, in *core.TransferContract) (*api.TransactionExtention, error)
-	TransferAssetFn func(ctx context.Context, in *core.TransferAssetContract) (*api.TransactionExtention, error)
-	Deploy          func(ctx context.Context, in *core.CreateSmartContract) (*api.TransactionExtention, error)
-	Trigger         func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error)
 	TriggerConstant func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error)
 	EstimateEnerg   func(ctx context.Context, in *core.TriggerSmartContract) (*api.EstimateEnergyMessage, error)
 	AccountResource func(ctx context.Context, in *core.Account) (*api.AccountResourceMessage, error)
@@ -93,34 +90,6 @@ type fakeFacadeServer struct {
 	// broadcastCalls counts BroadcastTransaction invocations, proving the
 	// facade's Broadcast goes through tx.Broadcast's wire path exactly once.
 	broadcastCalls int
-}
-
-func (f *fakeFacadeServer) CreateTransaction2(ctx context.Context, in *core.TransferContract) (*api.TransactionExtention, error) {
-	if f.CreateTx2 != nil {
-		return f.CreateTx2(ctx, in)
-	}
-	return facadeBaseExt(facadeContractAny(core.Transaction_Contract_TransferContract, in)), nil
-}
-
-func (f *fakeFacadeServer) TransferAsset2(ctx context.Context, in *core.TransferAssetContract) (*api.TransactionExtention, error) {
-	if f.TransferAssetFn != nil {
-		return f.TransferAssetFn(ctx, in)
-	}
-	return facadeBaseExt(facadeContractAny(core.Transaction_Contract_TransferAssetContract, in)), nil
-}
-
-func (f *fakeFacadeServer) DeployContract(ctx context.Context, in *core.CreateSmartContract) (*api.TransactionExtention, error) {
-	if f.Deploy != nil {
-		return f.Deploy(ctx, in)
-	}
-	return facadeBaseExt(facadeContractAny(core.Transaction_Contract_CreateSmartContract, in)), nil
-}
-
-func (f *fakeFacadeServer) TriggerContract(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
-	if f.Trigger != nil {
-		return f.Trigger(ctx, in)
-	}
-	return facadeBaseExt(facadeContractAny(core.Transaction_Contract_TriggerSmartContract, in)), nil
 }
 
 func (f *fakeFacadeServer) TriggerConstantContract(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
@@ -182,7 +151,7 @@ func (f *fakeFacadeServer) GetNowBlock2(ctx context.Context, in *api.EmptyMessag
 	if f.GetNowBlock2Fn != nil {
 		return f.GetNowBlock2Fn(ctx, in)
 	}
-	return &api.BlockExtention{BlockHeader: &core.BlockHeader{RawData: &core.BlockHeaderRaw{Number: 4242}}}, nil
+	return currentFacadeBlock(4242), nil
 }
 
 func (f *fakeFacadeServer) GetPaginatedNowWitnessList(ctx context.Context, in *api.PaginatedMessage) (*api.WitnessList, error) {
@@ -197,7 +166,7 @@ func (f *fakeFacadeServer) GetBlockByNum2(ctx context.Context, in *api.NumberMes
 	if f.BlockByNum2 != nil {
 		return f.BlockByNum2(ctx, in)
 	}
-	return &api.BlockExtention{}, nil
+	return currentFacadeBlock(in.GetNum()), nil
 }
 
 // facadeSolidityServer serves the WalletSolidity service on the same
@@ -239,7 +208,7 @@ func newFacadeTestClient(t *testing.T, f *fakeFacadeServer) *Client {
 	return &Client{inner: inner}
 }
 
-// --- canned build responses (mirror of tx/fakes_test.go) ---
+// --- canned responses (mirror of tx/fakes_test.go) ---
 
 func facadeTxID(raw *core.TransactionRaw) []byte {
 	data, err := proto.Marshal(raw)
@@ -273,36 +242,6 @@ func facadeContractAny(t core.Transaction_Contract_ContractType, msg proto.Messa
 		panic(err)
 	}
 	return &core.Transaction_Contract{Type: t, Parameter: v}
-}
-
-func facadeTransferExt() *api.TransactionExtention {
-	return facadeBaseExt(facadeContractAny(core.Transaction_Contract_TransferContract, &core.TransferContract{
-		OwnerAddress: facadeFrom.Bytes(),
-		ToAddress:    facadeTo.Bytes(),
-		Amount:       1_000_000,
-	}))
-}
-
-func facadeAssetExt() *api.TransactionExtention {
-	return facadeBaseExt(facadeContractAny(core.Transaction_Contract_TransferAssetContract, &core.TransferAssetContract{
-		OwnerAddress: facadeFrom.Bytes(),
-		ToAddress:    facadeTo.Bytes(),
-		AssetName:    []byte("1000001"),
-		Amount:       5,
-	}))
-}
-
-func facadeDeployExt() *api.TransactionExtention {
-	return facadeBaseExt(facadeContractAny(core.Transaction_Contract_CreateSmartContract, &core.CreateSmartContract{
-		OwnerAddress: facadeFrom.Bytes(),
-		NewContract: &core.SmartContract{
-			OriginAddress:              facadeFrom.Bytes(),
-			Bytecode:                   []byte{0x60, 0x80},
-			CallValue:                  0,
-			ConsumeUserResourcePercent: 10,
-			OriginEnergyLimit:          1,
-		},
-	}))
 }
 
 func facadeTriggerExt() *api.TransactionExtention {
@@ -464,19 +403,18 @@ func TestWitnessesDelegatesToGetPaginatedNowWitnessList(t *testing.T) {
 // --- transfer/build delegations ---
 
 func TestTransferTRXDelegatesToBuildTransfer(t *testing.T) {
-	var gotReq *core.TransferContract
 	f := &fakeFacadeServer{}
-	f.CreateTx2 = func(ctx context.Context, in *core.TransferContract) (*api.TransactionExtention, error) {
-		gotReq = in
-		return facadeTransferExt(), nil
-	}
 	c := newFacadeTestClient(t, f)
 	native, err := c.Account(facadeFrom).TransferTRX(context.Background(), facadeTo, TRX(1))
 	if err != nil {
 		t.Fatalf("Account.TransferTRX: %v", err)
 	}
+	gotReq := &core.TransferContract{}
+	if err := native.Transaction().GetRawData().GetContract()[0].GetParameter().UnmarshalTo(gotReq); err != nil {
+		t.Fatalf("decode parameter: %v", err)
+	}
 	if gotReq.GetOwnerAddress() == nil || string(gotReq.GetToAddress()) != string(facadeTo.Bytes()) || gotReq.GetAmount() != 1_000_000 {
-		t.Fatalf("request did not reach BuildTransfer's RPC: %+v", gotReq)
+		t.Fatalf("unexpected parameter: %+v", gotReq)
 	}
 	if native.ID() == "" || native.Kind() != tx.KindNative {
 		t.Fatalf("returned tx: id %q kind %v", native.ID(), native.Kind())
@@ -484,16 +422,15 @@ func TestTransferTRXDelegatesToBuildTransfer(t *testing.T) {
 }
 
 func TestTransferTRC10DelegatesToBuildAssetTransfer(t *testing.T) {
-	var gotReq *core.TransferAssetContract
 	f := &fakeFacadeServer{}
-	f.TransferAssetFn = func(ctx context.Context, in *core.TransferAssetContract) (*api.TransactionExtention, error) {
-		gotReq = in
-		return facadeAssetExt(), nil
-	}
 	c := newFacadeTestClient(t, f)
 	asset, err := c.Account(facadeFrom).TransferTRC10(context.Background(), facadeTo, "1000001", 5)
 	if err != nil {
 		t.Fatalf("Account.TransferTRC10: %v", err)
+	}
+	gotReq := &core.TransferAssetContract{}
+	if err := asset.Transaction().GetRawData().GetContract()[0].GetParameter().UnmarshalTo(gotReq); err != nil {
+		t.Fatalf("decode parameter: %v", err)
 	}
 	if string(gotReq.GetAssetName()) != "1000001" || gotReq.GetAmount() != 5 {
 		t.Fatalf("request did not reach BuildAssetTransfer's RPC: %+v", gotReq)
@@ -504,16 +441,15 @@ func TestTransferTRC10DelegatesToBuildAssetTransfer(t *testing.T) {
 }
 
 func TestDeployDelegatesToBuildDeploy(t *testing.T) {
-	var gotReq *core.CreateSmartContract
 	f := &fakeFacadeServer{}
-	f.Deploy = func(ctx context.Context, in *core.CreateSmartContract) (*api.TransactionExtention, error) {
-		gotReq = in
-		return facadeDeployExt(), nil
-	}
 	c := newFacadeTestClient(t, f)
 	dep, err := c.Account(facadeFrom).Deploy(context.Background(), tx.DeployParams{Bytecode: []byte{0x60, 0x80}, OriginEnergyLimit: 1, ConsumeUserResourcePercent: 10})
 	if err != nil {
 		t.Fatalf("Deploy: %v", err)
+	}
+	gotReq := &core.CreateSmartContract{}
+	if err := dep.Transaction().GetRawData().GetContract()[0].GetParameter().UnmarshalTo(gotReq); err != nil {
+		t.Fatalf("decode parameter: %v", err)
 	}
 	if len(gotReq.GetNewContract().GetBytecode()) == 0 {
 		t.Fatal("request did not reach BuildDeploy's RPC")
@@ -657,5 +593,19 @@ func TestContractDelegatesToNewInstance(t *testing.T) {
 	inst, err := c.Contract(context.Background(), facadeTo)
 	if err != nil || inst == nil {
 		t.Fatalf("Contract: %v/%v", inst, err)
+	}
+}
+
+// currentFacadeBlock is a well-formed block: the id starts with the big-endian
+// number and the timestamp is now.
+func currentFacadeBlock(number int64) *api.BlockExtention {
+	id := make([]byte, 32)
+	binary.BigEndian.PutUint64(id, uint64(number)) //nolint:gosec // test data
+	return &api.BlockExtention{
+		Blockid: id,
+		BlockHeader: &core.BlockHeader{RawData: &core.BlockHeaderRaw{
+			Number:    number,
+			Timestamp: time.Now().UnixMilli(),
+		}},
 	}
 }

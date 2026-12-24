@@ -5,15 +5,13 @@ package main
 
 import (
 	"context"
-	"crypto/sha256"
+	"encoding/binary"
 	"net"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"google.golang.org/grpc"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/anypb"
 
 	tronlib "github.com/kslamph/tronlib/v2"
 	"github.com/kslamph/tronlib/v2/pb/api"
@@ -23,10 +21,9 @@ import (
 type preflightNode struct {
 	api.UnimplementedWalletServer
 	balance        int64
-	rejectBuild    bool // reject the first build only: a NOTE-worthy preflight
+	noBandwidth    bool // no free quota: with no balance, a NOTE-worthy preflight
 	notEnough      bool
 	signWeightFail bool
-	builds         atomic.Int32
 	broadcasts     atomic.Int32
 }
 
@@ -38,28 +35,31 @@ func (n *preflightNode) GetAccount(_ context.Context, in *core.Account) (*core.A
 	return &core.Account{Address: in.GetAddress(), Balance: n.balance, OwnerPermission: ownerPermission(in.GetAddress())}, nil
 }
 
-func (n *preflightNode) AccountPermissionUpdate(_ context.Context, in *core.AccountPermissionUpdateContract) (*api.TransactionExtention, error) {
-	if n.builds.Add(1) == 1 && n.rejectBuild {
-		return &api.TransactionExtention{Result: &api.Return{Code: api.Return_CONTRACT_VALIDATE_ERROR, Message: []byte("no")}}, nil
+// The builder's two block reads answer a coherent current block.
+func currentBlock(number int64) *api.BlockExtention {
+	id := make([]byte, 32)
+	binary.BigEndian.PutUint64(id, uint64(number)) //nolint:gosec // test data
+	return &api.BlockExtention{
+		Blockid: id,
+		BlockHeader: &core.BlockHeader{RawData: &core.BlockHeaderRaw{
+			Number:    number,
+			Timestamp: time.Now().UnixMilli(),
+		}},
 	}
-	param, err := anypb.New(in)
-	if err != nil {
-		return nil, err
-	}
-	raw := &core.TransactionRaw{
-		Expiration: time.Now().Add(time.Minute).UnixMilli(),
-		Contract:   []*core.Transaction_Contract{{Type: core.Transaction_Contract_AccountPermissionUpdateContract, Parameter: param}},
-	}
-	tx := &core.Transaction{RawData: raw}
-	b, err := proto.Marshal(raw)
-	if err != nil {
-		return nil, err
-	}
-	txid := sha256.Sum256(b)
-	return &api.TransactionExtention{Transaction: tx, Txid: txid[:], Result: &api.Return{Result: true}}, nil
+}
+
+func (n *preflightNode) GetNowBlock2(context.Context, *api.EmptyMessage) (*api.BlockExtention, error) {
+	return currentBlock(1000), nil
+}
+
+func (n *preflightNode) GetBlockByNum2(_ context.Context, in *api.NumberMessage) (*api.BlockExtention, error) {
+	return currentBlock(in.GetNum()), nil
 }
 
 func (n *preflightNode) GetAccountResource(context.Context, *core.Account) (*api.AccountResourceMessage, error) {
+	if n.noBandwidth {
+		return &api.AccountResourceMessage{}, nil
+	}
 	return &api.AccountResourceMessage{FreeNetLimit: 100_000}, nil
 }
 
@@ -139,7 +139,7 @@ func TestPermissionPreflightStopsBroadcast(t *testing.T) {
 	const rich = 1_000_000_000
 	for name, n := range map[string]*preflightNode{
 		"unaffordable (FAIL)":        {balance: 1},
-		"price step NOTE":            {balance: rich, rejectBuild: true},
+		"price step NOTE":            {balance: 1, noBandwidth: true},
 		"weight not enough":          {balance: rich, notEnough: true},
 		"sign weight unusable reply": {balance: rich, signWeightFail: true},
 	} {
@@ -150,6 +150,9 @@ func TestPermissionPreflightStopsBroadcast(t *testing.T) {
 			}
 			if c.failed+c.notes == 0 {
 				t.Error("the preflight did not report a FAIL or NOTE")
+			}
+			if n.noBandwidth && c.notes == 0 {
+				t.Error("the preflight did not report a NOTE")
 			}
 		})
 	}

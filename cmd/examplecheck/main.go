@@ -10,10 +10,10 @@
 // by default and never enabled in CI).
 //
 // A fresh signer is generated when -key is empty. A fresh account does not
-// exist on-chain yet, which is itself informative: build RPCs that require an
-// existing account (staking, delegation, voting, permission updates) are then
-// exercised against a known-existing account address instead, so the node
-// accepts the build and the SDK's request shape is what gets validated.
+// exist on-chain yet, which is itself informative: flows that read an existing
+// account (staking, delegation, voting, permission updates) are then
+// exercised against a known-existing account address instead. Building checks
+// nothing against chain state; the node rejects such errors at broadcast.
 //
 // Usage:
 //
@@ -659,7 +659,7 @@ func (c *checker) transfer() {
 }
 
 // staking covers ExampleResources_Stake: the whole lifecycle plus delegation,
-// built against a known-existing account so the node accepts the request.
+// built against a known-existing account.
 func (c *checker) staking() {
 	fmt.Println("staking + delegation (ExampleResources_Stake):")
 	res := c.cli.Account(c.owner).Resources()
@@ -941,7 +941,7 @@ func (c *checker) send(name string, build func() (tronlib.Tx, error)) error {
 		return err
 	}
 	if !rec.OK() {
-		return fmt.Errorf("node rejected: %s %s", rec.NodeCode, rec.Revert)
+		return &tron.Error{Code: rec.Code, Op: "examplecheck.broadcast", Hint: fmt.Sprintf("node rejected: %s %s", rec.NodeCode, rec.Revert)}
 	}
 	if _, err := c.cli.Wait(c.ctx, rec.TxID); err != nil {
 		return err
@@ -962,7 +962,7 @@ func (c *checker) sendWith(name string, tx tronlib.Tx, signer tronlib.Signer) er
 		return err
 	}
 	if !rec.OK() {
-		return fmt.Errorf("node rejected: %s %s", rec.NodeCode, rec.Revert)
+		return &tron.Error{Code: rec.Code, Op: "examplecheck.broadcast", Hint: fmt.Sprintf("node rejected: %s %s", rec.NodeCode, rec.Revert)}
 	}
 	if _, err := c.cli.Wait(c.ctx, rec.TxID); err != nil {
 		return err
@@ -1091,7 +1091,7 @@ func (c *checker) rebalanceOut() {
 			return err
 		}
 		if !rec.OK() {
-			return fmt.Errorf("node rejected: %s %s", rec.NodeCode, rec.Revert)
+			return &tron.Error{Code: rec.Code, Op: "examplecheck.broadcast", Hint: fmt.Sprintf("node rejected: %s %s", rec.NodeCode, rec.Revert)}
 		}
 		if _, err := c.cli.Wait(c.ctx, rec.TxID); err != nil {
 			return err
@@ -1369,7 +1369,7 @@ func (c *checker) flowDelegation() {
 			return err
 		}
 		if !rec.OK() {
-			return fmt.Errorf("node rejected: %s %s", rec.NodeCode, rec.Revert)
+			return &tron.Error{Code: rec.Code, Op: "examplecheck.broadcast", Hint: fmt.Sprintf("node rejected: %s %s", rec.NodeCode, rec.Revert)}
 		}
 		if _, err := c.cli.Wait(c.ctx, rec.TxID); err != nil {
 			return err
@@ -1386,7 +1386,7 @@ func (c *checker) flowDelegation() {
 	c.step("Undelegate while locked is refused", func() error {
 		undelegate, err := res.Undelegate(c.ctx, tronlib.Energy, c.payee, tronlib.TRX(1))
 		if err != nil {
-			fmt.Printf("        refused at build: %v\n", err)
+			fmt.Printf("        refused: %v\n", err)
 			return nil
 		}
 		signed, err := undelegate.Sign(c.signer)
@@ -1463,11 +1463,10 @@ func (c *checker) flowVoting() {
 			return err
 		}
 		if rewards == 0 {
-			// A claim with nothing to withdraw is rejected at build time
-			// (tx.invalid_argument): the node state-validates it. Skipping is
-			// the honest outcome, not a failure.
+			// A claim with nothing to withdraw builds, but the node rejects
+			// it at broadcast. Skipping is the honest outcome, not a failure.
 			c.notes++
-			fmt.Printf("  NOTE  ClaimRewards: nothing accrued (the node rejects a claim with no balance, at build time)\n")
+			fmt.Printf("  NOTE  ClaimRewards: nothing accrued (the node rejects a claim with no balance at broadcast)\n")
 			return nil
 		}
 		fmt.Printf("        accrued %s TRX\n", rewards.Formatted())

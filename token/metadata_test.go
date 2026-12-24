@@ -50,7 +50,6 @@ func stringHandle(t *testing.T, values map[string][]byte) (*Handle, *fakeTRC20Wa
 }
 
 func TestApproveBuildsContractTx(t *testing.T) {
-	var gotReq *core.TriggerSmartContract
 	f := &fakeTRC20Wallet{
 		TriggerConstant: func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
 			ext := okExt()
@@ -58,10 +57,6 @@ func TestApproveBuildsContractTx(t *testing.T) {
 				ext.ConstantResult = [][]byte{abiWord(6)}
 			}
 			return ext, nil
-		},
-		Trigger: func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
-			gotReq = in
-			return triggerExt(in), nil
 		},
 	}
 	h, _ := newTestHandleWith(t, f)
@@ -77,6 +72,7 @@ func TestApproveBuildsContractTx(t *testing.T) {
 	if ct == nil {
 		t.Fatal("Approve returned a nil ContractTx without error")
 	}
+	gotReq := builtParam(t, ct, &core.TriggerSmartContract{})
 	data := gotReq.GetData()
 	if len(data) != 4+64 {
 		t.Fatalf("data length = %d, want 68 (selector + address + uint256)", len(data))
@@ -110,7 +106,7 @@ func TestApproveValidation(t *testing.T) {
 	if _, err := h.Approve(context.Background(), mustAddr(0x11), mustAddr(0x33), other); !tron.HasCode(err, tron.CodeAmountDecimalsMismatch) {
 		t.Errorf("Approve(wrong scale): want amount.decimals_mismatch, got %v", err)
 	}
-	if f.triggerCalls != 0 {
+	if f.headReads != 0 {
 		t.Error("rejected Approves must not reach the network")
 	}
 }

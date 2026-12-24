@@ -2,7 +2,7 @@ package token
 
 import (
 	"context"
-	"crypto/sha256"
+	"encoding/binary"
 	"errors"
 	"math/big"
 	"net"
@@ -12,8 +12,6 @@ import (
 	"golang.org/x/crypto/sha3"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/test/bufconn"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/anypb"
 
 	"github.com/kslamph/tronlib/v2/pb/api"
 	"github.com/kslamph/tronlib/v2/pb/core"
@@ -38,17 +36,16 @@ const fakeOnChainABI = `[
 ]`
 
 // fakeTRC20Wallet answers TriggerConstantContract/TriggerContract/GetContract
-// for the token tests. triggerCalls counts how many times the tx builder's
+// for the token tests. headReads counts how many times the tx builder's
 // RPC fired (Invoke's build step).
 type fakeTRC20Wallet struct {
 	api.UnimplementedWalletServer
 
 	TriggerConstant func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error)
-	Trigger         func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error)
 	GetContractFn   func(ctx context.Context, in *api.BytesMessage) (*core.SmartContract, error)
 
 	triggerConstantCalls int32
-	triggerCalls         int32
+	headReads            int32 // builds, by their head block read
 }
 
 func (f *fakeTRC20Wallet) TriggerConstantContract(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
@@ -57,14 +54,6 @@ func (f *fakeTRC20Wallet) TriggerConstantContract(ctx context.Context, in *core.
 		return f.TriggerConstant(ctx, in)
 	}
 	return okExt(), nil
-}
-
-func (f *fakeTRC20Wallet) TriggerContract(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
-	f.triggerCalls++
-	if f.Trigger != nil {
-		return f.Trigger(ctx, in)
-	}
-	return triggerExt(in), nil
 }
 
 func (f *fakeTRC20Wallet) GetContract(ctx context.Context, in *api.BytesMessage) (*core.SmartContract, error) {
@@ -76,34 +65,6 @@ func (f *fakeTRC20Wallet) GetContract(ctx context.Context, in *api.BytesMessage)
 
 func okExt() *api.TransactionExtention {
 	return &api.TransactionExtention{Result: &api.Return{Result: true, Code: api.Return_SUCCESS}}
-}
-
-// triggerExt is the TransactionExtention the tx builder's TriggerContract
-// RPC needs: a built transaction with a txid (ported from contract's fake).
-func triggerExt(in *core.TriggerSmartContract) *api.TransactionExtention {
-	raw := &core.TransactionRaw{
-		Expiration: time.Now().Add(60 * time.Second).UnixMilli(),
-		Contract: []*core.Transaction_Contract{{
-			Type:      core.Transaction_Contract_TriggerSmartContract,
-			Parameter: mustAny(in),
-		}},
-	}
-	data, err := proto.Marshal(raw)
-	if err != nil {
-		panic(err)
-	}
-	sum := sha256.Sum256(data)
-	return &api.TransactionExtention{Transaction: &core.Transaction{RawData: raw}, Txid: sum[:], Result: okResult()}
-}
-
-func okResult() *api.Return { return &api.Return{Result: true, Code: api.Return_SUCCESS} }
-
-func mustAny(msg proto.Message) *anypb.Any {
-	v, err := anypb.New(msg)
-	if err != nil {
-		panic(err)
-	}
-	return v
 }
 
 // mustSelector is keccak256(sig)[:4], the dispatch key the fakes use.
@@ -188,3 +149,27 @@ func newTestHandle(t *testing.T) (*Handle, *fakeTRC20Wallet) {
 
 // asTronError wraps errors.As for *tron.Error.
 func asTronError(err error, target **tron.Error) bool { return errors.As(err, target) }
+
+// The builders' two block reads answer a coherent current block.
+func (f *fakeTRC20Wallet) GetNowBlock2(context.Context, *api.EmptyMessage) (*api.BlockExtention, error) {
+	f.headReads++
+	return currentBlock(1000), nil
+}
+
+func (f *fakeTRC20Wallet) GetBlockByNum2(_ context.Context, in *api.NumberMessage) (*api.BlockExtention, error) {
+	return currentBlock(in.GetNum()), nil
+}
+
+// currentBlock is a well-formed block: the id starts with the big-endian
+// number and the timestamp is now.
+func currentBlock(number int64) *api.BlockExtention {
+	id := make([]byte, 32)
+	binary.BigEndian.PutUint64(id, uint64(number)) //nolint:gosec // test data
+	return &api.BlockExtention{
+		Blockid: id,
+		BlockHeader: &core.BlockHeader{RawData: &core.BlockHeaderRaw{
+			Number:    number,
+			Timestamp: time.Now().UnixMilli(),
+		}},
+	}
+}

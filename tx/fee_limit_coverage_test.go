@@ -11,17 +11,12 @@ package tx
 // failure asks for a decision rather than passing silently.
 
 import (
-	"context"
 	"testing"
 
-	"github.com/kslamph/tronlib/v2/pb/api"
-	"github.com/kslamph/tronlib/v2/pb/core"
 	"github.com/kslamph/tronlib/v2/rpc"
-	"github.com/kslamph/tronlib/v2/tron"
 )
 
-// stampedBuilders are the builders that must carry DefaultFeeLimit even when
-// the node answers with fee_limit 0.
+// stampedBuilders are the builders that must carry DefaultFeeLimit.
 var stampedBuilders = map[string]func(t *testing.T, cp rpc.ConnProvider) Tx{
 	"BuildTransfer": func(t *testing.T, cp rpc.ConnProvider) Tx {
 		tx, err := BuildTransfer(t.Context(), cp, testFrom, testTo, 1_000_000)
@@ -146,9 +141,8 @@ var untouchedBuilders = map[string]func(t *testing.T, cp rpc.ConnProvider) Tx{
 	},
 }
 
-// TestFeeLimitDefaultCoverage pins the §6.4 split. The fake reports
-// fee_limit 0 (see baseExt), which is exactly the value that cannot purchase
-// energy — the case the default exists for.
+// TestFeeLimitDefaultCoverage pins the §6.4 split. A fee_limit of 0 cannot
+// purchase energy, which is the case the default exists for.
 func TestFeeLimitDefaultCoverage(t *testing.T) {
 	cp := newTxTestClient(t, &fakeWalletServer{})
 	for name, build := range stampedBuilders {
@@ -220,40 +214,4 @@ func contains(list []string, want string) bool {
 		}
 	}
 	return false
-}
-
-func TestBuildFeeLimitPolicy(t *testing.T) {
-	for _, tc := range []struct {
-		name    string
-		fee     int64
-		wantErr bool
-	}{
-		{"local default", int64(DefaultFeeLimit), false},
-		{"unexpected lower fee", 42_000_000, true},
-		{"unexpected higher fee", int64(DefaultFeeLimit) + 1, true},
-		{"negative fee", -1, true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			cp := newTxTestClient(t, &fakeWalletServer{
-				CreateTx2: func(_ context.Context, in *core.TransferContract) (*api.TransactionExtention, error) {
-					ext := nativeOpExt(core.Transaction_Contract_TransferContract, in)
-					ext.GetTransaction().GetRawData().FeeLimit = tc.fee
-					return ext, nil
-				},
-			})
-			tx, err := BuildTransfer(t.Context(), cp, testFrom, testTo, 1_000_000)
-			if tc.wantErr {
-				if tx != nil || !tron.HasCode(err, tron.CodeRPCMethodFailed) {
-					t.Fatalf("BuildTransfer returned tx = %t, err = %v, want rpc.method_failed", tx != nil, err)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			if tx.FeeLimit() != DefaultFeeLimit {
-				t.Fatalf("FeeLimit = %d, want %d", tx.FeeLimit(), DefaultFeeLimit)
-			}
-		})
-	}
 }

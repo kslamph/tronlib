@@ -3,9 +3,6 @@ package tx
 import (
 	"context"
 
-	"google.golang.org/protobuf/proto"
-
-	"github.com/kslamph/tronlib/v2/pb/api"
 	"github.com/kslamph/tronlib/v2/pb/core"
 	"github.com/kslamph/tronlib/v2/rpc"
 	"github.com/kslamph/tronlib/v2/tron"
@@ -50,20 +47,40 @@ func validateAmount(op string, amt tron.SUN) error {
 	return nil
 }
 
-// wrapBuildResult validates the successful RPC response before exposing it
-// through the signable transaction type.
-func wrapBuildResult[T any](mk func(*baseTx) T, ext *api.TransactionExtention, kind Kind, cp rpc.ConnProvider, op string, contractType core.Transaction_Contract_ContractType, expected proto.Message) (T, error) {
-	var zero T
-	if err := validateBuildResult(ext, op, contractType, expected); err != nil {
-		return zero, err
+// validContractName reports whether name is empty or contains only visible
+// (non-control) characters — the rule BuildDeploy enforces. Empty names are
+// allowed.
+func validContractName(name string) bool {
+	if name == "" {
+		return true
 	}
-	ext.Transaction.RawData.FeeLimit = buildFeeLimit(contractType)
-	return mk(&baseTx{ext: ext, kind: kind, cp: cp}), nil
+	for _, r := range name {
+		if r < 32 || r == 127 {
+			return false
+		}
+	}
+	return true
 }
 
-// BuildTransfer builds a TRX transfer (NativeTx) via the node's
-// CreateTransaction2 — the node fills raw_data (TAPOS reference, timestamp,
-// expiration); I/O is real.
+// buildFeeLimit returns the default fee_limit for a contract type.
+func buildFeeLimit(contractType core.Transaction_Contract_ContractType) int64 {
+	switch contractType {
+	case core.Transaction_Contract_TransferContract,
+		core.Transaction_Contract_TransferAssetContract,
+		core.Transaction_Contract_TriggerSmartContract,
+		core.Transaction_Contract_CreateSmartContract:
+		return int64(DefaultFeeLimit)
+	default:
+		return 0
+	}
+}
+
+// BuildTransfer builds a TRX transfer (NativeTx).
+//
+// Like every Build* function it constructs the transaction locally, reading
+// the head and reference blocks from the node for the TAPOS reference and
+// expiration (head block time + 60s). Balances, account existence and
+// permissions are not checked here; the node rejects them at broadcast.
 func BuildTransfer(ctx context.Context, cp rpc.ConnProvider, from, to tron.Address, amt tron.SUN) (*NativeTx, error) {
 	const op = "tx.BuildTransfer"
 	if err := validateAddress(op, "from", from); err != nil {
@@ -80,17 +97,13 @@ func BuildTransfer(ctx context.Context, cp rpc.ConnProvider, from, to tron.Addre
 		ToAddress:    to.Bytes(),
 		Amount:       int64(amt),
 	}
-	ext, err := rpc.CreateTransaction2(cp, ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return wrapBuildResult(func(b *baseTx) *NativeTx {
+	return buildLocal(ctx, cp, op, core.Transaction_Contract_TransferContract, req, KindNative, func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op, core.Transaction_Contract_TransferContract, req)
+	})
 }
 
 // BuildTriggerSmartContract builds a TriggerSmartContract transaction
-// (ContractTx) via the node's TriggerContract build RPC. data is the ABI
+// (ContractTx). data is the ABI
 // encoded selector + arguments (a contract-layer concern); callValue
 // is the SUN sent with the call and may be zero.
 func BuildTriggerSmartContract(ctx context.Context, cp rpc.ConnProvider, owner, contract tron.Address, data []byte, callValue tron.SUN) (*ContractTx, error) {
@@ -110,17 +123,13 @@ func BuildTriggerSmartContract(ctx context.Context, cp rpc.ConnProvider, owner, 
 		Data:            data,
 		CallValue:       int64(callValue),
 	}
-	ext, err := rpc.TriggerContract(cp, ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return wrapBuildResult(func(b *baseTx) *ContractTx {
+	return buildLocal(ctx, cp, op, core.Transaction_Contract_TriggerSmartContract, req, KindContract, func(b *baseTx) *ContractTx {
 		return &ContractTx{baseTx: *b}
-	}, ext, KindContract, cp, op, core.Transaction_Contract_TriggerSmartContract, req)
+	})
 }
 
-// BuildDeploy builds a CreateSmartContract transaction (DeployTx) via the
-// node's DeployContract build RPC. It validates the DeployParams
+// BuildDeploy builds a CreateSmartContract transaction (DeployTx). It
+// validates the DeployParams
 // (bytecode non-empty, resource
 // percent 0–100, origin energy limit >= 0, call value >= 0, visible-character
 // contract name). ABI parsing is a contract-layer concern: p.ABI is the
@@ -166,17 +175,13 @@ func BuildDeploy(ctx context.Context, cp rpc.ConnProvider, owner tron.Address, p
 			OriginEnergyLimit:          p.OriginEnergyLimit,
 		},
 	}
-	ext, err := rpc.DeployContract(cp, ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return wrapBuildResult(func(b *baseTx) *DeployTx {
+	return buildLocal(ctx, cp, op, core.Transaction_Contract_CreateSmartContract, req, KindDeploy, func(b *baseTx) *DeployTx {
 		return &DeployTx{baseTx: *b}
-	}, ext, KindDeploy, cp, op, core.Transaction_Contract_CreateSmartContract, req)
+	})
 }
 
-// BuildAssetTransfer builds a TransferAssetContract transaction (AssetTx)
-// via the node's TransferAsset2 build RPC. assetName is the TRC-10 token
+// BuildAssetTransfer builds a TransferAssetContract transaction (AssetTx).
+// assetName is the TRC-10 token
 // identifier (its id or name form as the node expects it) and must be
 // non-empty; qty must be positive; a self-transfer is rejected.
 func BuildAssetTransfer(ctx context.Context, cp rpc.ConnProvider, from, to tron.Address, assetName string, qty int64) (*AssetTx, error) {
@@ -205,11 +210,7 @@ func BuildAssetTransfer(ctx context.Context, cp rpc.ConnProvider, from, to tron.
 		AssetName:    []byte(assetName),
 		Amount:       qty,
 	}
-	ext, err := rpc.TransferAsset2(cp, ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return wrapBuildResult(func(b *baseTx) *AssetTx {
+	return buildLocal(ctx, cp, op, core.Transaction_Contract_TransferAssetContract, req, KindAssetTransfer, func(b *baseTx) *AssetTx {
 		return &AssetTx{baseTx: *b}
-	}, ext, KindAssetTransfer, cp, op, core.Transaction_Contract_TransferAssetContract, req)
+	})
 }

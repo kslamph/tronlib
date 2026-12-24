@@ -6,6 +6,7 @@ package account
 
 import (
 	"context"
+	"encoding/binary"
 	"net"
 	"testing"
 	"time"
@@ -56,21 +57,10 @@ type fakeWalletServer struct {
 	delegated   *api.DelegatedResourceList
 	delegIndex  *core.DelegatedResourceAccountIndex
 
-	gotCreate  *core.TransferContract
-	gotAsset   *core.TransferAssetContract
-	gotDeploy  *core.CreateSmartContract
-	gotFreeze  *core.FreezeBalanceV2Contract
-	gotVote    *core.VoteWitnessContract
-	gotPerm    *core.AccountPermissionUpdateContract
 	gotTrigger *core.TriggerSmartContract
 	// Staking lifecycle requests: each Unfreeze/Delegate/Withdraw handler
 	// records what the builder sent, so the tests can assert the forwarding
 	// rather than just that the call succeeded.
-	gotUnfreeze   *core.UnfreezeBalanceV2Contract
-	gotWithdraw   *core.WithdrawExpireUnfreezeContract
-	gotCancel     *core.CancelAllUnfreezeV2Contract
-	gotDelegate   *core.DelegateResourceContract
-	gotUndelegate *core.UnDelegateResourceContract
 
 	// rpcErrors makes one named handler fail, so the error-propagation branch
 	// of each account method has a reachable trigger. Keyed by handler name.
@@ -188,74 +178,11 @@ func (f *fakeWalletServer) GetTransactionApprovedList(_ context.Context, _ *core
 	return &api.TransactionApprovedList{}, nil
 }
 
-func (f *fakeWalletServer) AccountPermissionUpdate(_ context.Context, in *core.AccountPermissionUpdateContract) (*api.TransactionExtention, error) {
-	f.gotPerm = in
-	return ext(core.Transaction_Contract_AccountPermissionUpdateContract, in), nil
-}
-
-func (f *fakeWalletServer) VoteWitnessAccount2(_ context.Context, in *core.VoteWitnessContract) (*api.TransactionExtention, error) {
-	f.gotVote = in
-	return ext(core.Transaction_Contract_VoteWitnessContract, in), nil
-}
-
-func (f *fakeWalletServer) WithdrawBalance2(_ context.Context, in *core.WithdrawBalanceContract) (*api.TransactionExtention, error) {
-	return ext(core.Transaction_Contract_WithdrawBalanceContract, in), nil
-}
-
-func (f *fakeWalletServer) FreezeBalanceV2(_ context.Context, in *core.FreezeBalanceV2Contract) (*api.TransactionExtention, error) {
-	f.gotFreeze = in
-	return ext(core.Transaction_Contract_FreezeBalanceV2Contract, in), nil
-}
-
-func (f *fakeWalletServer) UnfreezeBalanceV2(_ context.Context, in *core.UnfreezeBalanceV2Contract) (*api.TransactionExtention, error) {
-	f.gotUnfreeze = in
-	return ext(core.Transaction_Contract_UnfreezeBalanceV2Contract, in), nil
-}
-
-func (f *fakeWalletServer) DelegateResource(_ context.Context, in *core.DelegateResourceContract) (*api.TransactionExtention, error) {
-	f.gotDelegate = in
-	return ext(core.Transaction_Contract_DelegateResourceContract, in), nil
-}
-
-func (f *fakeWalletServer) UnDelegateResource(_ context.Context, in *core.UnDelegateResourceContract) (*api.TransactionExtention, error) {
-	f.gotUndelegate = in
-	return ext(core.Transaction_Contract_UnDelegateResourceContract, in), nil
-}
-
-func (f *fakeWalletServer) CancelAllUnfreezeV2(_ context.Context, in *core.CancelAllUnfreezeV2Contract) (*api.TransactionExtention, error) {
-	f.gotCancel = in
-	return ext(core.Transaction_Contract_CancelAllUnfreezeV2Contract, in), nil
-}
-
-func (f *fakeWalletServer) WithdrawExpireUnfreeze(_ context.Context, in *core.WithdrawExpireUnfreezeContract) (*api.TransactionExtention, error) {
-	f.gotWithdraw = in
-	return ext(core.Transaction_Contract_WithdrawExpireUnfreezeContract, in), nil
-}
-
-func (f *fakeWalletServer) CreateTransaction2(_ context.Context, in *core.TransferContract) (*api.TransactionExtention, error) {
-	f.gotCreate = in
-	return ext(core.Transaction_Contract_TransferContract, in), nil
-}
-
-func (f *fakeWalletServer) TransferAsset2(_ context.Context, in *core.TransferAssetContract) (*api.TransactionExtention, error) {
-	f.gotAsset = in
-	return ext(core.Transaction_Contract_TransferAssetContract, in), nil
-}
-
-func (f *fakeWalletServer) DeployContract(_ context.Context, in *core.CreateSmartContract) (*api.TransactionExtention, error) {
-	f.gotDeploy = in
-	return ext(core.Transaction_Contract_CreateSmartContract, in), nil
-}
-
 func (f *fakeWalletServer) TriggerConstantContract(_ context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
 	f.gotTrigger = in
 	e := ext(core.Transaction_Contract_TriggerSmartContract, in)
 	e.EnergyUsed = 5000
 	return e, nil
-}
-
-func (f *fakeWalletServer) TriggerContract(_ context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
-	return ext(core.Transaction_Contract_TriggerSmartContract, in), nil
 }
 
 func (f *fakeWalletServer) GetEnergyPrices(_ context.Context, _ *api.EmptyMessage) (*api.PricesResponseMessage, error) {
@@ -275,8 +202,8 @@ func (f *fakeWalletServer) GetChainParameters(_ context.Context, _ *api.EmptyMes
 	}}, nil
 }
 
-// ext builds a canned build response wrapping the request message, so the
-// contract type the builders check is the real one.
+// ext builds a canned constant-call response wrapping the request message, so the
+// contract type is the real one.
 func ext(t core.Transaction_Contract_ContractType, msg proto.Message) *api.TransactionExtention {
 	anyMsg, err := anypb.New(msg)
 	if err != nil {
@@ -331,4 +258,27 @@ func mustSigner(t *testing.T, hex string) key.Signer {
 		t.Fatalf("PrivateKeyFromHex: %v", err)
 	}
 	return s
+}
+
+// The builders' two block reads answer a coherent current block.
+func (f *fakeWalletServer) GetNowBlock2(context.Context, *api.EmptyMessage) (*api.BlockExtention, error) {
+	return currentBlock(1000), nil
+}
+
+func (f *fakeWalletServer) GetBlockByNum2(_ context.Context, in *api.NumberMessage) (*api.BlockExtention, error) {
+	return currentBlock(in.GetNum()), nil
+}
+
+// currentBlock is a well-formed block: the id starts with the big-endian
+// number and the timestamp is now.
+func currentBlock(number int64) *api.BlockExtention {
+	id := make([]byte, 32)
+	binary.BigEndian.PutUint64(id, uint64(number)) //nolint:gosec // test data
+	return &api.BlockExtention{
+		Blockid: id,
+		BlockHeader: &core.BlockHeader{RawData: &core.BlockHeaderRaw{
+			Number:    number,
+			Timestamp: time.Now().UnixMilli(),
+		}},
+	}
 }

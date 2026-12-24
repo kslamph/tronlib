@@ -37,7 +37,7 @@ func (t *ContractTx) WithFeeLimit(s tron.SUN) (*ContractTx, error) {
 // WithExpiration returns a COPY of t whose raw_data.expiration is moved to
 // now+d (milliseconds). Use
 // it to circulate an unsigned transaction between signers for longer than the
-// node's head+60s build default. Call it before Sign (tx.already_signed
+// builders' head+60s default. Call it before Sign (tx.already_signed
 // otherwise).
 func (t *ContractTx) WithExpiration(d time.Duration) (*ContractTx, error) {
 	if err := ensureUnsigned(t.IsSigned(), "tx.ContractTx.WithExpiration"); err != nil {
@@ -52,7 +52,7 @@ func (t *ContractTx) WithExpiration(d time.Duration) (*ContractTx, error) {
 // contract message (2–9 for multi-sig under active permissions). Call it
 // before Sign. It returns an error when the transaction is already signed, or
 // when the wrapped contract message is missing (reachable only by replacing
-// the node's build response through the Extension() escape hatch).
+// the built transaction through the Extension() escape hatch).
 func (t *ContractTx) WithPermissionID(id int32) (*ContractTx, error) {
 	if err := ensureUnsigned(t.IsSigned(), "tx.ContractTx.WithPermissionID"); err != nil {
 		return nil, err

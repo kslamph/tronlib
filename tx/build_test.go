@@ -1,19 +1,14 @@
 package tx
 
 import (
-	"context"
 	"testing"
 	"time"
 
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-
-	"github.com/kslamph/tronlib/v2/pb/api"
 	"github.com/kslamph/tronlib/v2/pb/core"
 	"github.com/kslamph/tronlib/v2/tron"
 )
 
-// Builders hit the four build RPCs through the fake; inputs are validated
+// Builders read two blocks through the fake; inputs are validated
 // BEFORE any I/O (v1's reject-early semantics).
 
 func TestBuildTransferHappyPath(t *testing.T) {
@@ -124,43 +119,6 @@ func TestBuildAssetTransferValidatesParams(t *testing.T) {
 	}
 	if _, err := BuildAssetTransfer(t.Context(), nil, tron.Address{}, testTo, "1000001", 1); !tron.HasCode(err, tron.CodeAddressInvalid) {
 		t.Errorf("zero from: err = %v, want address.invalid", err)
-	}
-}
-
-func TestBuildTransferNodeErrorMapped(t *testing.T) {
-	f := &fakeWalletServer{
-		CreateTx2: func(ctx context.Context, in *core.TransferContract) (*api.TransactionExtention, error) {
-			return &api.TransactionExtention{Result: &api.Return{Result: false, Code: api.Return_TAPOS_ERROR, Message: []byte("tapos")}}, nil
-		},
-	}
-	cp := newTxTestClient(t, f)
-	_, err := BuildTransfer(t.Context(), cp, testFrom, testTo, 1)
-	if !tron.HasCode(err, tron.CodeTxTaposInvalid) {
-		t.Fatalf("err = %v, want tx.tapos_invalid", err)
-	}
-	// A transport-level failure maps to chain.timeout.
-	f2 := &fakeWalletServer{
-		CreateTx2: func(ctx context.Context, in *core.TransferContract) (*api.TransactionExtention, error) {
-			return nil, status.Error(codes.DeadlineExceeded, "fake deadline")
-		},
-	}
-	cp2 := newTxTestClient(t, f2)
-	_, err = BuildTransfer(t.Context(), cp2, testFrom, testTo, 1)
-	if !tron.HasCode(err, tron.CodeChainTimeout) {
-		t.Fatalf("err = %v, want chain.timeout", err)
-	}
-}
-
-func TestBuildResponseWithoutRawDataRejected(t *testing.T) {
-	f := &fakeWalletServer{
-		CreateTx2: func(ctx context.Context, in *core.TransferContract) (*api.TransactionExtention, error) {
-			return &api.TransactionExtention{Result: okResult()}, nil
-		},
-	}
-	cp := newTxTestClient(t, f)
-	_, err := BuildTransfer(t.Context(), cp, testFrom, testTo, 1)
-	if !tron.HasCode(err, tron.CodeRPCMethodFailed) {
-		t.Fatalf("err = %v, want rpc.method_failed (raw-data precondition)", err)
 	}
 }
 

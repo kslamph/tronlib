@@ -25,30 +25,27 @@ func TestResourcesUnstakeLifecycleBuilders(t *testing.T) {
 	f := &fakeWalletServer{}
 	r := newTestHandle(t, f).Resources()
 
-	if _, err := r.Unstake(t.Context(), tx.ResourceBandwidth, tron.TRX(7)); err != nil {
-		t.Fatalf("Unstake: %v", err)
-	}
-	require.NotNil(t, f.gotUnfreeze, "the fake never saw an UnfreezeBalanceV2 request")
-	assert.Equal(t, int64(7_000_000), f.gotUnfreeze.GetUnfreezeBalance(),
+	unfreezeTx, err := r.Unstake(t.Context(), tx.ResourceBandwidth, tron.TRX(7))
+	require.NoError(t, err)
+	unfreeze := builtParam(t, unfreezeTx, &core.UnfreezeBalanceV2Contract{})
+	assert.Equal(t, int64(7_000_000), unfreeze.GetUnfreezeBalance(),
 		"the unstake amount must reach UnfreezeBalance (FreezeBalanceV2 spells the same field FrozenBalance; the two contracts are not symmetric)")
-	assert.Equal(t, core.ResourceCode_BANDWIDTH, f.gotUnfreeze.GetResource())
-	assert.Equal(t, testFrom.Bytes(), f.gotUnfreeze.GetOwnerAddress(),
+	assert.Equal(t, core.ResourceCode_BANDWIDTH, unfreeze.GetResource())
+	assert.Equal(t, testFrom.Bytes(), unfreeze.GetOwnerAddress(),
 		"an unstake must be built for the bound owner")
 
 	// Withdraw and Cancel are the amount-free halves of the lifecycle: the
 	// node decides how much matures, so a builder that started forwarding an
 	// amount here would be a different operation than the doc promises.
-	if _, err := r.WithdrawUnstaked(t.Context()); err != nil {
-		t.Fatalf("WithdrawUnstaked: %v", err)
-	}
-	require.NotNil(t, f.gotWithdraw, "the fake never saw a WithdrawExpireUnfreeze request")
-	assert.Equal(t, testFrom.Bytes(), f.gotWithdraw.GetOwnerAddress())
+	withdrawTx, err := r.WithdrawUnstaked(t.Context())
+	require.NoError(t, err)
+	withdraw := builtParam(t, withdrawTx, &core.WithdrawExpireUnfreezeContract{})
+	assert.Equal(t, testFrom.Bytes(), withdraw.GetOwnerAddress())
 
-	if _, err := r.CancelUnstake(t.Context()); err != nil {
-		t.Fatalf("CancelUnstake: %v", err)
-	}
-	require.NotNil(t, f.gotCancel, "the fake never saw a CancelAllUnfreezeV2 request")
-	assert.Equal(t, testFrom.Bytes(), f.gotCancel.GetOwnerAddress())
+	cancelTx, err := r.CancelUnstake(t.Context())
+	require.NoError(t, err)
+	cancel := builtParam(t, cancelTx, &core.CancelAllUnfreezeV2Contract{})
+	assert.Equal(t, testFrom.Bytes(), cancel.GetOwnerAddress())
 }
 
 // TestResourcesDelegationBuilders pins the direction of a delegation: the owner
@@ -58,35 +55,33 @@ func TestResourcesDelegationBuilders(t *testing.T) {
 	f := &fakeWalletServer{}
 	r := newTestHandle(t, f).Resources()
 
-	if _, err := r.Delegate(t.Context(), tx.ResourceEnergy, testTo, tron.TRX(3), tx.DelegateOptions{}); err != nil {
-		t.Fatalf("Delegate: %v", err)
-	}
-	require.NotNil(t, f.gotDelegate)
-	assert.Equal(t, testFrom.Bytes(), f.gotDelegate.GetOwnerAddress())
-	assert.Equal(t, testTo.Bytes(), f.gotDelegate.GetReceiverAddress(),
+	delegateTx, err := r.Delegate(t.Context(), tx.ResourceEnergy, testTo, tron.TRX(3), tx.DelegateOptions{})
+	require.NoError(t, err)
+	delegate := builtParam(t, delegateTx, &core.DelegateResourceContract{})
+	assert.Equal(t, testFrom.Bytes(), delegate.GetOwnerAddress())
+	assert.Equal(t, testTo.Bytes(), delegate.GetReceiverAddress(),
 		"the receiver must be the counterparty, not the owner")
-	assert.Equal(t, int64(3_000_000), f.gotDelegate.GetBalance())
-	assert.Equal(t, core.ResourceCode_ENERGY, f.gotDelegate.GetResource())
-	assert.False(t, f.gotDelegate.GetLock(), "DelegateOptions{} must not lock")
-	assert.Zero(t, f.gotDelegate.GetLockPeriod())
+	assert.Equal(t, int64(3_000_000), delegate.GetBalance())
+	assert.Equal(t, core.ResourceCode_ENERGY, delegate.GetResource())
+	assert.False(t, delegate.GetLock(), "DelegateOptions{} must not lock")
+	assert.Zero(t, delegate.GetLockPeriod())
 
 	// A locked delegation is the DApp-operator guarantee, so the lock fields
 	// are the whole point of the call.
-	if _, err := r.Delegate(t.Context(), tx.ResourceBandwidth, testHot, tron.TRX(1),
-		tx.DelegateOptions{Lock: true, LockBlocks: 100}); err != nil {
-		t.Fatalf("locked Delegate: %v", err)
-	}
-	assert.True(t, f.gotDelegate.GetLock())
-	assert.Equal(t, int64(100), f.gotDelegate.GetLockPeriod())
-	assert.Equal(t, testHot.Bytes(), f.gotDelegate.GetReceiverAddress())
+	lockedTx, err := r.Delegate(t.Context(), tx.ResourceBandwidth, testHot, tron.TRX(1),
+		tx.DelegateOptions{Lock: true, LockBlocks: 100})
+	require.NoError(t, err)
+	delegate = builtParam(t, lockedTx, &core.DelegateResourceContract{})
+	assert.True(t, delegate.GetLock())
+	assert.Equal(t, int64(100), delegate.GetLockPeriod())
+	assert.Equal(t, testHot.Bytes(), delegate.GetReceiverAddress())
 
-	if _, err := r.Undelegate(t.Context(), tx.ResourceEnergy, testTo, tron.TRX(3)); err != nil {
-		t.Fatalf("Undelegate: %v", err)
-	}
-	require.NotNil(t, f.gotUndelegate)
-	assert.Equal(t, testFrom.Bytes(), f.gotUndelegate.GetOwnerAddress())
-	assert.Equal(t, testTo.Bytes(), f.gotUndelegate.GetReceiverAddress())
-	assert.Equal(t, int64(3_000_000), f.gotUndelegate.GetBalance())
+	undelegateTx, err := r.Undelegate(t.Context(), tx.ResourceEnergy, testTo, tron.TRX(3))
+	require.NoError(t, err)
+	undelegate := builtParam(t, undelegateTx, &core.UnDelegateResourceContract{})
+	assert.Equal(t, testFrom.Bytes(), undelegate.GetOwnerAddress())
+	assert.Equal(t, testTo.Bytes(), undelegate.GetReceiverAddress())
+	assert.Equal(t, int64(3_000_000), undelegate.GetBalance())
 }
 
 // TestHandleAccessorsReportTheBoundOwner: Address() and the three sub-handle

@@ -20,6 +20,9 @@ Module: `github.com/kslamph/tronlib/v2`
   `cli.Account(owner).TransferTRX(...)` returns an UNSIGNED transaction;
   call `.Sign(signer)` then `cli.Broadcast(ctx, signed)`. The account
   handle never holds a key; owner and signer may differ (multi-sig).
+- Builders construct transactions locally (two block reads for the reference
+  block and expiration). A successful build proves nothing about chain state:
+  insufficient balance or a missing account/contract surfaces at broadcast.
 - An API key goes in `tronlib.WithAPIKey(key)` at Dial, with a `grpcs://`
   endpoint. One `Client` is safe for concurrent use over one connection.
 - Node rejections are not Go errors: `Broadcast` returns a `Receipt` —

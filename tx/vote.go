@@ -77,13 +77,9 @@ func BuildVoteWitness(ctx context.Context, cp rpc.ConnProvider, voter tron.Addre
 		})
 	}
 	req := &core.VoteWitnessContract{OwnerAddress: voter.Bytes(), Votes: pbVotes}
-	ext, err := rpc.VoteWitnessAccount2(cp, ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return wrapBuildResult(func(b *baseTx) *NativeTx {
+	return buildLocal(ctx, cp, op, core.Transaction_Contract_VoteWitnessContract, req, KindNative, func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op, core.Transaction_Contract_VoteWitnessContract, req)
+	})
 }
 
 // BuildWithdrawRewards builds a WithdrawBalanceContract, which moves the
@@ -97,13 +93,9 @@ func BuildWithdrawRewards(ctx context.Context, cp rpc.ConnProvider, owner tron.A
 		return nil, err
 	}
 	req := &core.WithdrawBalanceContract{OwnerAddress: owner.Bytes()}
-	ext, err := rpc.WithdrawBalance2(cp, ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return wrapBuildResult(func(b *baseTx) *NativeTx {
+	return buildLocal(ctx, cp, op, core.Transaction_Contract_WithdrawBalanceContract, req, KindNative, func(b *baseTx) *NativeTx {
 		return &NativeTx{baseTx: *b}
-	}, ext, KindNative, cp, op, core.Transaction_Contract_WithdrawBalanceContract, req)
+	})
 }
 
 // VotingRewardsOf reads the rewards the account has accrued but not yet

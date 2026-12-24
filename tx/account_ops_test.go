@@ -14,16 +14,12 @@ import (
 // --- Stake 2.0 lifecycle ---
 
 func TestBuildFreezeBalanceV2SendsStakeRequest(t *testing.T) {
-	var got *core.FreezeBalanceV2Contract
-	f := &fakeWalletServer{FreezeV2: func(_ context.Context, in *core.FreezeBalanceV2Contract) (*api.TransactionExtention, error) {
-		got = in
-		return nativeOpExt(core.Transaction_Contract_FreezeBalanceV2Contract, in), nil
-	}}
-	cp := newTxTestClient(t, f)
+	cp := newTxTestClient(t, &fakeWalletServer{})
 	tx, err := BuildFreezeBalanceV2(t.Context(), cp, testFrom, ResourceEnergy, tron.TRX(100))
 	if err != nil {
 		t.Fatalf("BuildFreezeBalanceV2: %v", err)
 	}
+	got := builtParam(t, tx, &core.FreezeBalanceV2Contract{})
 	if got.GetFrozenBalance() != 100_000_000 || got.GetResource() != core.ResourceCode_ENERGY {
 		t.Fatalf("request = %+v, want 100 TRX for ENERGY", got)
 	}
@@ -92,15 +88,12 @@ func TestBuildUnfreezeAndWithdrawAndCancel(t *testing.T) {
 // --- delegation ---
 
 func TestBuildDelegateResourceLockSemantics(t *testing.T) {
-	var got *core.DelegateResourceContract
-	f := &fakeWalletServer{DelegateFn: func(_ context.Context, in *core.DelegateResourceContract) (*api.TransactionExtention, error) {
-		got = in
-		return nativeOpExt(core.Transaction_Contract_DelegateResourceContract, in), nil
-	}}
-	cp := newTxTestClient(t, f)
-	if _, err := BuildDelegateResource(t.Context(), cp, testFrom, testTo, ResourceEnergy, tron.TRX(10), DelegateOptions{Lock: true, LockBlocks: 28800}); err != nil {
+	cp := newTxTestClient(t, &fakeWalletServer{})
+	tx, err := BuildDelegateResource(t.Context(), cp, testFrom, testTo, ResourceEnergy, tron.TRX(10), DelegateOptions{Lock: true, LockBlocks: 28800})
+	if err != nil {
 		t.Fatalf("BuildDelegateResource: %v", err)
 	}
+	got := builtParam(t, tx, &core.DelegateResourceContract{})
 	if !got.GetLock() || got.GetLockPeriod() != 28800 {
 		t.Fatalf("request = %+v, want lock with 28800 blocks", got)
 	}
@@ -211,16 +204,13 @@ func TestResourceAndLimitReads(t *testing.T) {
 // --- voting ---
 
 func TestBuildVoteWitnessValidates(t *testing.T) {
-	var got *core.VoteWitnessContract
-	f := &fakeWalletServer{VoteWitnessFn: func(_ context.Context, in *core.VoteWitnessContract) (*api.TransactionExtention, error) {
-		got = in
-		return nativeOpExt(core.Transaction_Contract_VoteWitnessContract, in), nil
-	}}
-	cp := newTxTestClient(t, f)
+	cp := newTxTestClient(t, &fakeWalletServer{})
 	other := mustAddr(0x33)
-	if _, err := BuildVoteWitness(t.Context(), cp, testFrom, []Vote{{Witness: testTo, Count: 10}, {Witness: other, Count: 5}}); err != nil {
+	tx, err := BuildVoteWitness(t.Context(), cp, testFrom, []Vote{{Witness: testTo, Count: 10}, {Witness: other, Count: 5}})
+	if err != nil {
 		t.Fatalf("BuildVoteWitness: %v", err)
 	}
+	got := builtParam(t, tx, &core.VoteWitnessContract{})
 	if len(got.GetVotes()) != 2 || got.GetVotes()[0].GetVoteCount() != 10 {
 		t.Fatalf("request = %+v", got)
 	}
@@ -330,12 +320,7 @@ func twoOfThree(t *testing.T, bitmap []byte) PermissionSet {
 }
 
 func TestBuildAccountPermissionUpdateHappyPath(t *testing.T) {
-	var got *core.AccountPermissionUpdateContract
-	f := &fakeWalletServer{PermissionUpd: func(_ context.Context, in *core.AccountPermissionUpdateContract) (*api.TransactionExtention, error) {
-		got = in
-		return nativeOpExt(core.Transaction_Contract_AccountPermissionUpdateContract, in), nil
-	}}
-	cp := newTxTestClient(t, f)
+	cp := newTxTestClient(t, &fakeWalletServer{})
 	bitmap, err := OperationsBitmap(TypeTransfer, TypeTriggerSmartContract)
 	if err != nil {
 		t.Fatalf("OperationsBitmap: %v", err)
@@ -347,6 +332,7 @@ func TestBuildAccountPermissionUpdateHappyPath(t *testing.T) {
 	if ct, _ := contractTypeOf(tx); ct != core.Transaction_Contract_AccountPermissionUpdateContract {
 		t.Fatalf("contract = %v", ct)
 	}
+	got := builtParam(t, tx, &core.AccountPermissionUpdateContract{})
 	if got.GetOwner().GetThreshold() != 2 || len(got.GetOwner().GetKeys()) != 3 {
 		t.Fatalf("owner = %+v", got.GetOwner())
 	}

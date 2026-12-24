@@ -147,7 +147,7 @@ without a second registration step (`contract/instance.go`).
 | `EncodeAddress` / `DecodeAddress` | delete → `tron.Address` methods |
 | `HumanReadableBalance`, `HumanReadableNumber`, `HumanReadableTokenAmount`, `FormatBigInt` | collapse to **two** methods: `String()` (canonical) and `Formatted()` (display) on the type owning the scale. Not one: v1's output carries comma separators *and* rounds (`conversion.go:22-25`), so a single method cannot be both round-trippable and display-friendly. |
 | 10 `IsValidX` / `ValidateX` twins | keep `ValidateX() error` only. A bool cannot tell an agent *why*. |
-| `SetFeeLimit`, `SetTimestamp`, `SetExpiration`, `SetPermissionID` (`tx any`) | replaced by the typed `With*` methods in **§6.4** — fee limit, expiration and permission id are all required by real flows and are defined there, not merely promised. `SetTimestamp` deleted outright: timestamps are derived from the head block. |
+| `SetFeeLimit`, `SetTimestamp`, `SetExpiration`, `SetPermissionID` (`tx any`) | replaced by the typed `With*` methods in **§6.4** — fee limit, expiration and permission id are all required by real flows and are defined there, not merely promised. `SetTimestamp` deleted outright: the builders set the timestamp from the local clock (expiration comes from the head block). |
 | `EncodeTRC20Transfer`, `EncodeTRC20BalanceOf`, `DecodeTRC20Balance` | move to `token` |
 | `EncodeParameters`, `DecodeParameters`, `EncodeMethodSignature` | move to `contract` |
 | `VerifyMessageV2` | move to `key`, beside `SignMessageV2` |
@@ -371,9 +371,11 @@ func (c *Client) Wait(ctx context.Context, txid string) (*Receipt, error)
 
 **No `SignedTx` type.** Broadcasting an unsigned transaction already fails at the node with a distinct code; it is not a silent-wrong-answer defect, and doubling the type count is not justified.
 
+**Construction is local.** The builders do not call the node's build RPCs. They read the head block (`GetNowBlock2`) and the reference block at head−19 (`GetBlockByNum2`; the head itself below block 19), set expiration to max(head time, local time) + 60 s and a process-wide increasing local timestamp, and marshal the contract themselves. A head time more than 5 minutes from local time or a malformed block fails the build. Chain state is not consulted, so balance, existence and permission errors surface at broadcast.
+
 ### 6.4 Transaction options — fee limit, expiration, permission id
 
-These are **not** optional in the protocol sense, and their absence was a blocking defect in the first version of this spec: TRON requires `fee_limit` for contract calls, and a transaction broadcast with `fee_limit = 0` cannot purchase energy and fails. The four core builders (`BuildTransfer`, `BuildTriggerSmartContract`, `BuildDeploy`, `BuildAssetTransfer`) therefore stamp a documented default, and every default they set is overridable. The twelve native-operation builders (`tx/vote.go`, `tx/resource.go`, `tx/permission.go`, `tx/manage.go`) make no energy purchase and do not touch `fee_limit` at all — they pass the node's value through unchanged. `TestFeeLimitDefaultCoverage` pins that split so it cannot drift silently.
+These are **not** optional in the protocol sense, and their absence was a blocking defect in the first version of this spec: TRON requires `fee_limit` for contract calls, and a transaction broadcast with `fee_limit = 0` cannot purchase energy and fails. The four core builders (`BuildTransfer`, `BuildTriggerSmartContract`, `BuildDeploy`, `BuildAssetTransfer`) therefore stamp a documented default, and every default they set is overridable. The twelve native-operation builders (`tx/vote.go`, `tx/resource.go`, `tx/permission.go`, `tx/manage.go`) make no energy purchase and set no `fee_limit`. `TestFeeLimitDefaultCoverage` pins that split so it cannot drift silently.
 
 ```go
 // Contract-shaped transactions: fee limit, expiration and permission id.
@@ -418,8 +420,8 @@ failures keep their `tx.invalid_argument` treatment.
 | Option | Default | Rationale |
 |---|---|---|
 | `fee_limit` (transfer, trigger, deploy, asset) | `150_000_000` SUN (150 TRX) | v1's `DefaultBroadcastOptions` value (`broadcaster.go:42`), carried over deliberately rather than invented; stamped by the four builders above, and overridable only on the contract-shaped ones. On a native transfer the cap is not the binding constraint (the largest native outlay this design documents is ~1.1 TRX of recipient activation, limitation 2 above, two orders of magnitude below the cap) but it is not absent: an unbandwidth-covered transfer still burns TRX. |
-| `fee_limit` (vote, stake/unstake/delegation, permission update, manage) | node's value, untouched | these builders buy no energy, so there is nothing for a ceiling to bound; they neither stamp the default nor offer `WithFeeLimit`, and the node's own value (commonly 0) goes out unchanged |
-| expiration | head + 60 s | protocol default |
+| `fee_limit` (vote, stake/unstake/delegation, permission update, manage) | none (0) | these builders buy no energy, so there is nothing for a ceiling to bound; they neither stamp the default nor offer `WithFeeLimit` |
+| expiration | max(head, local) + 60 s | protocol default; computed locally from the head block |
 | `permission_id` | `0` (owner) | protocol default; multi-sig under active permissions needs 2–9 |
 
 **Expiration is a real constraint, not a nicety.** The 60 s default is the documented remedy for large multi-signer flows where an unsigned transaction must circulate between signers for longer than a minute — exactly the `With*`/`Sign` composition this spec advertises. One-process multi-sig fits inside 60 s; cross-process circulation does not, which is why `WithExpiration` is required rather than deferred.

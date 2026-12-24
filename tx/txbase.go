@@ -15,8 +15,7 @@ import (
 
 // baseTx is the shared state of the four transaction kinds. Each exported
 // kind embeds it; the builders are the only constructors, so every method
-// below can assume ext carries a transaction with raw data (the builders
-// enforce that with requireRaw).
+// below can assume ext carries a transaction with raw data.
 type baseTx struct {
 	ext  *api.TransactionExtention
 	kind Kind
@@ -59,7 +58,9 @@ func (b *baseTx) ID() string {
 // Kind reports the statically-decided kind.
 func (b *baseTx) Kind() Kind { return b.kind }
 
-// Extension returns the raw node build response (escape hatch).
+// Extension returns the transaction extension (escape hatch). For a built
+// transaction it holds the transaction, its build-time id and a success
+// Result.
 func (b *baseTx) Extension() *api.TransactionExtention { return b.ext }
 
 // Transaction returns the wrapped pb transaction (escape hatch).
@@ -83,8 +84,8 @@ func (b *baseTx) Signers() ([]tron.Address, error) {
 // always what the node will see.
 func (b *baseTx) FeeLimit() tron.SUN { return tron.SUN(b.raw().GetFeeLimit()) }
 
-// Expiration reports the effective expiration. The build RPC sets it
-// server-side (head + 60 s); WithExpiration mutates raw_data.expiration
+// Expiration reports the effective expiration. The builders set it to the
+// head block time + 60 s; WithExpiration mutates raw_data.expiration
 // post-build, and this accessor always reports the current value.
 func (b *baseTx) Expiration() time.Time {
 	ms := b.raw().GetExpiration()
@@ -117,20 +118,6 @@ func (b *baseTx) cloneBase() *baseTx {
 		nb.ext = proto.Clone(b.ext).(*api.TransactionExtention)
 	}
 	return nb
-}
-
-// requireRaw errors when a node build response carries no transaction raw
-// data — the precondition every accessor and copy-on-write method relies on.
-// Builders call it before constructing a kind.
-func requireRaw(ext *api.TransactionExtention, op string) error {
-	if ext.GetTransaction() == nil || ext.GetTransaction().GetRawData() == nil {
-		return &tron.Error{
-			Code: tron.CodeRPCMethodFailed,
-			Op:   op,
-			Hint: "the node's build response carries no transaction raw data; check node version and connectivity",
-		}
-	}
-	return nil
 }
 
 // ensureUnsigned rejects an option mutation on an already-signed transaction.

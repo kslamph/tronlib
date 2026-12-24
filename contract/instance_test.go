@@ -8,6 +8,8 @@ import (
 
 	"golang.org/x/crypto/sha3"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/kslamph/tronlib/v2/pb/api"
 	"github.com/kslamph/tronlib/v2/pb/core"
 	"github.com/kslamph/tronlib/v2/tron"
@@ -379,13 +381,7 @@ func TestCallAtBlockRefused(t *testing.T) {
 // builder, returning *tx.ContractTx — the DAG direction contract → tx —
 // and the returned transaction's Kind is KindContract.
 func TestInvokeReturnsContractTx(t *testing.T) {
-	var gotReq *core.TriggerSmartContract
-	f := &fakeWallet{
-		Trigger: func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
-			gotReq = in
-			return buildExt(core.Transaction_Contract_TriggerSmartContract, in), nil
-		},
-	}
+	f := &fakeWallet{}
 	i := newInstanceWithTestABIOn(t, f)
 	owner := mustAddr(0x11)
 	value := tron.SUN(0)
@@ -393,15 +389,13 @@ func TestInvokeReturnsContractTx(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Invoke: %v", err)
 	}
+	gotReq := builtParam(t, ct, &core.TriggerSmartContract{})
 	// The static return type IS the DAG-direction proof: Invoke's signature
 	// hands back the tx layer's concrete ContractTx (a compile-time fact,
 	// re-checked here for readability).
 	var _ *tx.ContractTx = ct
 	if ct.Kind() != tx.KindContract {
 		t.Errorf("Kind() = %v, want KindContract", ct.Kind())
-	}
-	if gotReq == nil {
-		t.Fatal("the tx builder never reached TriggerContract")
 	}
 	if string(gotReq.GetOwnerAddress()) != string(owner.Bytes()) {
 		t.Errorf("TriggerContract owner = %x, want %x", gotReq.GetOwnerAddress(), owner.Bytes())
@@ -425,7 +419,7 @@ func TestInvokeValidation(t *testing.T) {
 	if !tron.HasCode(err, tron.CodeAddressInvalid) {
 		t.Errorf("Invoke(zero owner): err = %v, want address.invalid", err)
 	}
-	if f.triggerCalls.Load() != 0 {
+	if f.headReads.Load() != 0 {
 		t.Error("Invoke with a zero owner must not reach the network")
 	}
 }
@@ -597,23 +591,7 @@ func newInstanceWithTestABIOn(t *testing.T, f *fakeWallet) *Instance {
 // returning bandwidth-only NativeTx.
 func TestInstanceManagementOps(t *testing.T) {
 	ctx := t.Context()
-	var gotSetting *core.UpdateSettingContract
-	var gotLimit *core.UpdateEnergyLimitContract
-	var gotClear *core.ClearABIContract
-	f := &fakeWallet{
-		UpdateSettingFn: func(ctx context.Context, in *core.UpdateSettingContract) (*api.TransactionExtention, error) {
-			gotSetting = in
-			return buildExt(core.Transaction_Contract_UpdateSettingContract, in), nil
-		},
-		UpdateEnergyFn: func(ctx context.Context, in *core.UpdateEnergyLimitContract) (*api.TransactionExtention, error) {
-			gotLimit = in
-			return buildExt(core.Transaction_Contract_UpdateEnergyLimitContract, in), nil
-		},
-		ClearABIFn: func(ctx context.Context, in *core.ClearABIContract) (*api.TransactionExtention, error) {
-			gotClear = in
-			return buildExt(core.Transaction_Contract_ClearABIContract, in), nil
-		},
-	}
+	f := &fakeWallet{}
 	i := newInstanceWithTestABIOn(t, f)
 	owner := mustAddr(0x11)
 
@@ -622,6 +600,7 @@ func TestInstanceManagementOps(t *testing.T) {
 		t.Fatalf("UpdateSetting: %v", err)
 	}
 	var _ *tx.NativeTx = nt
+	gotSetting := builtParam(t, nt, &core.UpdateSettingContract{})
 	if string(gotSetting.GetContractAddress()) != string(testContractAddress.Bytes()) {
 		t.Errorf("contract = %x, want the Instance address %x", gotSetting.GetContractAddress(), testContractAddress.Bytes())
 	}
@@ -632,16 +611,20 @@ func TestInstanceManagementOps(t *testing.T) {
 		t.Errorf("percent 101: want tx.invalid_argument, got %v", err)
 	}
 
-	if _, err := i.UpdateEnergyLimit(ctx, owner, 5_000_000); err != nil {
+	limitTx, err := i.UpdateEnergyLimit(ctx, owner, 5_000_000)
+	if err != nil {
 		t.Fatalf("UpdateEnergyLimit: %v", err)
 	}
+	gotLimit := builtParam(t, limitTx, &core.UpdateEnergyLimitContract{})
 	if gotLimit.GetOriginEnergyLimit() != 5_000_000 {
 		t.Errorf("limit = %d, want 5000000", gotLimit.GetOriginEnergyLimit())
 	}
 
-	if _, err := i.ClearABI(ctx, owner); err != nil {
+	clearTx, err := i.ClearABI(ctx, owner)
+	if err != nil {
 		t.Fatalf("ClearABI: %v", err)
 	}
+	gotClear := builtParam(t, clearTx, &core.ClearABIContract{})
 	if string(gotClear.GetOwnerAddress()) != string(owner.Bytes()) {
 		t.Errorf("owner = %x, want %x", gotClear.GetOwnerAddress(), owner.Bytes())
 	}
@@ -687,4 +670,17 @@ func TestInstanceDynamicEnergy(t *testing.T) {
 	if *fresh != (tx.DynamicEnergy{}) {
 		t.Fatalf("fresh contract = %+v, want zero state", fresh)
 	}
+}
+
+// builtParam decodes the contract parameter of a built transaction.
+func builtParam[M proto.Message](t *testing.T, built tx.Tx, into M) M {
+	t.Helper()
+	contracts := built.Transaction().GetRawData().GetContract()
+	if len(contracts) != 1 {
+		t.Fatalf("contracts = %d, want 1", len(contracts))
+	}
+	if err := contracts[0].GetParameter().UnmarshalTo(into); err != nil {
+		t.Fatalf("decode parameter: %v", err)
+	}
+	return into
 }

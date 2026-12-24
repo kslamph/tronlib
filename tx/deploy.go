@@ -11,8 +11,8 @@ import (
 	"github.com/kslamph/tronlib/v2/tron"
 )
 
-// DeployParams carries the deployment inputs BuildDeploy validates and
-// forwards to the node's DeployContract build RPC. Constructor-argument
+// DeployParams carries the deployment inputs BuildDeploy validates and puts
+// on the CreateSmartContract message. Constructor-argument
 // encoding is a contract-layer concern (tx must not import contract):
 // callers pass the final bytecode (init code + encoded constructor
 // arguments already appended).
@@ -76,7 +76,7 @@ func (t *DeployTx) WithExpiration(d time.Duration) (*DeployTx, error) {
 // WithPermissionID returns a COPY of t with Permission_id set on the wrapped
 // contract message. Call it before Sign. It returns an error when the
 // transaction is already signed, or when the wrapped transaction carries no
-// contract message — reachable only by replacing the node's build response
+// contract message — reachable only by replacing the built transaction
 // through the Extension()/Transaction() escape hatch.
 func (t *DeployTx) WithPermissionID(id int32) (*DeployTx, error) {
 	if err := ensureUnsigned(t.IsSigned(), "tx.DeployTx.WithPermissionID"); err != nil {

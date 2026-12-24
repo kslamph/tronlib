@@ -166,8 +166,8 @@ func (h *Handle) Balance(ctx context.Context) (tron.SUN, error) {
 	return tron.SUN(acc.GetBalance()), nil
 }
 
-// TransferTRX builds a TRX transfer from this account (NativeTx). The node
-// fills raw_data; sign the result and broadcast it. Sending to an address that
+// TransferTRX builds a TRX transfer from this account (NativeTx); sign the
+// result and broadcast it. The balance is not checked at build time. Sending to an address that
 // has no account yet creates it and costs the creation fee — read the
 // recipient's State first, or let TotalCost account for it.
 func (h *Handle) TransferTRX(ctx context.Context, to tron.Address, amt tron.SUN) (*tx.NativeTx, error) {

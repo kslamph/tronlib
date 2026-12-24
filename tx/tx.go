@@ -19,11 +19,11 @@ type Tx interface {
 	// implement Tx.
 	txInternal()
 	// ID returns the hex transaction id (sha256 of raw_data), or "" when
-	// the node did not populate one.
+	// there is no raw_data to hash.
 	ID() string
 	// Kind reports which TRON contract this transaction wraps.
 	Kind() Kind
-	// Extension returns the raw node build response (escape hatch).
+	// Extension returns the transaction extension (escape hatch).
 	Extension() *api.TransactionExtention
 	// Transaction returns the wrapped pb transaction (escape hatch).
 	Transaction() *core.Transaction

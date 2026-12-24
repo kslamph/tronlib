@@ -9,7 +9,7 @@ package contract
 
 import (
 	"context"
-	"crypto/sha256"
+	"encoding/binary"
 	"encoding/json"
 	"math/big"
 	"net"
@@ -19,8 +19,6 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/test/bufconn"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/anypb"
 
 	"github.com/kslamph/tronlib/v2/pb/api"
 	"github.com/kslamph/tronlib/v2/pb/core"
@@ -59,15 +57,11 @@ type fakeWallet struct {
 	api.UnimplementedWalletServer
 
 	TriggerConstant   func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error)
-	Trigger           func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error)
 	GetContractFn     func(ctx context.Context, in *api.BytesMessage) (*core.SmartContract, error)
 	GetContractInfoFn func(ctx context.Context, in *api.BytesMessage) (*core.SmartContractDataWrapper, error)
-	UpdateSettingFn   func(ctx context.Context, in *core.UpdateSettingContract) (*api.TransactionExtention, error)
-	UpdateEnergyFn    func(ctx context.Context, in *core.UpdateEnergyLimitContract) (*api.TransactionExtention, error)
-	ClearABIFn        func(ctx context.Context, in *core.ClearABIContract) (*api.TransactionExtention, error)
 
+	headReads            atomic.Int32 // builds, by their head block read
 	triggerConstantCalls atomic.Int32
-	triggerCalls         atomic.Int32
 	getContractCalls     atomic.Int32
 }
 
@@ -77,14 +71,6 @@ func (f *fakeWallet) TriggerConstantContract(ctx context.Context, in *core.Trigg
 		return f.TriggerConstant(ctx, in)
 	}
 	return okExtention(), nil
-}
-
-func (f *fakeWallet) TriggerContract(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
-	f.triggerCalls.Add(1)
-	if f.Trigger != nil {
-		return f.Trigger(ctx, in)
-	}
-	return buildExt(core.Transaction_Contract_TriggerSmartContract, in), nil
 }
 
 func (f *fakeWallet) GetContract(ctx context.Context, in *api.BytesMessage) (*core.SmartContract, error) {
@@ -103,27 +89,6 @@ func (f *fakeWallet) GetContractInfo(ctx context.Context, in *api.BytesMessage) 
 	// Default: a fresh contract — deployed (SmartContract present) but with
 	// no state row yet.
 	return &core.SmartContractDataWrapper{SmartContract: &core.SmartContract{}}, nil
-}
-
-func (f *fakeWallet) UpdateSetting(ctx context.Context, in *core.UpdateSettingContract) (*api.TransactionExtention, error) {
-	if f.UpdateSettingFn != nil {
-		return f.UpdateSettingFn(ctx, in)
-	}
-	return buildExt(core.Transaction_Contract_UpdateSettingContract, in), nil
-}
-
-func (f *fakeWallet) UpdateEnergyLimit(ctx context.Context, in *core.UpdateEnergyLimitContract) (*api.TransactionExtention, error) {
-	if f.UpdateEnergyFn != nil {
-		return f.UpdateEnergyFn(ctx, in)
-	}
-	return buildExt(core.Transaction_Contract_UpdateEnergyLimitContract, in), nil
-}
-
-func (f *fakeWallet) ClearContractABI(ctx context.Context, in *core.ClearABIContract) (*api.TransactionExtention, error) {
-	if f.ClearABIFn != nil {
-		return f.ClearABIFn(ctx, in)
-	}
-	return buildExt(core.Transaction_Contract_ClearABIContract, in), nil
 }
 
 // newContractTestClient dials a bufconn-backed gRPC Wallet server with a
@@ -165,31 +130,6 @@ func okResult() *api.Return { return &api.Return{Result: true, Code: api.Return_
 
 func okExtention() *api.TransactionExtention {
 	return &api.TransactionExtention{Result: okResult()}
-}
-
-func txID(raw *core.TransactionRaw) []byte {
-	data, err := proto.Marshal(raw)
-	if err != nil {
-		panic(err)
-	}
-	sum := sha256.Sum256(data)
-	return sum[:]
-}
-
-func contractAny(t core.Transaction_Contract_ContractType, msg proto.Message) *core.Transaction_Contract {
-	v, err := anypb.New(msg)
-	if err != nil {
-		panic(err)
-	}
-	return &core.Transaction_Contract{Type: t, Parameter: v}
-}
-
-func buildExt(typ core.Transaction_Contract_ContractType, msg proto.Message) *api.TransactionExtention {
-	raw := &core.TransactionRaw{
-		Expiration: time.Now().Add(60 * time.Second).UnixMilli(),
-		Contract:   []*core.Transaction_Contract{contractAny(typ, msg)},
-	}
-	return &api.TransactionExtention{Transaction: &core.Transaction{RawData: raw}, Txid: txID(raw), Result: okResult()}
 }
 
 // mustAddr builds a valid 0x41-prefixed address with the given filler byte.
@@ -258,4 +198,28 @@ func mustPbABI(jsonABI string) *core.SmartContract_ABI {
 		abi.Entrys = append(abi.Entrys, entry)
 	}
 	return abi
+}
+
+// The builders' two block reads answer a coherent current block.
+func (f *fakeWallet) GetNowBlock2(context.Context, *api.EmptyMessage) (*api.BlockExtention, error) {
+	f.headReads.Add(1)
+	return currentBlock(1000), nil
+}
+
+func (f *fakeWallet) GetBlockByNum2(_ context.Context, in *api.NumberMessage) (*api.BlockExtention, error) {
+	return currentBlock(in.GetNum()), nil
+}
+
+// currentBlock is a well-formed block: the id starts with the big-endian
+// number and the timestamp is now.
+func currentBlock(number int64) *api.BlockExtention {
+	id := make([]byte, 32)
+	binary.BigEndian.PutUint64(id, uint64(number)) //nolint:gosec // test data
+	return &api.BlockExtention{
+		Blockid: id,
+		BlockHeader: &core.BlockHeader{RawData: &core.BlockHeaderRaw{
+			Number:    number,
+			Timestamp: time.Now().UnixMilli(),
+		}},
+	}
 }
