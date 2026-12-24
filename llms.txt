@@ -20,6 +20,8 @@ Module: `github.com/kslamph/tronlib/v2`
   `cli.Account(owner).TransferTRX(...)` returns an UNSIGNED transaction;
   call `.Sign(signer)` then `cli.Broadcast(ctx, signed)`. The account
   handle never holds a key; owner and signer may differ (multi-sig).
+- An API key goes in `tronlib.WithAPIKey(key)` at Dial, with a `grpcs://`
+  endpoint. One `Client` is safe for concurrent use over one connection.
 - Node rejections are not Go errors: `Broadcast` returns a `Receipt` —
   check `rec.OK()` before waiting. A rejected transaction never lands, so
   `Wait` on it polls until the context deadline.

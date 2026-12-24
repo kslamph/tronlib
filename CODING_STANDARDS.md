@@ -28,7 +28,7 @@ Anything not covered here falls back to the official Go style:
   contract/          ABI-driven contract calls against a deployed contract
   event/             transaction log / event decoding
   key/               signers (private key, mnemonic) and message signing
-  rpc/               gRPC client, connection pool, 1:1 wrappers
+  rpc/               gRPC client, shared connection, 1:1 wrappers
   token/             TRC-20 token handles and amounts
   tron/              core types: addresses, SUN, coded errors
   tx/                transaction builders (incl. deploy), signing, broadcast, receipts
@@ -228,7 +228,7 @@ api.RegisterWalletServer(srv, fake)
 go srv.Serve(lis)                                           // t.Cleanup closes srv/lis
 cli, _ := rpc.NewClientWithDialer("passthrough:///bufnet",
     func(ctx context.Context, _ string) (net.Conn, error) { return lis.DialContext(ctx) },
-    rpc.WithTimeout(5*time.Second), rpc.WithPool(1, 2))
+    rpc.WithTimeout(5*time.Second))
 ```
 
 `rpc.NewClientWithDialer` is stripped from release builds (`//go:build !release`).
@@ -248,7 +248,7 @@ The scaffolding is per-package but follows one shape:
   function-field overrides is really a scenario — give it a named constructor.
 - **`rpc.ConnProvider`** (`rpc/client.go`) is the seam the builders take. Tests
   satisfy it with a real `*rpc.Client` over bufconn rather than a hand-written
-  stub of the pool interface.
+  stub of the provider interface.
 
 Rules:
 

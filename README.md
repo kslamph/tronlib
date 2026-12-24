@@ -13,7 +13,8 @@ AI coding agents are equal first-class users — see
 
 - **Module:** `github.com/kslamph/tronlib/v2`
 - **Go:** 1.27.1 or newer
-- **Transport:** gRPC to a TRON node (`grpc://` plaintext, `grpcs://` TLS)
+- **Transport:** gRPC to a TRON node (`grpc://` plaintext, `grpcs://` TLS); one
+  multiplexed connection per client, received messages up to 32 MiB
 
 ## Install
 
@@ -102,6 +103,10 @@ the first call. If you declared a network with `WithNetwork`, call
 
 ## Notes
 
+- Dial options: `tronlib.WithAPIKey(key)` sends the
+  `tron-pro-api-key` metadata and requires `grpcs://`; `WithTLSConfig`
+  customizes TLS; `WithGRPCDialOptions` passes raw gRPC options, applied
+  last. `WithPool` is a deprecated no-op.
 - `Client` is the chain handle (dial, broadcast, wait, contract and token
   reads). Everything bound to one address lives on
   `cli.Account(owner)`; the handle holds no key and never signs, which is what

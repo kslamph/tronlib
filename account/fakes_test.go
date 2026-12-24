@@ -304,7 +304,7 @@ func newTestClient(t *testing.T, f *fakeWalletServer) *rpc.Client {
 	})
 	c, err := rpc.NewClientWithDialer("passthrough:///bufnet", func(ctx context.Context, _ string) (net.Conn, error) {
 		return lis.DialContext(ctx)
-	}, rpc.WithTimeout(5*time.Second), rpc.WithPool(1, 2))
+	}, rpc.WithTimeout(5*time.Second))
 	if err != nil {
 		t.Fatalf("NewClientWithDialer: %v", err)
 	}

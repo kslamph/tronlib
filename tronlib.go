@@ -11,8 +11,11 @@ package tronlib
 
 import (
 	"context"
+	"crypto/tls"
 	"sync"
 	"time"
+
+	"google.golang.org/grpc"
 
 	"github.com/kslamph/tronlib/v2/account"
 	"github.com/kslamph/tronlib/v2/contract"
@@ -190,9 +193,10 @@ func KeyFromMnemonic(mnemonic, passphrase, path string) (Signer, error) {
 // Dial creates a Client to a TRON node at endpoint, which must be
 // grpc://host:port (plaintext) or grpcs://host:port (TLS), with no userinfo,
 // path (other than "/"), query or fragment. Dial is lazy:
-// it builds the connection factory without network I/O, so reachability is
-// proven by the first call. Options: WithTimeout (default 30s), WithPool
-// (default 1..5), WithNetwork. Dial does NOT verify the network — call
+// it creates one multiplexed connection without network I/O, so reachability is
+// proven by the first call. Received messages are limited to 32 MiB. Options:
+// WithTimeout (default 30s), WithAPIKey, WithTLSConfig, WithGRPCDialOptions,
+// WithNetwork. Dial does NOT verify the network — call
 // Client.VerifyNetwork explicitly when a declaration was made.
 func Dial(ctx context.Context, endpoint string, opts ...DialOption) (*Client, error) {
 	var rpcOpts []rpc.DialOption
@@ -211,7 +215,7 @@ func Dial(ctx context.Context, endpoint string, opts ...DialOption) (*Client, er
 }
 
 // DialOption configures a Client at Dial time. It is opaque: build one with
-// WithTimeout, WithPool, or WithNetwork.
+// WithTimeout, WithAPIKey, WithTLSConfig, WithGRPCDialOptions, or WithNetwork.
 type DialOption struct {
 	rpcOpts []rpc.DialOption
 	network Network
@@ -223,13 +227,32 @@ func WithTimeout(d time.Duration) DialOption {
 	return DialOption{rpcOpts: []rpc.DialOption{rpc.WithTimeout(d)}}
 }
 
-// WithPool configures the initial and maximum connections for the pool
-// (default 1..5; sizes <= 0 fall back to the defaults). The maximum counts idle,
-// checked-out, and in-progress connections. initConnections does not pre-warm
-// the pool: connections are created on demand. An initial size above the
-// maximum makes Dial fail with tx.invalid_argument.
-func WithPool(initConnections, maxConnections int) DialOption {
-	return DialOption{rpcOpts: []rpc.DialOption{rpc.WithPool(initConnections, maxConnections)}}
+// WithAPIKey sends key as the "tron-pro-api-key" metadata of every RPC. It
+// requires a grpcs:// endpoint. The key must be non-empty printable ASCII;
+// Dial fails with tx.invalid_argument otherwise.
+func WithAPIKey(key string) DialOption {
+	return DialOption{rpcOpts: []rpc.DialOption{rpc.WithAPIKey(key)}}
+}
+
+// WithTLSConfig sets the TLS configuration of a grpcs:// endpoint. The config
+// is cloned; nil means the defaults (system roots). Dial fails with
+// tx.invalid_argument if the endpoint is grpc://.
+func WithTLSConfig(cfg *tls.Config) DialOption {
+	return DialOption{rpcOpts: []rpc.DialOption{rpc.WithTLSConfig(cfg)}}
+}
+
+// WithGRPCDialOptions appends raw gRPC dial options. They are applied after
+// the client's own, so they can override its defaults.
+func WithGRPCDialOptions(opts ...grpc.DialOption) DialOption {
+	return DialOption{rpcOpts: []rpc.DialOption{rpc.WithGRPCDialOptions(opts...)}}
+}
+
+// WithPool does nothing.
+//
+// Deprecated: the client holds one multiplexed connection and has no pool.
+// Remove the option.
+func WithPool(_, _ int) DialOption {
+	return DialOption{}
 }
 
 // Client is the happy-path handle to one TRON node. It wraps *rpc.Client;
@@ -247,11 +270,11 @@ type Client struct {
 	priceRefresh chan struct{}
 }
 
-// Close closes the client and all pooled connections. Idempotent.
+// Close closes the client's connection, aborting calls in flight. Idempotent.
 func (c *Client) Close() error { return c.inner.Close() }
 
 // Raw returns the underlying *rpc.Client — the escape hatch to the full 1:1
-// gRPC wrapper surface without leaving the facade's connection pool.
+// gRPC wrapper surface without leaving the facade's connection.
 func (c *Client) Raw() *rpc.Client { return c.inner }
 
 // Endpoint returns the configured endpoint (scheme://host:port).

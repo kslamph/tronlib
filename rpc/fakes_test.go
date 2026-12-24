@@ -735,7 +735,7 @@ func newBufconnServer(t *testing.T, impl api.WalletServer) *bufconn.Listener {
 	return lis
 }
 
-// newBufconnClient creates a *Client whose pool dials the bufconn listener via
+// newBufconnClient creates a *Client whose connection dials the bufconn listener via
 // the test-only constructor (bypassing scheme validation for passthrough:///
 // addresses). Cleanup closes the client after the test.
 func newBufconnClient(t *testing.T, impl api.WalletServer, timeout time.Duration) *Client {
@@ -745,7 +745,7 @@ func newBufconnClient(t *testing.T, impl api.WalletServer, timeout time.Duration
 		// DialContext honors context cancellation/timeouts.
 		return lis.DialContext(ctx)
 	}
-	c, err := NewClientWithDialer("passthrough:///bufnet", dialer, WithTimeout(timeout), WithPool(1, 2))
+	c, err := NewClientWithDialer("passthrough:///bufnet", dialer, WithTimeout(timeout))
 	if err != nil {
 		t.Fatalf("NewClientWithDialer error: %v", err)
 	}

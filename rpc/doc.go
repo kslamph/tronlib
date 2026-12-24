@@ -1,24 +1,24 @@
 // Package rpc provides the v2 transport core: dialing a TRON node over
-// grpc:// or grpcs://, a bounded connection pool, and the generic Call
+// grpc:// or grpcs://, one shared multiplexed connection, and the generic Call
 // lifecycle that every 1:1 gRPC wrapper is built on.
 //
 // # Transport core
 //
 // Dial validates the endpoint scheme (grpc://host:port for plaintext,
 // grpcs://host:port for TLS) and returns a *Client. Dial is lazy:
-// it constructs the gRPC connection factory without network I/O,
+// it creates the gRPC connection without network I/O,
 // so a dead node is discovered on the first call (normally as
 // chain.unavailable), not at dial time. The root facade's Dial is equally lazy.
 //
-// # Connection pool
+// # Connection
 //
-// The Client maintains a bounded pool of gRPC connections (default 1..5,
-// tunable with WithPool). The maximum counts idle, checked-out, and
-// in-progress connections. At capacity, GetConnection waits for a slot,
-// context cancellation, or shutdown. ReturnConnection releases the lease.
-// Call does both for you. Close is idempotent. It closes idle connections,
-// wakes waiting checkouts with chain.closed, and closes connections that
-// finish creation or are returned after shutdown.
+// The Client holds one *grpc.ClientConn, shared by all calls; gRPC multiplexes
+// them over it and reconnects after a failure, backing off for a few seconds at
+// most. Close is idempotent and aborts calls in flight with chain.closed.
+// Received messages are limited to 32 MiB.
+//
+// WithAPIKey (grpcs:// only), WithTLSConfig and WithGRPCDialOptions configure
+// the connection.
 //
 // # Call lifecycle
 //
@@ -30,7 +30,7 @@
 //	    }, validateBlock)
 //
 // It acquires a connection (chain.connection on failure, chain.closed if the
-// client is closed), returns it on the way out, applies the provider's
+// client is closed), applies the provider's
 // timeout when the context carries no deadline (chain.timeout on expiry,
 // with the context error preserved so errors.Is(err, context.DeadlineExceeded)
 // also holds), invokes the call, and runs the optional validator. A gRPC
@@ -42,7 +42,7 @@
 //
 // # The ConnProvider seam
 //
-// ConnProvider is the narrow interface (GetConnection / ReturnConnection /
+// ConnProvider is the narrow interface (GetConnection /
 // GetTimeout) that every free-function wrapper in this package takes, so the
 // ~106 gRPC wrappers stay testable against a fake provider: *Client
 // implements it, and tests substitute a provider backed by a bufconn server.

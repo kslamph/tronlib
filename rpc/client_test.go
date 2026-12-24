@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -79,29 +77,13 @@ func TestDialSchemeCaseInsensitive(t *testing.T) {
 
 func TestDialOptions(t *testing.T) {
 	c, err := Dial(context.Background(), "grpc://127.0.0.1:50051",
-		WithTimeout(5*time.Second), WithPool(3, 10))
+		WithTimeout(5*time.Second))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	defer c.Close()
 	if c.GetTimeout() != 5*time.Second {
 		t.Fatalf("expected timeout 5s, got %v", c.GetTimeout())
-	}
-	if c.pool.capacity() != 10 {
-		t.Fatalf("expected pool capacity 10, got %d", c.pool.capacity())
-	}
-}
-
-func TestDialZeroAndNegativePoolDefaults(t *testing.T) {
-	for _, tt := range []struct{ init, max int }{{0, 0}, {-1, -1}, {0, -3}} {
-		c, err := Dial(context.Background(), "grpc://127.0.0.1:50051", WithPool(tt.init, tt.max))
-		if err != nil {
-			t.Fatalf("WithPool(%d,%d): unexpected error: %v", tt.init, tt.max, err)
-		}
-		c.Close()
-		if c.pool.capacity() != 5 {
-			t.Fatalf("WithPool(%d,%d): expected defaulted capacity 5, got %d", tt.init, tt.max, c.pool.capacity())
-		}
 	}
 }
 
@@ -111,16 +93,6 @@ func TestDialNilOptionIgnored(t *testing.T) {
 		t.Fatalf("unexpected error for nil option: %v", err)
 	}
 	defer c.Close()
-}
-
-func TestDialInitialExceedsCapacityFails(t *testing.T) {
-	_, err := Dial(context.Background(), "grpc://127.0.0.1:50051", WithPool(5, 3))
-	if err == nil {
-		t.Fatal("expected error when initial connections exceed capacity")
-	}
-	if !tron.HasCode(err, tron.CodeTxInvalidArgument) {
-		t.Fatalf("err = %v, want tx.invalid_argument", err)
-	}
 }
 
 // --- Call lifecycle through the bufconn fake ---
@@ -348,64 +320,9 @@ type failingProvider struct{ err error }
 func (f *failingProvider) GetConnection(context.Context) (*grpc.ClientConn, error) {
 	return nil, f.err
 }
-func (f *failingProvider) ReturnConnection(*grpc.ClientConn) {}
-func (f *failingProvider) GetTimeout() time.Duration         { return time.Second }
+func (f *failingProvider) GetTimeout() time.Duration { return time.Second }
 
-// --- Pool behavior ---
-
-func TestPoolGetReturnCycle(t *testing.T) {
-	srv := &testWalletServer{}
-	c := newBufconnClient(t, srv, time.Second)
-	defer c.Close()
-
-	conn1, err := c.GetConnection(context.Background())
-	if err != nil {
-		t.Fatalf("first GetConnection: %v", err)
-	}
-	conn2, err := c.GetConnection(context.Background()) // pool (1,2): creates a second
-	if err != nil {
-		t.Fatalf("second GetConnection: %v", err)
-	}
-	c.ReturnConnection(conn1)
-	c.ReturnConnection(conn2)
-
-	conn3, err := c.GetConnection(context.Background())
-	if err != nil {
-		t.Fatalf("GetConnection after return: %v", err)
-	}
-	// Note: v1 (and this port) replaces a pooled connection that is not
-	// connectivity.Ready with a fresh one, so conn3 is not necessarily conn1
-	// or conn2 — lazily-created conns are Idle. What matters is that the
-	// cycle works and the pool stays within capacity.
-	c.ReturnConnection(conn3)
-}
-
-func TestNewConnPoolInvalidConfig(t *testing.T) {
-	factory := func(ctx context.Context) (*grpc.ClientConn, error) { return nil, nil }
-	for _, tt := range []struct {
-		name    string
-		init    int
-		cap     int
-		wantErr bool
-	}{
-		{"negative_initial", -1, 5, true},
-		{"zero_capacity", 1, 0, true},
-		{"negative_capacity", 1, -1, true},
-		{"initial_exceeds_capacity", 5, 3, true},
-		{"valid", 1, 5, false},
-		{"valid_zero_init", 0, 5, false},
-		{"valid_equal", 3, 3, false},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			_, err := newConnPool(factory, tt.init, tt.cap)
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("newConnPool(%d, %d) err=%v, wantErr=%v", tt.init, tt.cap, err, tt.wantErr)
-			}
-		})
-	}
-}
-
-func TestPoolGetCancelledContext(t *testing.T) {
+func TestGetConnectionCancelledContext(t *testing.T) {
 	srv := &testWalletServer{}
 	c := newBufconnClient(t, srv, time.Second)
 	defer c.Close()
@@ -442,113 +359,14 @@ func TestCloseIdempotent(t *testing.T) {
 	if _, err := c.GetConnection(context.Background()); !tron.HasCode(err, tron.CodeChainClosed) {
 		t.Fatalf("GetConnection after Close: err = %v, want chain.closed", err)
 	}
-	c.ReturnConnection(nil) // no-op on closed client; must not panic
-	c.ReturnConnection(&grpc.ClientConn{})
 }
 
-func TestGetConnectionNilPool(t *testing.T) {
+func TestGetConnectionZeroClient(t *testing.T) {
 	c := &Client{timeout: time.Second}
 	_, err := c.GetConnection(context.Background())
 	if !tron.HasCode(err, tron.CodeChainConnection) {
 		t.Fatalf("err = %v, want chain.connection", err)
 	}
-}
-
-func TestReturnConnectionNilConnNoop(t *testing.T) {
-	srv := &testWalletServer{}
-	c := newBufconnClient(t, srv, time.Second)
-	defer c.Close()
-	c.ReturnConnection(nil) // must not panic
-}
-
-// --- Concurrency smoke: the pool must be safe under parallel Call traffic ---
-
-func TestPoolConcurrentCalls(t *testing.T) {
-	srv := &testWalletServer{}
-	c := newBufconnClient(t, srv, time.Second)
-	defer c.Close()
-
-	var wg sync.WaitGroup
-	var failures int32
-	for i := 0; i < 20; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			_, err := Call(c, context.Background(), "rpc.GetNowBlock",
-				func(cl api.WalletClient, ctx context.Context) (*core.Block, error) {
-					return cl.GetNowBlock(ctx, &api.EmptyMessage{})
-				})
-			if err != nil {
-				atomic.AddInt32(&failures, 1)
-			}
-		}()
-	}
-	wg.Wait()
-	if failures != 0 {
-		t.Fatalf("%d concurrent calls failed", failures)
-	}
-}
-
-// --- FIX ROUND 1: pool close/return race and Solidity fake registration ---
-
-// TestCloseRacesWithReturnConnection: concurrent Close + in-flight
-// ReturnConnection used to panic during shutdown. Loop to exercise the
-// different orderings under -race.
-func TestCloseRacesWithReturnConnection(t *testing.T) {
-	for iter := 0; iter < 200; iter++ {
-		srv := &testWalletServer{}
-		c := newBufconnClient(t, srv, time.Second)
-
-		const n = 8
-		var wg sync.WaitGroup
-		for i := 0; i < n; i++ {
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				conn, err := c.GetConnection(context.Background())
-				if err != nil {
-					return // pool may already be closed; fine
-				}
-				c.ReturnConnection(conn)
-			}()
-		}
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			_ = c.Close()
-		}()
-		wg.Wait()
-		// t.Cleanup closes the client again; Close is idempotent.
-	}
-}
-
-// TestDoubleReturnDoesNotDuplicate: returning the same conn twice must not
-// create two channel entries; the second caller must get a different conn.
-func TestDoubleReturnDoesNotDuplicate(t *testing.T) {
-	srv := &testWalletServer{}
-	c := newBufconnClient(t, srv, time.Second)
-	defer c.Close()
-
-	conn1, err := c.GetConnection(context.Background())
-	if err != nil {
-		t.Fatalf("first GetConnection: %v", err)
-	}
-	c.ReturnConnection(conn1)
-	c.ReturnConnection(conn1) // double return
-
-	conn2, err := c.GetConnection(context.Background())
-	if err != nil {
-		t.Fatalf("second GetConnection: %v", err)
-	}
-	conn3, err := c.GetConnection(context.Background())
-	if err != nil {
-		t.Fatalf("third GetConnection: %v", err)
-	}
-	if conn2 == conn3 {
-		t.Fatal("same conn handed to two callers after double return")
-	}
-	c.ReturnConnection(conn2)
-	c.ReturnConnection(conn3)
 }
 
 // TestBufconnServesSolidity: the fake registers WalletSolidityServer alongside
@@ -567,8 +385,6 @@ func TestBufconnServesSolidity(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetConnection: %v", err)
 	}
-	defer c.ReturnConnection(conn)
-
 	cl := api.NewWalletSolidityClient(conn)
 	got, err := cl.GetTransactionInfoById(context.Background(), &api.BytesMessage{Value: []byte("txid")})
 	if err != nil {

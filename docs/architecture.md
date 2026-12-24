@@ -88,7 +88,7 @@ github.com/kslamph/tronlib/v2
 ├── tronlib      root facade: Dial, Client, aliases, amount constructors, Account
 ├── tron         vocabulary: Address, SUN, Error, Code, Action, constants
 ├── key          Signer, PrivateKey, HDWallet, SignMessage, VerifyMessage
-├── rpc          transport, connection pool, ~106 1:1 gRPC wrappers
+├── rpc          transport, shared connection, ~106 1:1 gRPC wrappers
 ├── tx           NativeTx, ContractTx, DeployTx, AssetTx, Receipt, Estimate,
 │                EnergyEstimate, CostPreview, portable Encode/Decode
 ├── account      Handle, Resources, Permissions, Voting, State (§17)
@@ -958,7 +958,7 @@ Build in DAG order (§3). Each step is independently shippable on the v2 branch 
 | 4 | `tron` — Address, SUN, Error, Code, Action, constants | **§5.2 rejection matrix executed as real compile and runtime tests** (negative-compile cases via a `go vet`-style harness or `go/types` check, panic case as a test); `codes_gen.go` generates |
 | 5 | `cmd/docgen` + `docgen -check` in CI **now, not later** | a deliberately stale doc fails the build |
 | 6 | `key`, `event` | sign/verify round-trip in one package |
-| 7 | `rpc` — transport, pool, ~106 wrappers, `GetPaginatedNowWitnessList` | bufconn fake passes; `Witnesses` facade method paginates without unbounded slices |
+| 7 | `rpc` — transport, shared connection, ~106 wrappers, `GetPaginatedNowWitnessList` | bufconn fake passes; `Witnesses` facade method paginates without unbounded slices |
 | 8 | `tx` — four kinds, `Sign`, `With*` options, `Broadcast`, `Wait`, `WaitForSolid`, `Receipt`, cost types | F1 is a compile error in a negative test; **fee-limit default asserted non-zero on every contract-shaped builder**; ambiguous-timeout path yields `chain.unconfirmed` + txid against a fake; `Tx` sealing verified by a negative compile test |
 | 9 | `contract`, `token` | `Result` accessors; `Amount` round-trips through `String`/parse; **§9.1 ABI `0x41` strip/re-prepend round-trip test**; `Instance.Call` against the bufconn fake; `Handle` accepts a 255-decimal fixture |
 | 10 | Root facade + happy-path examples | one-import example compiles |

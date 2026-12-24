@@ -128,12 +128,6 @@ func callSolidity[T any](cp ConnProvider, ctx context.Context, operation string,
 	if err != nil {
 		return zero, classifyConnError(operation, err)
 	}
-	defer func() {
-		if conn != nil {
-			cp.ReturnConnection(conn)
-		}
-	}()
-
 	cl := api.NewWalletSolidityClient(conn)
 
 	if _, ok := ctx.Deadline(); !ok {
@@ -144,8 +138,8 @@ func callSolidity[T any](cp ConnProvider, ctx context.Context, operation string,
 
 	result, err := call(cl, ctx)
 	if err != nil {
-		// Same mapping as Call; see mapCallError.
-		return zero, mapCallError(operation, err)
+		// Same mapping as Call; see callError.
+		return zero, callError(ctx, conn, operation, err)
 	}
 	return result, nil
 }

@@ -323,7 +323,7 @@ func TestFacadeChainParamsOfRefusesAnUnpricedFee(t *testing.T) {
 func TestFacadeDialOptions(t *testing.T) {
 	t.Run("network is recorded, last option wins", func(t *testing.T) {
 		c, err := Dial(t.Context(), "grpc://127.0.0.1:1",
-			WithNetwork(Nile), WithNetwork(Shasta), WithTimeout(time.Second), WithPool(1, 2))
+			WithNetwork(Nile), WithNetwork(Shasta), WithTimeout(time.Second))
 		if err != nil {
 			t.Fatalf("Dial: %v", err)
 		}
@@ -333,23 +333,6 @@ func TestFacadeDialOptions(t *testing.T) {
 		}
 		if c.Endpoint() != "grpc://127.0.0.1:1" {
 			t.Errorf("Endpoint = %q, want the endpoint Dial was given", c.Endpoint())
-		}
-	})
-	// Sizes <= 0 are documented to fall back to the defaults rather than
-	// fail, and they must not panic on the way to the pool.
-	t.Run("degenerate pool sizes fall back instead of failing", func(t *testing.T) {
-		for _, sizes := range [][2]int{{0, 0}, {-1, -1}, {2, 2}} {
-			c, err := Dial(t.Context(), "grpc://127.0.0.1:1", WithPool(sizes[0], sizes[1]))
-			if err != nil {
-				t.Errorf("Dial WithPool%v: %v", sizes, err)
-				continue
-			}
-			_ = c.Close()
-		}
-	})
-	t.Run("an initial pool size above the maximum is a bad argument", func(t *testing.T) {
-		if _, err := Dial(t.Context(), "grpc://127.0.0.1:1", WithPool(3, 1)); !tron.HasCode(err, tron.CodeTxInvalidArgument) {
-			t.Errorf("Dial WithPool(3, 1): err = %v, want tx.invalid_argument", err)
 		}
 	})
 	t.Run("a malformed endpoint is refused", func(t *testing.T) {

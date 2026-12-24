@@ -59,37 +59,6 @@ func TestCallUnreachableNodeIsUnavailable(t *testing.T) {
 	assert.True(t, tron.HasCode(err, tron.CodeChainUnavailable), "callSolidity: %v", err)
 }
 
-func TestWithPoolInitExceedsMaxIsArgumentError(t *testing.T) {
-	for name, sizes := range map[string][2]int{"explicit": {5, 3}, "above default max": {10, 0}} {
-		t.Run(name, func(t *testing.T) {
-			_, err := Dial(t.Context(), "grpc://127.0.0.1:1", WithPool(sizes[0], sizes[1]))
-			assert.True(t, tron.HasCode(err, tron.CodeTxInvalidArgument), "Dial: %v", err)
-			_, err = NewClientWithDialer("passthrough:///bufnet", nil, WithPool(5, 3))
-			assert.True(t, tron.HasCode(err, tron.CodeTxInvalidArgument), "NewClientWithDialer: %v", err)
-		})
-	}
-}
-
-func TestCloseMarksClosedBeforePoolShutdown(t *testing.T) {
-	c, err := Dial(t.Context(), "grpc://127.0.0.1:1")
-	require.NoError(t, err)
-
-	// Holding the pool lock stalls pool.close inside Close.
-	c.pool.mu.Lock()
-	done := make(chan error, 1)
-	go func() { done <- c.Close() }()
-
-	deadline := time.Now().Add(2 * time.Second)
-	for c.IsConnected() && time.Now().Before(deadline) {
-		time.Sleep(time.Millisecond)
-	}
-	assert.False(t, c.IsConnected(), "closed flag must be set before the pool is shut down")
-	c.pool.mu.Unlock()
-
-	require.NoError(t, <-done)
-	require.NoError(t, c.Close())
-}
-
 func TestDialRejectsIgnoredURLParts(t *testing.T) {
 	const secret = "hunter2secret"
 	for _, endpoint := range []string{

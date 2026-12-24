@@ -231,7 +231,7 @@ func newFacadeTestClient(t *testing.T, f *fakeFacadeServer) *Client {
 	})
 	inner, err := rpc.NewClientWithDialer("passthrough:///bufnet", func(ctx context.Context, _ string) (net.Conn, error) {
 		return lis.DialContext(ctx)
-	}, rpc.WithTimeout(5*time.Second), rpc.WithPool(1, 2))
+	}, rpc.WithTimeout(5*time.Second))
 	if err != nil {
 		t.Fatalf("dial fake: %v", err)
 	}

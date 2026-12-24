@@ -106,7 +106,7 @@ func TestVerifyNetworkPrivateAndUndeclaredSkipRead(t *testing.T) {
 // surfaces the read error, never a fabricated mismatch — a mismatch claim the
 // client cannot substantiate is worse than an honest failure. A node-returned
 // error takes the rpc.method_failed path (the documented rpc boundary in
-// PHASE2.md); a pool/dial failure would be chain.connection. Either way the
+// PHASE2.md); a dial failure would be chain.connection. Either way the
 // result must not be chain.network_mismatch.
 func TestVerifyNetworkReadErrorIsNotMismatch(t *testing.T) {
 	f := &fakeFacadeServer{}
