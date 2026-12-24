@@ -129,7 +129,7 @@ tronlib's error contract is part of its public API.
   testify, base58, decimal, bip39-hdwallet). Adding a new module dependency is
   a design decision — open an issue first.
 - `go.mod` pins the minimum Go version (1.27.1 today) and a `toolchain`
-  directive (go1.27.4) that matches CI (`go-version: '1.27.4'`), so local
+  directive (go1.27.5) that matches CI (`go-version: '1.27.5'`), so local
   builds and CI run the same patch release and the stdlib advisories fixed
   since 1.27.1 stay covered by `govulncheck`. Bump the `toolchain` line and
   both workflows together; don't raise the `go.mod` minimum casually.

@@ -2,7 +2,7 @@ module github.com/kslamph/tronlib/v2
 
 go 1.27.1
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/ethereum/go-ethereum v1.17.0
