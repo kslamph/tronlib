@@ -378,7 +378,19 @@ var nullOwner = func() tron.Address {
 // rpc's Return table. An explicit VM revert surfaces as contract.reverted,
 // with a decoded Solidity reason in the Hint when available.
 func (i *Instance) Call(ctx context.Context, method string, args ...Arg) (*Result, error) {
-	blob, err := i.callRaw(ctx, "contract.Instance.Call", method, args)
+	blob, err := i.callRaw(ctx, "contract.Instance.Call", rpc.TriggerConstantContract, method, args)
+	if err != nil {
+		return nil, err
+	}
+	return i.decodeResult(ctx, method, blob)
+}
+
+// CallSolid is Call on solidified (final) state: the same encoding, revert
+// handling and decoding, with the execution on the node's WalletSolidity
+// service. A not-yet-loaded ABI is still fetched through the Wallet service
+// (WalletSolidity has no GetContract); UseABI avoids that read.
+func (i *Instance) CallSolid(ctx context.Context, method string, args ...Arg) (*Result, error) {
+	blob, err := i.callRaw(ctx, "contract.Instance.CallSolid", rpc.TriggerConstantContractSolidity, method, args)
 	if err != nil {
 		return nil, err
 	}
@@ -388,10 +400,14 @@ func (i *Instance) Call(ctx context.Context, method string, args ...Arg) (*Resul
 // CallRaw executes a view method like Call and returns the concatenated
 // ConstantResult bytes for callers that need to validate the wire format.
 func (i *Instance) CallRaw(ctx context.Context, method string, args ...Arg) ([]byte, error) {
-	return i.callRaw(ctx, "contract.Instance.CallRaw", method, args)
+	return i.callRaw(ctx, "contract.Instance.CallRaw", rpc.TriggerConstantContract, method, args)
 }
 
-func (i *Instance) callRaw(ctx context.Context, op, method string, args []Arg) ([]byte, error) {
+// constantCall is the shape shared by the Wallet and WalletSolidity
+// triggerconstantcontract wrappers.
+type constantCall func(rpc.ConnProvider, context.Context, *core.TriggerSmartContract) (*api.TransactionExtention, error)
+
+func (i *Instance) callRaw(ctx context.Context, op string, trigger constantCall, method string, args []Arg) ([]byte, error) {
 	data, err := i.encodeCall(ctx, method, args)
 	if err != nil {
 		return nil, err
@@ -402,7 +418,7 @@ func (i *Instance) callRaw(ctx context.Context, op, method string, args []Arg) (
 		Data:            data,
 		CallValue:       0,
 	}
-	ext, err := rpc.TriggerConstantContract(i.cp, ctx, req)
+	ext, err := trigger(i.cp, ctx, req)
 	if err != nil {
 		return nil, err
 	}

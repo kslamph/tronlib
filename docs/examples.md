@@ -81,10 +81,11 @@ fmt.Println(tron.TRX(1).Int64())<!-- /go:example -->
 The one-import happy path, documented under `tronlib.*`.
 
 <!-- go:example tronlib.Example -->
-ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 defer cancel()
 
-cli, err := tronlib.Dial(ctx, "grpc://grpc.nile.trongrid.io:50051")
+cli, err := tronlib.Dial(ctx, "grpc://grpc.nile.trongrid.io:50051",
+	tronlib.WithSolidityEndpoint("grpc://grpc.nile.trongrid.io:50061"))
 if err != nil {
 	fmt.Println("dial:", err)
 	return

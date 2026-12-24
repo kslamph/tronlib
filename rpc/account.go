@@ -16,6 +16,14 @@ func GetAccount(cp ConnProvider, ctx context.Context, req *core.Account) (*core.
 	})
 }
 
+// GetAccountSolidity gets account information from the solidity node
+// (WalletSolidity variant: solidified state only).
+func GetAccountSolidity(cp ConnProvider, ctx context.Context, req *core.Account) (*core.Account, error) {
+	return callSolidity(cp, ctx, "get account (solidity)", func(client api.WalletSolidityClient, ctx context.Context) (*core.Account, error) {
+		return client.GetAccount(ctx, req)
+	})
+}
+
 // GetAccountById gets account information by account ID
 func GetAccountById(cp ConnProvider, ctx context.Context, req *core.Account) (*core.Account, error) {
 	return Call(cp, ctx, "get account by id", func(client api.WalletClient, ctx context.Context) (*core.Account, error) {

@@ -24,7 +24,12 @@ Module: `github.com/kslamph/tronlib/v2`
   block and expiration). A successful build proves nothing about chain state:
   insufficient balance or a missing account/contract surfaces at broadcast.
 - An API key goes in `tronlib.WithAPIKey(key)` at Dial, with a `grpcs://`
-  endpoint. One `Client` is safe for concurrent use over one connection.
+  endpoint. One `Client` is safe for concurrent use.
+- Solidified reads (`WaitForSolid`, `SolidHead`, `ScanTransfers`,
+  `CallSolid`) need WalletSolidity, which public endpoints serve on another
+  port: Dial with `tronlib.WithSolidityEndpoint("grpc://host:port")`
+  (Mainnet `grpc.trongrid.io:50052`, Shasta `grpc.shasta.trongrid.io:50052`,
+  Nile `grpc.nile.trongrid.io:50061`; Wallet is 50051 on all three).
 - Event ABIs are per `Client` (`cli.EventRegistry()`), never process-wide.
   There are no package-level `event.Register*` functions; `event.Decode*`
   know built-in events only. With `cli.Raw()`, pass
@@ -37,6 +42,10 @@ Module: `github.com/kslamph/tronlib/v2`
 - After an ambiguous broadcast (`chain.unconfirmed`): poll `Wait(txid)`;
   do NOT rebuild and resign. Resending identical bytes is deduplicated;
   rebuilding gets a new txid and spends twice.
+- Credit deposits only from solidified data: `cli.SolidHead(ctx)`, then
+  `cli.ScanTransfers(ctx, number, tokens)` for each block in order. Any error
+  means no result for that block: retry the same number, never skip it. Key a
+  transfer on `TxID` + `LogIndex`; amounts are raw token units and may be zero.
 - TRC-20 (USDT & friends) goes through `cli.Token(ctx, addr)` with
   decimal-aware amounts. `Account(owner).TransferTRC10` is the legacy
   TRC-10 asset system, in raw asset units.

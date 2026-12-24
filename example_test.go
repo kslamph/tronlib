@@ -38,10 +38,13 @@ import (
 func Example() {
 	// One deadline for the whole send: an unbounded broadcast call is how a
 	// program hangs on a node that stopped answering.
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	// Solidification takes about a minute, so the deadline covers that.
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 
-	cli, err := tronlib.Dial(ctx, "grpc://grpc.nile.trongrid.io:50051")
+	// Nile serves WalletSolidity (WaitForSolid) on its own port.
+	cli, err := tronlib.Dial(ctx, "grpc://grpc.nile.trongrid.io:50051",
+		tronlib.WithSolidityEndpoint("grpc://grpc.nile.trongrid.io:50061"))
 	if err != nil {
 		fmt.Println("dial:", err)
 		return

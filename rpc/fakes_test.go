@@ -714,6 +714,22 @@ func (s *testWalletSolidityServer) GetPaginatedNowWitnessList(ctx context.Contex
 	return s.ws.GetPaginatedNowWitnessList(ctx, in)
 }
 
+func (s *testWalletSolidityServer) GetNowBlock2(ctx context.Context, in *api.EmptyMessage) (*api.BlockExtention, error) {
+	return s.ws.GetNowBlock2(ctx, in)
+}
+
+func (s *testWalletSolidityServer) GetBlockByNum2(ctx context.Context, in *api.NumberMessage) (*api.BlockExtention, error) {
+	return s.ws.GetBlockByNum2(ctx, in)
+}
+
+func (s *testWalletSolidityServer) GetTransactionInfoByBlockNum(ctx context.Context, in *api.NumberMessage) (*api.TransactionInfoList, error) {
+	return s.ws.GetTransactionInfoByBlockNum(ctx, in)
+}
+
+func (s *testWalletSolidityServer) GetAccount(ctx context.Context, in *core.Account) (*core.Account, error) {
+	return s.ws.GetAccount(ctx, in)
+}
+
 // newBufconnServer spins up a bufconn-backed gRPC server serving impl and
 // registers automatic teardown. When impl is a *testWalletServer, the
 // WalletSolidity service is registered on the same server, backed by the same

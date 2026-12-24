@@ -59,6 +59,8 @@ type fakeWallet struct {
 	TriggerConstant   func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error)
 	GetContractFn     func(ctx context.Context, in *api.BytesMessage) (*core.SmartContract, error)
 	GetContractInfoFn func(ctx context.Context, in *api.BytesMessage) (*core.SmartContractDataWrapper, error)
+	// SolidTriggerConstant answers the WalletSolidity constant call.
+	SolidTriggerConstant func(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error)
 
 	headReads            atomic.Int32 // builds, by their head block read
 	triggerConstantCalls atomic.Int32
@@ -91,6 +93,19 @@ func (f *fakeWallet) GetContractInfo(ctx context.Context, in *api.BytesMessage) 
 	return &core.SmartContractDataWrapper{SmartContract: &core.SmartContract{}}, nil
 }
 
+// fakeSolidity serves the one WalletSolidity RPC the contract layer uses.
+type fakeSolidity struct {
+	api.UnimplementedWalletSolidityServer
+	f *fakeWallet
+}
+
+func (s fakeSolidity) TriggerConstantContract(ctx context.Context, in *core.TriggerSmartContract) (*api.TransactionExtention, error) {
+	if s.f.SolidTriggerConstant != nil {
+		return s.f.SolidTriggerConstant(ctx, in)
+	}
+	return okExtention(), nil
+}
+
 // newContractTestClient dials a bufconn-backed gRPC Wallet server with a
 // real rpc.Client (which satisfies rpc.ConnProvider).
 func newContractTestClient(t *testing.T, f *fakeWallet) *rpc.Client {
@@ -98,6 +113,7 @@ func newContractTestClient(t *testing.T, f *fakeWallet) *rpc.Client {
 	lis := bufconn.Listen(1024 * 1024)
 	srv := grpc.NewServer()
 	api.RegisterWalletServer(srv, f)
+	api.RegisterWalletSolidityServer(srv, fakeSolidity{f: f})
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(func() { srv.Stop(); _ = lis.Close() })
 	c, err := rpc.NewClientWithDialer("passthrough:///bufnet", func(ctx context.Context, _ string) (net.Conn, error) {

@@ -41,7 +41,8 @@ func WithNetwork(n Network) DialOption { return DialOption{network: n} }
 // no I/O, and no inference from the endpoint.
 func (c *Client) Network() Network { return c.network }
 
-// VerifyNetwork compares the endpoint's genesis block id against the recorded
+// VerifyNetwork compares the genesis block id of the endpoint (and of the
+// solidity endpoint, when one is configured) against the recorded
 // table for the declared network and returns chain.network_mismatch when they
 // disagree. It is heuristic: a redeployed testnet changes its genesis and a
 // private chain matches nothing, so WithNetwork is the source of truth — this
@@ -65,16 +66,23 @@ func (c *Client) VerifyNetwork(ctx context.Context) error {
 			Hint: fmt.Sprintf("network %q has no recorded genesis fingerprint; declare Mainnet, Shasta, Nile, or Private", n),
 		}
 	}
-	blk, err := rpc.GetBlockByNum2(c.inner, ctx, &api.NumberMessage{Num: 0})
-	if err != nil {
-		return err
+	reads := []func(rpc.ConnProvider, context.Context, *api.NumberMessage) (*api.BlockExtention, error){rpc.GetBlockByNum2}
+	// Solidified reads decide what gets credited, so their endpoint must be on
+	// the same network.
+	if c.inner.HasSolidityEndpoint() {
+		reads = append(reads, rpc.GetBlockByNum2Solidity)
 	}
-	got := hex.EncodeToString(blk.GetBlockid())
-	if got != want {
-		return &tron.Error{
-			Code: tron.CodeChainNetworkMismatch,
-			Op:   op,
-			Hint: fmt.Sprintf("configured %s (genesis %s) but the endpoint's genesis is %s; the endpoint is on a different network", n, want, got),
+	for _, read := range reads {
+		blk, err := read(c.inner, ctx, &api.NumberMessage{Num: 0})
+		if err != nil {
+			return err
+		}
+		if got := hex.EncodeToString(blk.GetBlockid()); got != want {
+			return &tron.Error{
+				Code: tron.CodeChainNetworkMismatch,
+				Op:   op,
+				Hint: fmt.Sprintf("configured %s (genesis %s) but an endpoint's genesis is %s; it is on a different network", n, want, got),
+			}
 		}
 	}
 	return nil

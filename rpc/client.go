@@ -150,6 +150,7 @@ type clientOptions struct {
 	apiKey      *string     // nil when WithAPIKey was not used
 	tlsConfig   *tls.Config // meaningful only when tlsSet
 	tlsSet      bool
+	solidity    *string // nil when WithSolidityEndpoint was not used
 	dialOptions []grpc.DialOption
 }
 
@@ -192,6 +193,20 @@ func WithGRPCDialOptions(opts ...grpc.DialOption) DialOption {
 	return func(co *clientOptions) { co.dialOptions = append(co.dialOptions, opts...) }
 }
 
+// WithSolidityEndpoint sends every WalletSolidity call (the solidified reads,
+// tx.WaitForSolid, package scan) to endpoint instead of the main one. Set it
+// for nodes that serve WalletSolidity on a separate gRPC port: Mainnet
+// grpc.trongrid.io and Shasta grpc.shasta.trongrid.io use 50052 (Wallet
+// 50051), Nile grpc.nile.trongrid.io uses 50061 (Wallet 50051).
+//
+// The endpoint follows the URL rules of Dial, and WithTimeout, WithAPIKey,
+// WithTLSConfig and WithGRPCDialOptions apply to it as to the main one, so it
+// must be grpcs:// if an API key or TLS config is set. It must serve the same
+// network as the main endpoint; nothing verifies that.
+func WithSolidityEndpoint(endpoint string) DialOption {
+	return func(co *clientOptions) { co.solidity = &endpoint }
+}
+
 // apiKeyCredentials attaches the API key to each RPC and refuses plaintext.
 type apiKeyCredentials string
 
@@ -211,13 +226,24 @@ const (
 	minConnectTimeout = 5 * time.Second
 )
 
-// Client holds the one multiplexed gRPC connection to a TRON node.
+// SolidityConnProvider is an optional extension of ConnProvider for providers
+// that reach the WalletSolidity service over a different connection. The
+// WalletSolidity wrappers use it when the provider implements it, and
+// GetConnection otherwise. *Client implements it.
+type SolidityConnProvider interface {
+	ConnProvider
+	GetSolidityConnection(ctx context.Context) (*grpc.ClientConn, error)
+}
+
+// Client holds one multiplexed gRPC connection to a TRON node, and a second
+// one if WithSolidityEndpoint was used.
 //
 // Use Dial to create one, and always call Close when finished. Close is
 // idempotent; after Close, GetConnection and calls in flight fail with
 // chain.closed.
 type Client struct {
 	conn        *grpc.ClientConn
+	solidity    *grpc.ClientConn // nil: WalletSolidity shares conn
 	timeout     time.Duration
 	nodeAddress string
 	closed      atomic.Bool
@@ -242,6 +268,49 @@ func newClient(op, target, nodeAddress string, secure bool, opts []DialOption, e
 		return bad("WithAPIKey: the key must be non-empty printable ASCII")
 	}
 
+	var solidityTarget string
+	var soliditySecure bool
+	if co.solidity != nil {
+		var err error
+		if solidityTarget, soliditySecure, err = co.parseSolidityEndpoint(op); err != nil {
+			return nil, err
+		}
+	}
+
+	conn, err := co.newConn(op, target, secure, extra)
+	if err != nil {
+		return nil, err
+	}
+	c := &Client{conn: conn, timeout: co.timeout, nodeAddress: nodeAddress}
+	if co.solidity != nil {
+		if c.solidity, err = co.newConn(op, solidityTarget, soliditySecure, extra); err != nil {
+			_ = conn.Close()
+			return nil, err
+		}
+	}
+	return c, nil
+}
+
+// parseSolidityEndpoint applies the main endpoint's URL and transport-security
+// rules to the WithSolidityEndpoint value.
+func (co *clientOptions) parseSolidityEndpoint(op string) (hostPort string, secure bool, err error) {
+	hostPort, scheme, err := parseEndpoint(*co.solidity)
+	if err != nil {
+		te := tron.ErrorOf(err)
+		te.Op, te.Hint = op, "WithSolidityEndpoint: "+te.Hint
+		return "", false, te
+	}
+	secure = scheme == "grpcs"
+	if !secure && (co.apiKey != nil || co.tlsSet) {
+		return "", false, &tron.Error{Code: tron.CodeTxInvalidArgument, Op: op,
+			Hint: "WithAPIKey and WithTLSConfig require a grpcs:// WithSolidityEndpoint too"}
+	}
+	return hostPort, secure, nil
+}
+
+// newConn creates one lazy connection to target. extra holds the constructor's
+// own dial options; the caller's are applied last.
+func (co *clientOptions) newConn(op, target string, secure bool, extra []grpc.DialOption) (*grpc.ClientConn, error) {
 	creds := insecure.NewCredentials()
 	if secure {
 		cfg := co.tlsConfig.Clone()
@@ -267,7 +336,7 @@ func newClient(op, target, nodeAddress string, secure bool, opts []DialOption, e
 	if err != nil {
 		return nil, &tron.Error{Code: tron.CodeChainConnection, Op: op, Cause: err}
 	}
-	return &Client{conn: conn, timeout: co.timeout, nodeAddress: nodeAddress}, nil
+	return conn, nil
 }
 
 // validAPIKey reports whether key can travel as a gRPC metadata value.
@@ -315,7 +384,7 @@ func parseEndpoint(endpoint string) (hostPort, scheme string, err error) {
 // automatically. Received messages are limited to 32 MiB.
 //
 // Options: WithTimeout (default 30s), WithAPIKey, WithTLSConfig,
-// WithGRPCDialOptions.
+// WithGRPCDialOptions, WithSolidityEndpoint.
 func Dial(ctx context.Context, endpoint string, opts ...DialOption) (*Client, error) {
 	hostPort, scheme, err := parseEndpoint(endpoint)
 	if err != nil {
@@ -351,12 +420,30 @@ func (c *Client) GetConnection(ctx context.Context) (*grpc.ClientConn, error) {
 	return c.conn, nil
 }
 
-// Close closes the client's connection, aborting calls in flight. Idempotent.
+// GetSolidityConnection returns the connection for WalletSolidity calls: the
+// one to the WithSolidityEndpoint endpoint, or else the one GetConnection
+// returns. Ownership and errors are those of GetConnection.
+func (c *Client) GetSolidityConnection(ctx context.Context) (*grpc.ClientConn, error) {
+	conn, err := c.GetConnection(ctx)
+	if err != nil || c.solidity == nil {
+		return conn, err
+	}
+	return c.solidity, nil
+}
+
+// HasSolidityEndpoint reports whether WithSolidityEndpoint was given.
+func (c *Client) HasSolidityEndpoint() bool { return c != nil && c.solidity != nil }
+
+// Close closes the client's connections, aborting calls in flight. Idempotent.
 func (c *Client) Close() error {
 	if c.closed.Swap(true) || c.conn == nil {
 		return nil
 	}
-	return c.conn.Close()
+	err := c.conn.Close()
+	if c.solidity != nil {
+		err = errors.Join(err, c.solidity.Close())
+	}
+	return err
 }
 
 // GetTimeout returns the client's configured timeout, applied to operations

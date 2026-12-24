@@ -3,6 +3,9 @@ package rpc
 import (
 	"context"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	"github.com/kslamph/tronlib/v2/pb/api"
 	"github.com/kslamph/tronlib/v2/pb/core"
 	"github.com/kslamph/tronlib/v2/tron"
@@ -118,13 +121,23 @@ type Witness struct {
 }
 
 // callSolidity mirrors Call for the WalletSolidity service: identical
-// connection lifecycle, timeout handling and error-code mapping, but backed
-// by api.NewWalletSolidityClient. It lives beside the solidity wrappers that
-// use it (further solidity-variant wrappers land with later tasks).
+// timeout handling and error-code mapping, backed by
+// api.NewWalletSolidityClient over the provider's solidity connection (see
+// SolidityConnProvider). A gRPC Unimplemented answer is rpc.method_failed with
+// Next fix_call: retrying the same endpoint cannot succeed. It lives beside the
+// solidity wrappers that use it.
 func callSolidity[T any](cp ConnProvider, ctx context.Context, operation string, call func(client api.WalletSolidityClient, ctx context.Context) (T, error)) (T, error) {
 	var zero T
 
-	conn, err := cp.GetConnection(ctx)
+	if cp == nil {
+		return zero, &tron.Error{Code: tron.CodeChainConnection, Op: operation, Hint: "connection provider is nil; dial a node with rpc.Dial"}
+	}
+
+	getConn := cp.GetConnection
+	if sp, ok := cp.(SolidityConnProvider); ok {
+		getConn = sp.GetSolidityConnection
+	}
+	conn, err := getConn(ctx)
 	if err != nil {
 		return zero, classifyConnError(operation, err)
 	}
@@ -138,8 +151,16 @@ func callSolidity[T any](cp ConnProvider, ctx context.Context, operation string,
 
 	result, err := call(cl, ctx)
 	if err != nil {
+		if status.Code(err) == codes.Unimplemented {
+			return zero, &tron.Error{Code: tron.CodeRPCMethodFailed, Op: operation, Cause: err,
+				Next: tron.ActionFixCall, Hint: noSolidityHint}
+		}
 		// Same mapping as Call; see callError.
 		return zero, callError(ctx, conn, operation, err)
 	}
 	return result, nil
 }
+
+const noSolidityHint = "this endpoint does not serve this WalletSolidity method; set (or check) " +
+	"rpc.WithSolidityEndpoint / tronlib.WithSolidityEndpoint to the node's WalletSolidity gRPC port: " +
+	"grpc.trongrid.io:50052 (Mainnet), grpc.shasta.trongrid.io:50052, grpc.nile.trongrid.io:50061"

@@ -12,13 +12,22 @@
 //
 // # Connection
 //
-// The Client holds one *grpc.ClientConn, shared by all calls; gRPC multiplexes
+// The Client holds one *grpc.ClientConn per endpoint, shared by all calls; gRPC multiplexes
 // them over it and reconnects after a failure, backing off for a few seconds at
 // most. Close is idempotent and aborts calls in flight with chain.closed.
 // Received messages are limited to 32 MiB.
 //
 // WithAPIKey (grpcs:// only), WithTLSConfig and WithGRPCDialOptions configure
 // the connection.
+//
+// # WalletSolidity endpoint
+//
+// Public endpoints serve WalletSolidity on a different port from Wallet. With
+// WithSolidityEndpoint the Client holds a second connection, configured by the
+// same options, and the WalletSolidity wrappers use it (through the optional
+// SolidityConnProvider interface). Without it they share the main connection,
+// and an endpoint that lacks the service answers rpc.method_failed with Next
+// fix_call.
 //
 // # Call lifecycle
 //

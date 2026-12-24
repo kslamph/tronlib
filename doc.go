@@ -17,7 +17,8 @@
 //
 // The happy path:
 //
-//	cli, err := tronlib.Dial(ctx, "grpc://grpc.nile.trongrid.io:50051")
+//	cli, err := tronlib.Dial(ctx, "grpc://grpc.nile.trongrid.io:50051",
+//	    tronlib.WithSolidityEndpoint("grpc://grpc.nile.trongrid.io:50061"))
 //	defer cli.Close()
 //
 //	signer, err := tronlib.KeyFromHex(os.Getenv("TRON_PRIVATE_KEY"))
@@ -28,6 +29,10 @@
 //	rec, err := cli.Broadcast(ctx, signed)
 //
 // One import; v1 needed four.
+//
+// Solidified reads (WaitForSolid, SolidHead, ScanTransfers, contract
+// CallSolid) use the node's WalletSolidity service. Public endpoints serve it
+// on a different port from Wallet, so pass WithSolidityEndpoint.
 //
 // Network identity is explicit configuration, not a derivation. TRON has no
 // chain ID, and the 21-byte address prefix is 0x41 on Mainnet, Shasta and

@@ -14,7 +14,7 @@ AI coding agents are equal first-class users — see
 - **Module:** `github.com/kslamph/tronlib/v2`
 - **Go:** 1.27.1 or newer
 - **Transport:** gRPC to a TRON node (`grpc://` plaintext, `grpcs://` TLS); one
-  multiplexed connection per client, received messages up to 32 MiB
+  multiplexed connection per endpoint, received messages up to 32 MiB
 
 ## Install
 
@@ -41,7 +41,9 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 
-	cli, err := tronlib.Dial(ctx, "grpc://grpc.nile.trongrid.io:50051")
+	// Nile serves WalletSolidity (WaitForSolid) on its own port.
+	cli, err := tronlib.Dial(ctx, "grpc://grpc.nile.trongrid.io:50051",
+		tronlib.WithSolidityEndpoint("grpc://grpc.nile.trongrid.io:50061"))
 	if err != nil {
 		panic(err)
 	}
@@ -97,6 +99,7 @@ the first call. If you declared a network with `WithNetwork`, call
 | `.../v2/rpc` | Full 1:1 gRPC wrapper surface. |
 | `.../v2/tx` | Transaction builders, signing, broadcast, receipts, cost preview. |
 | `.../v2/contract` | ABI-driven contract calls and deploys. |
+| `.../v2/scan` | Solidified block reads and TRC-20 transfer scanning, for deposit crediting. |
 | `.../v2/token` | TRC-20 token handle with decimal-aware amounts — `Client.Token(ctx, addr)`. TRC-10 legacy assets go through `Client.Account(owner).TransferTRC10`. |
 | `.../v2/event` | Log and event decoding. |
 | `.../v2/tron` | Core types: addresses, amounts (SUN), errors. |
@@ -106,7 +109,7 @@ the first call. If you declared a network with `WithNetwork`, call
 - Dial options: `tronlib.WithAPIKey(key)` sends the
   `tron-pro-api-key` metadata and requires `grpcs://`; `WithTLSConfig`
   customizes TLS; `WithGRPCDialOptions` passes raw gRPC options, applied
-  last. `WithPool` is a deprecated no-op.
+  last; `WithSolidityEndpoint` sets the WalletSolidity endpoint (below). `WithPool` is a deprecated no-op.
 - `Client` is the chain handle (dial, broadcast, wait, contract and token
   reads). Everything bound to one address lives on
   `cli.Account(owner)`; the handle holds no key and never signs, which is what
@@ -139,6 +142,24 @@ the first call. If you declared a network with `WithNetwork`, call
 - `Client.Wait` reports inclusion. Use `WaitForSolid` for custody or
   deposit-crediting semantics. Both require the 64-character hex transaction
   ID and return terminal lookup errors promptly.
+- To credit deposits, scan solidified blocks: `Client.SolidHead` gives the
+  latest final block number, and `Client.ScanTransfers(ctx, number, tokens)`
+  returns that block's transfers from your token allowlist, successful
+  transactions only (zero-value ones included). It fails closed: advance past
+  a block only after a nil error, and retry the same number otherwise.
+  `contract.Instance.CallSolid` reads contract state at the same finality.
+- `WaitForSolid`, the scan calls and `CallSolid` use the node's WalletSolidity
+  service. Public endpoints serve it on a different port from Wallet, so pass
+  `tronlib.WithSolidityEndpoint`; without it they fail with
+  `rpc.method_failed`. The API key and other dial options apply to both
+  endpoints. Use the same network for both: `VerifyNetwork` checks only the
+  main one.
+
+  | Network | Wallet (`Dial`) | `WithSolidityEndpoint` |
+  | --- | --- | --- |
+  | Mainnet | `grpc.trongrid.io:50051` | `grpc.trongrid.io:50052` |
+  | Shasta | `grpc.shasta.trongrid.io:50051` | `grpc.shasta.trongrid.io:50052` |
+  | Nile | `grpc.nile.trongrid.io:50051` | `grpc.nile.trongrid.io:50061` |
 - Multi-signature transactions can travel between signers:
   `tronlib.Encode` / `tronlib.Decode` carry a partially signed transaction,
   `tronlib.Sign` adds a signature, and `Account(owner).Permissions().SignWeight`

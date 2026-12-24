@@ -78,6 +78,8 @@ type fakeFacadeServer struct {
 	GetNowBlock2Fn  func(ctx context.Context, in *api.EmptyMessage) (*api.BlockExtention, error)
 	WitnessPage     func(ctx context.Context, in *api.PaginatedMessage) (*api.WitnessList, error)
 	BlockByNum2     func(ctx context.Context, in *api.NumberMessage) (*api.BlockExtention, error)
+	SolidNowBlock   func(ctx context.Context, in *api.EmptyMessage) (*api.BlockExtention, error)
+	SolidBlockByNum func(ctx context.Context, in *api.NumberMessage) (*api.BlockExtention, error)
 
 	// blockByNumCalls counts GetBlockByNum2 invocations, proving that
 	// VerifyNetwork's undeclared/Private paths perform no read.
@@ -174,6 +176,24 @@ func (f *fakeFacadeServer) GetBlockByNum2(ctx context.Context, in *api.NumberMes
 type facadeSolidityServer struct {
 	api.UnimplementedWalletSolidityServer
 	ws *fakeFacadeServer
+}
+
+func (s *facadeSolidityServer) GetNowBlock2(ctx context.Context, in *api.EmptyMessage) (*api.BlockExtention, error) {
+	if s.ws.SolidNowBlock != nil {
+		return s.ws.SolidNowBlock(ctx, in)
+	}
+	return &api.BlockExtention{}, nil
+}
+
+func (s *facadeSolidityServer) GetBlockByNum2(ctx context.Context, in *api.NumberMessage) (*api.BlockExtention, error) {
+	if s.ws.SolidBlockByNum != nil {
+		return s.ws.SolidBlockByNum(ctx, in)
+	}
+	return &api.BlockExtention{}, nil
+}
+
+func (s *facadeSolidityServer) GetTransactionInfoByBlockNum(context.Context, *api.NumberMessage) (*api.TransactionInfoList, error) {
+	return &api.TransactionInfoList{}, nil
 }
 
 func (s *facadeSolidityServer) GetTransactionInfoById(ctx context.Context, in *api.BytesMessage) (*core.TransactionInfo, error) {

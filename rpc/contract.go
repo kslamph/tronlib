@@ -29,6 +29,14 @@ func TriggerConstantContract(cp ConnProvider, ctx context.Context, req *core.Tri
 	})
 }
 
+// TriggerConstantContractSolidity runs a constant call from the solidity node
+// (WalletSolidity variant: solidified state only).
+func TriggerConstantContractSolidity(cp ConnProvider, ctx context.Context, req *core.TriggerSmartContract) (*api.TransactionExtention, error) {
+	return callSolidity(cp, ctx, "trigger constant contract (solidity)", func(client api.WalletSolidityClient, ctx context.Context) (*api.TransactionExtention, error) {
+		return client.TriggerConstantContract(ctx, req)
+	})
+}
+
 // EstimateEnergy estimates energy required for smart contract execution
 func EstimateEnergy(cp ConnProvider, ctx context.Context, req *core.TriggerSmartContract) (*api.EstimateEnergyMessage, error) {
 	return Call(cp, ctx, "estimate energy", func(client api.WalletClient, ctx context.Context) (*api.EstimateEnergyMessage, error) {

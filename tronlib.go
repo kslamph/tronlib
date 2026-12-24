@@ -22,6 +22,7 @@ import (
 	"github.com/kslamph/tronlib/v2/event"
 	"github.com/kslamph/tronlib/v2/key"
 	"github.com/kslamph/tronlib/v2/rpc"
+	"github.com/kslamph/tronlib/v2/scan"
 	"github.com/kslamph/tronlib/v2/token"
 	"github.com/kslamph/tronlib/v2/tron"
 	"github.com/kslamph/tronlib/v2/tx"
@@ -42,6 +43,10 @@ type (
 	ContractTx = tx.ContractTx
 	Receipt    = tx.Receipt
 	Log        = event.Log
+
+	// Solidified-block scan results (Client.ScanTransfers).
+	BlockRef = scan.BlockRef
+	Transfer = scan.Transfer
 
 	// Account-scoped handles, reached through Client.Account(owner).
 	Account     = account.Handle
@@ -193,10 +198,10 @@ func KeyFromMnemonic(mnemonic, passphrase, path string) (Signer, error) {
 // Dial creates a Client to a TRON node at endpoint, which must be
 // grpc://host:port (plaintext) or grpcs://host:port (TLS), with no userinfo,
 // path (other than "/"), query or fragment. Dial is lazy:
-// it creates one multiplexed connection without network I/O, so reachability is
-// proven by the first call. Received messages are limited to 32 MiB. Options:
+// it creates one multiplexed connection per endpoint without network I/O, so
+// reachability is proven by the first call. Received messages are limited to 32 MiB. Options:
 // WithTimeout (default 30s), WithAPIKey, WithTLSConfig, WithGRPCDialOptions,
-// WithNetwork. Dial does NOT verify the network — call
+// WithSolidityEndpoint, WithNetwork. Dial does NOT verify the network — call
 // Client.VerifyNetwork explicitly when a declaration was made.
 func Dial(ctx context.Context, endpoint string, opts ...DialOption) (*Client, error) {
 	var rpcOpts []rpc.DialOption
@@ -215,7 +220,8 @@ func Dial(ctx context.Context, endpoint string, opts ...DialOption) (*Client, er
 }
 
 // DialOption configures a Client at Dial time. It is opaque: build one with
-// WithTimeout, WithAPIKey, WithTLSConfig, WithGRPCDialOptions, or WithNetwork.
+// WithTimeout, WithAPIKey, WithTLSConfig, WithGRPCDialOptions,
+// WithSolidityEndpoint, or WithNetwork.
 type DialOption struct {
 	rpcOpts []rpc.DialOption
 	network Network
@@ -247,6 +253,17 @@ func WithGRPCDialOptions(opts ...grpc.DialOption) DialOption {
 	return DialOption{rpcOpts: []rpc.DialOption{rpc.WithGRPCDialOptions(opts...)}}
 }
 
+// WithSolidityEndpoint sends every WalletSolidity call (WaitForSolid,
+// SolidHead, ScanTransfers, contract CallSolid) to endpoint instead of the
+// main one. Set it for nodes that serve WalletSolidity on a separate gRPC
+// port: Mainnet grpc.trongrid.io and Shasta grpc.shasta.trongrid.io use 50052
+// (Wallet 50051), Nile grpc.nile.trongrid.io uses 50061 (Wallet 50051). The
+// other options apply to it too, and it must serve the same network;
+// VerifyNetwork checks the main endpoint only. See rpc.WithSolidityEndpoint.
+func WithSolidityEndpoint(endpoint string) DialOption {
+	return DialOption{rpcOpts: []rpc.DialOption{rpc.WithSolidityEndpoint(endpoint)}}
+}
+
 // WithPool does nothing.
 //
 // Deprecated: the client holds one multiplexed connection and has no pool.
@@ -274,7 +291,7 @@ type Client struct {
 	priceRefresh chan struct{}
 }
 
-// Close closes the client's connection, aborting calls in flight. Idempotent.
+// Close closes the client's connections, aborting calls in flight. Idempotent.
 func (c *Client) Close() error { return c.inner.Close() }
 
 // Raw returns the underlying *rpc.Client — the escape hatch to the full 1:1
@@ -295,6 +312,19 @@ func (c *Client) Endpoint() string { return c.inner.GetNodeAddress() }
 // ChainTip returns the latest known block number.
 func (c *Client) ChainTip(ctx context.Context) (uint64, error) {
 	return rpc.ChainTip(c.inner, ctx)
+}
+
+// SolidHead returns the number of the latest solidified block (scan.SolidHead).
+func (c *Client) SolidHead(ctx context.Context) (uint64, error) {
+	return scan.SolidHead(ctx, c.inner)
+}
+
+// ScanTransfers returns the solidified block with the given number and the
+// transfers its successful transactions emitted from the allowlisted token
+// contracts. On any error it returns no transfers; retry the same number.
+// See scan.Transfers.
+func (c *Client) ScanTransfers(ctx context.Context, number uint64, contracts []Address) (BlockRef, []Transfer, error) {
+	return scan.Transfers(ctx, c.inner, number, contracts)
 }
 
 // Account returns the account-scoped handle for owner: transfers, deployment,
@@ -362,7 +392,9 @@ func (c *Client) Wait(ctx context.Context, txid string) (*Receipt, error) {
 
 // WaitForSolid polls the Solidity endpoint until the transaction appears
 // there — solidified semantics, the finality-aware variant of Wait. It polls
-// until ctx ends, so pass a context with a deadline.
+// until ctx ends, so pass a context with a deadline. If the node serves
+// WalletSolidity on another port, dial with WithSolidityEndpoint; without it
+// the lookup fails at once with rpc.method_failed.
 func (c *Client) WaitForSolid(ctx context.Context, txid string) (*Receipt, error) {
 	return tx.WaitForSolid(ctx, c.inner, txid, tx.WithRegistry(c.events))
 }

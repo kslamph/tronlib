@@ -16,9 +16,25 @@ func GetNowBlock2(cp ConnProvider, ctx context.Context, req *api.EmptyMessage) (
 	})
 }
 
+// GetNowBlock2Solidity gets the latest block from the solidity node
+// (WalletSolidity variant: solidified state only).
+func GetNowBlock2Solidity(cp ConnProvider, ctx context.Context, req *api.EmptyMessage) (*api.BlockExtention, error) {
+	return callSolidity(cp, ctx, "get now block2 (solidity)", func(client api.WalletSolidityClient, ctx context.Context) (*api.BlockExtention, error) {
+		return client.GetNowBlock2(ctx, req)
+	})
+}
+
 // GetBlockByNum2 gets block by number (v2 - preferred)
 func GetBlockByNum2(cp ConnProvider, ctx context.Context, req *api.NumberMessage) (*api.BlockExtention, error) {
 	return Call(cp, ctx, "get block by num2", func(client api.WalletClient, ctx context.Context) (*api.BlockExtention, error) {
+		return client.GetBlockByNum2(ctx, req)
+	})
+}
+
+// GetBlockByNum2Solidity gets a block by number from the solidity node
+// (WalletSolidity variant: solidified state only).
+func GetBlockByNum2Solidity(cp ConnProvider, ctx context.Context, req *api.NumberMessage) (*api.BlockExtention, error) {
+	return callSolidity(cp, ctx, "get block by num2 (solidity)", func(client api.WalletSolidityClient, ctx context.Context) (*api.BlockExtention, error) {
 		return client.GetBlockByNum2(ctx, req)
 	})
 }
@@ -47,6 +63,14 @@ func GetBlockByLatestNum2(cp ConnProvider, ctx context.Context, req *api.NumberM
 // GetTransactionInfoByBlockNum gets transaction info by block number
 func GetTransactionInfoByBlockNum(cp ConnProvider, ctx context.Context, req *api.NumberMessage) (*api.TransactionInfoList, error) {
 	return Call(cp, ctx, "get transaction info by block num", func(client api.WalletClient, ctx context.Context) (*api.TransactionInfoList, error) {
+		return client.GetTransactionInfoByBlockNum(ctx, req)
+	})
+}
+
+// GetTransactionInfoByBlockNumSolidity gets a block's transaction infos from the solidity node
+// (WalletSolidity variant: solidified state only).
+func GetTransactionInfoByBlockNumSolidity(cp ConnProvider, ctx context.Context, req *api.NumberMessage) (*api.TransactionInfoList, error) {
+	return callSolidity(cp, ctx, "get transaction info by block num (solidity)", func(client api.WalletSolidityClient, ctx context.Context) (*api.TransactionInfoList, error) {
 		return client.GetTransactionInfoByBlockNum(ctx, req)
 	})
 }

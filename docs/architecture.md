@@ -81,7 +81,7 @@ Each item was verified against source. `P` numbers are carried from the audit fo
 
 **Rule:** a package exists only if it owns a concept an agent must retrieve by name — it has its own constructors, its own error codes, and it is not merely a file's worth of functions.
 
-13 packages → **8 + root**.
+13 packages → **8 + root**; `scan` was added later, making **9 + root**.
 
 ```
 github.com/kslamph/tronlib/v2
@@ -94,6 +94,7 @@ github.com/kslamph/tronlib/v2
 ├── account      Handle, Resources, Permissions, Voting, State (§17)
 ├── contract     Instance, Result, Arg
 ├── token        Handle, Amount
+├── scan         BlockRef, Transfer: solidified block and transfer scanning
 └── event        Log, Definition, Registry, Decode
 ```
 
@@ -103,6 +104,7 @@ github.com/kslamph/tronlib/v2
 tron  (no internal deps)
   ├── key
   ├── rpc
+  │     └── scan       (tron, rpc)             solidified reads only
   ├── event
   └── tx        (tron, key, rpc, event)
         ├── account    (tron, rpc, tx)          §17 — account-scoped handles
@@ -471,7 +473,7 @@ func (c *Client) Wait(ctx context.Context, txid string) (*Receipt, error)       
 func (c *Client) WaitForSolid(ctx context.Context, txid string) (*Receipt, error)     // solidified
 ```
 
-Both are served by the Solidity endpoint where the protocol provides one; `rpc` already wraps `WalletSolidity`, and `EstimateEnergy` is available on it (`pb/api/api_grpc.pb.go:6181`), so estimates are not restricted to the head-based FullNode service.
+`WaitForSolid` and the other solidified reads call the `WalletSolidity` service. Public endpoints serve it on a different gRPC port from `Wallet` (Mainnet and Shasta 50052, Nile 50061, against 50051), so `WithSolidityEndpoint` gives the client a second connection for it; without the option those calls share the main connection, and `Unimplemented` becomes `rpc.method_failed` with `Next` `fix_call`. `rpc` already wraps `WalletSolidity`, and `EstimateEnergy` is available on it (`pb/api/api_grpc.pb.go:6181`), so estimates are not restricted to the head-based FullNode service.
 
 v1's `BroadcastResult` leaks `api.ReturnResponseCode` and `[]*core.TransactionInfo_Log` past the high-level boundary and represents revert data as `ConstantReturn [][]byte` requiring a nil test. v2 converts all three at the boundary.
 
@@ -801,6 +803,8 @@ type (
     ContractTx = tx.ContractTx
     Receipt    = tx.Receipt
     Log        = event.Log
+    BlockRef   = scan.BlockRef
+    Transfer   = scan.Transfer
 )
 
 func TRX[T tron.Whole](n T) tron.SUN
@@ -820,6 +824,8 @@ func (c *Client) Endpoint() string
 func (c *Client) Network() Network                                  // configured value, no I/O — see §10.1
 func (c *Client) VerifyNetwork(ctx context.Context) error           // genesis fingerprint, heuristic
 func (c *Client) ChainTip(ctx context.Context) (uint64, error)
+func (c *Client) SolidHead(ctx context.Context) (uint64, error)            // latest solidified block
+func (c *Client) ScanTransfers(ctx, number uint64, contracts []Address) (BlockRef, []Transfer, error)
 func (c *Client) Account(owner Address) *account.Handle                   // §17 — account-scoped entry point
 func (c *Client) Witnesses(ctx context.Context, page Page) ([]Witness, error)   // paginated, §3
 func (c *Client) Token(ctx, tokenAddr Address) (*token.Handle, error)
@@ -852,6 +858,7 @@ const (
 )
 
 func WithNetwork(n Network) DialOption
+func WithSolidityEndpoint(endpoint string) DialOption   // WalletSolidity on its own port
 func (c *Client) Network() Network                    // the configured value, no I/O
 func (c *Client) VerifyNetwork(ctx context.Context) error   // genesis-hash fingerprint
 ```
