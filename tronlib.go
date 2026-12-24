@@ -211,7 +211,7 @@ func Dial(ctx context.Context, endpoint string, opts ...DialOption) (*Client, er
 	if err != nil {
 		return nil, err
 	}
-	return &Client{inner: c, network: network}, nil
+	return &Client{inner: c, network: network, events: event.NewRegistry()}, nil
 }
 
 // DialOption configures a Client at Dial time. It is opaque: build one with
@@ -260,9 +260,13 @@ func WithPool(_, _ int) DialOption {
 // The declared network is explicit configuration recorded here by
 // WithNetwork; VerifyNetwork checks it against the endpoint's genesis. The
 // energy-price cache is one memoised read per maintenance period.
+//
+// Each Client owns its event definitions (EventRegistry): ABIs loaded through
+// one Client never affect how another decodes.
 type Client struct {
 	inner   *rpc.Client
 	network Network
+	events  *event.Registry
 
 	priceMu      sync.Mutex
 	price        *tx.EnergyPrice
@@ -276,6 +280,14 @@ func (c *Client) Close() error { return c.inner.Close() }
 // Raw returns the underlying *rpc.Client — the escape hatch to the full 1:1
 // gRPC wrapper surface without leaving the facade's connection.
 func (c *Client) Raw() *rpc.Client { return c.inner }
+
+// EventRegistry returns the registry this Client decodes with: Broadcast,
+// Wait, WaitForSolid and Events read logs through it, and the Instances from
+// Contract register their ABIs' events in it (Token uses it too, but its
+// TRC-20 ABI declares no events). Register further ABIs here. Code that goes around
+// the facade with Raw() passes it on with contract.WithRegistry or
+// tx.WithRegistry.
+func (c *Client) EventRegistry() *event.Registry { return c.events }
 
 // Endpoint returns the configured endpoint (scheme://host:port).
 func (c *Client) Endpoint() string { return c.inner.GetNodeAddress() }
@@ -322,13 +334,13 @@ type Witness = rpc.Witness
 // its decimals with one eager view call. Amounts minted by the Handle carry
 // that scale.
 func (c *Client) Token(ctx context.Context, address Address) (*token.Handle, error) {
-	return token.New(ctx, c.inner, address)
+	return token.New(ctx, c.inner, address, contract.WithRegistry(c.events))
 }
 
 // Contract returns a typed view of the deployed contract at addr. The ABI
 // loads lazily on first use unless the instance is given one with UseABI.
 func (c *Client) Contract(_ context.Context, addr Address) (*contract.Instance, error) {
-	return contract.NewInstance(c.inner, addr)
+	return contract.NewInstance(c.inner, addr, contract.WithRegistry(c.events))
 }
 
 // Broadcast submits a signed transaction and returns the node's answer as a
@@ -337,7 +349,7 @@ func (c *Client) Contract(_ context.Context, addr Address) (*contract.Instance, 
 // before rebuilding or signing a replacement. An authentication or permission
 // refusal is returned as chain.unauthorized: the transaction was not accepted.
 func (c *Client) Broadcast(ctx context.Context, t Tx) (*Receipt, error) {
-	return tx.Broadcast(ctx, c.inner, t)
+	return tx.Broadcast(ctx, c.inner, t, tx.WithRegistry(c.events))
 }
 
 // Wait polls the FullNode for the receipt matching the 64-character hex TxID.
@@ -345,14 +357,14 @@ func (c *Client) Broadcast(ctx context.Context, t Tx) (*Receipt, error) {
 // Use WaitForSolid for custody or deposit-crediting semantics. It polls until
 // ctx ends, so pass a context with a deadline.
 func (c *Client) Wait(ctx context.Context, txid string) (*Receipt, error) {
-	return tx.Wait(ctx, c.inner, txid)
+	return tx.Wait(ctx, c.inner, txid, tx.WithRegistry(c.events))
 }
 
 // WaitForSolid polls the Solidity endpoint until the transaction appears
 // there — solidified semantics, the finality-aware variant of Wait. It polls
 // until ctx ends, so pass a context with a deadline.
 func (c *Client) WaitForSolid(ctx context.Context, txid string) (*Receipt, error) {
-	return tx.WaitForSolid(ctx, c.inner, txid)
+	return tx.WaitForSolid(ctx, c.inner, txid, tx.WithRegistry(c.events))
 }
 
 // EnergyPrice returns the current energy unit price (the latest governance
@@ -406,5 +418,5 @@ func (c *Client) refreshEnergyPrice(ctx context.Context) (*tx.EnergyPrice, error
 // included yields no logs (poll Wait/WaitForSolid first if inclusion is
 // required).
 func (c *Client) Events(ctx context.Context, txid string) ([]Log, error) {
-	return tx.LogsFor(ctx, c.inner, txid)
+	return tx.LogsFor(ctx, c.inner, txid, tx.WithRegistry(c.events))
 }

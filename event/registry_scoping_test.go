@@ -90,24 +90,25 @@ func valueWord(v int64) []byte { return u256Topic(v) }
 // which parameters are indexed. Registered per address, both decode; neither
 // ever borrows the other's layout.
 func TestAddressScopedRegistrationDecodesEachEmittersLayout(t *testing.T) {
+	reg := NewRegistry()
 	const name = "Scoped"
 	sig := keccakTopic(t, name+"(address,address,uint256)")
 	contractA := tronAddr(t, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
 	contractB := tronAddr(t, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
 	value := valueWord(1000)
 
-	if err := RegisterABIJSONForAddress(contractA, abiWithLayout(name, true, true, false)); err != nil {
+	if err := reg.RegisterABIJSONForAddress(contractA, abiWithLayout(name, true, true, false)); err != nil {
 		t.Fatalf("RegisterABIJSONForAddress(A): %v", err)
 	}
-	if err := RegisterABIJSONForAddress(contractB, abiWithLayout(name, true, false, false)); err != nil {
+	if err := reg.RegisterABIJSONForAddress(contractB, abiWithLayout(name, true, false, false)); err != nil {
 		t.Fatalf("RegisterABIJSONForAddress(B): %v", err)
 	}
 
-	logA, err := DecodeFor(contractA, [][]byte{sig, wordA, wordB}, value)
+	logA, err := reg.DecodeFor(contractA, [][]byte{sig, wordA, wordB}, value)
 	if err != nil {
 		t.Fatalf("DecodeFor(A): %v", err)
 	}
-	logB, err := DecodeFor(contractB, [][]byte{sig, wordA}, append(append([]byte{}, wordB...), value...))
+	logB, err := reg.DecodeFor(contractB, [][]byte{sig, wordA}, append(append([]byte{}, wordB...), value...))
 	if err != nil {
 		t.Fatalf("DecodeFor(B): %v", err)
 	}
@@ -142,14 +143,14 @@ func TestAddressScopedRegistrationDecodesEachEmittersLayout(t *testing.T) {
 	// falls back to the global registry, which knows neither layout here, and is
 	// refused rather than guessed.
 	stranger := tronAddr(t, "cccccccccccccccccccccccccccccccccccccccc")
-	if _, err := DecodeFor(stranger, [][]byte{sig, wordA, wordB}, value); !tron.HasCode(err, tron.CodeEventUnknown) {
+	if _, err := reg.DecodeFor(stranger, [][]byte{sig, wordA, wordB}, value); !tron.HasCode(err, tron.CodeEventUnknown) {
 		t.Errorf("DecodeFor(unregistered address): err = %v, want event.unknown", err)
 	}
-	if _, err := Decode([][]byte{sig, wordA, wordB}, value); !tron.HasCode(err, tron.CodeEventUnknown) {
+	if _, err := reg.Decode([][]byte{sig, wordA, wordB}, value); !tron.HasCode(err, tron.CodeEventUnknown) {
 		t.Errorf("Decode (global, signature registered only per address): err = %v, want event.unknown", err)
 	}
 	// The scoped registrations must not have leaked into the global registry.
-	if sigName, ok := DecodeEventSignature(sig); ok || sigName != "" {
+	if sigName, ok := reg.DecodeEventSignature(sig); ok || sigName != "" {
 		t.Errorf("DecodeEventSignature = (%q, %v), want unknown: scoped registration leaked globally", sigName, ok)
 	}
 }
@@ -158,22 +159,23 @@ func TestAddressScopedRegistrationDecodesEachEmittersLayout(t *testing.T) {
 // recovery path the ambiguity error promises: once two global registrations
 // collide, only the emitting address can pick a layout.
 func TestAddressScopedRegistrationResolvesAnAmbiguousGlobalSignature(t *testing.T) {
+	reg := NewRegistry()
 	const name = "Ambiguous"
 	sig := keccakTopic(t, name+"(address,address,uint256)")
 	value := valueWord(5)
 
-	if err := RegisterABIJSON(abiWithLayout(name, true, true, false)); err != nil {
+	if err := reg.RegisterABIJSON(abiWithLayout(name, true, true, false)); err != nil {
 		t.Fatalf("RegisterABIJSON(layout A): %v", err)
 	}
-	if err := RegisterABIJSON(abiWithLayout(name, true, false, true)); err != nil {
+	if err := reg.RegisterABIJSON(abiWithLayout(name, true, false, true)); err != nil {
 		t.Fatalf("RegisterABIJSON(layout B): %v", err)
 	}
 
 	scopeAddr := tronAddr(t, "dddddddddddddddddddddddddddddddddddddddd")
-	if err := RegisterABIJSONForAddress(scopeAddr, abiWithLayout(name, true, true, false)); err != nil {
+	if err := reg.RegisterABIJSONForAddress(scopeAddr, abiWithLayout(name, true, true, false)); err != nil {
 		t.Fatalf("RegisterABIJSONForAddress: %v", err)
 	}
-	lg, err := DecodeFor(scopeAddr, [][]byte{sig, wordA, wordB}, value)
+	lg, err := reg.DecodeFor(scopeAddr, [][]byte{sig, wordA, wordB}, value)
 	if err != nil {
 		t.Fatalf("an address-scoped definition must decode over an ambiguous global signature: %v", err)
 	}
@@ -181,10 +183,10 @@ func TestAddressScopedRegistrationResolvesAnAmbiguousGlobalSignature(t *testing.
 		t.Errorf("scoped decode = %+v, want %q with 3 parameters", lg, name)
 	}
 	// The global conflict still refuses everyone else.
-	if _, err := DecodeFor(tronAddr(t, "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"), [][]byte{sig, wordA, wordB}, value); !tron.HasCode(err, tron.CodeEventUnknown) {
+	if _, err := reg.DecodeFor(tronAddr(t, "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"), [][]byte{sig, wordA, wordB}, value); !tron.HasCode(err, tron.CodeEventUnknown) {
 		t.Errorf("unrelated address: err = %v, want event.unknown", err)
 	}
-	if _, err := Decode([][]byte{sig, wordA, wordB}, value); !tron.HasCode(err, tron.CodeEventUnknown) {
+	if _, err := reg.Decode([][]byte{sig, wordA, wordB}, value); !tron.HasCode(err, tron.CodeEventUnknown) {
 		t.Errorf("global decode: err = %v, want event.unknown", err)
 	}
 }
@@ -195,7 +197,8 @@ func TestAddressScopedRegistrationResolvesAnAmbiguousGlobalSignature(t *testing.
 // fields against the other layout is how wrong values reached a caller;
 // event.unknown is the honest answer until the caller scopes the registration.
 func TestRegisterABIJSONConflictingLayoutsRefusesToGuess(t *testing.T) {
-	if err := RegisterABIJSON(mixedABIIndexedBoth); err != nil {
+	reg := NewRegistry()
+	if err := reg.RegisterABIJSON(mixedABIIndexedBoth); err != nil {
 		t.Fatalf("RegisterABIJSON(layout A): %v", err)
 	}
 
@@ -204,7 +207,7 @@ func TestRegisterABIJSONConflictingLayoutsRefusesToGuess(t *testing.T) {
 	topicsB := [][]byte{mixedSigTopic(t), wordA, valueWord(7)}
 	dataB := wordB
 
-	logA, err := Decode(topicsA, dataA)
+	logA, err := reg.Decode(topicsA, dataA)
 	if err != nil {
 		t.Fatalf("decode before the conflicting registration: %v", err)
 	}
@@ -212,7 +215,7 @@ func TestRegisterABIJSONConflictingLayoutsRefusesToGuess(t *testing.T) {
 		t.Fatalf("parameters = %d, want 3", len(logA.Parameters))
 	}
 
-	if err := RegisterABIJSON(mixedABIIndexedFirst); err != nil {
+	if err := reg.RegisterABIJSON(mixedABIIndexedFirst); err != nil {
 		t.Fatalf("RegisterABIJSON(layout B): %v", err)
 	}
 
@@ -223,7 +226,7 @@ func TestRegisterABIJSONConflictingLayoutsRefusesToGuess(t *testing.T) {
 		"layout A (indexes both addresses)": {topicsA, dataA},
 		"layout B (indexes a and value)":    {topicsB, dataB},
 	} {
-		_, err := Decode(tc.topics, tc.data)
+		_, err := reg.Decode(tc.topics, tc.data)
 		if err == nil {
 			t.Errorf("%s: Decode succeeded after a conflicting registration, want event.unknown", label)
 			continue
@@ -237,7 +240,7 @@ func TestRegisterABIJSONConflictingLayoutsRefusesToGuess(t *testing.T) {
 	}
 
 	// The lenient path keeps the log, unnamed, with raw bytes preserved.
-	raw, err := DecodeLenient(topicsA, dataA)
+	raw, err := reg.DecodeLenient(topicsA, dataA)
 	if err != nil {
 		t.Fatalf("DecodeLenient after conflict: %v", err)
 	}
@@ -249,7 +252,7 @@ func TestRegisterABIJSONConflictingLayoutsRefusesToGuess(t *testing.T) {
 	}
 	// DecodeFor for an address that registered nothing reports the same
 	// ambiguity rather than falling through to a guess.
-	if _, err := DecodeLenientFor(tronAddr(t, "9999999999999999999999999999999999999999"), topicsA, dataA); err != nil {
+	if _, err := reg.DecodeLenientFor(tronAddr(t, "9999999999999999999999999999999999999999"), topicsA, dataA); err != nil {
 		t.Errorf("DecodeLenientFor must materialize an ambiguous global signature, got %v", err)
 	}
 }
@@ -258,16 +261,17 @@ func TestRegisterABIJSONConflictingLayoutsRefusesToGuess(t *testing.T) {
 // ABI registered again — through either entry point, globally or scoped — stays
 // decodable instead of being flagged as a conflict.
 func TestIdenticalReRegistrationIsANoOp(t *testing.T) {
+	reg := NewRegistry()
 	const name = "Repeated"
 	abi := abiWithLayout(name, true, false, false)
 	sig := keccakTopic(t, name+"(address,address,uint256)")
 	topics := [][]byte{sig, wordA}
 	data := append(append([]byte{}, wordB...), valueWord(9)...)
 
-	if err := RegisterABIJSON(abi); err != nil {
+	if err := reg.RegisterABIJSON(abi); err != nil {
 		t.Fatalf("first RegisterABIJSON: %v", err)
 	}
-	first, err := Decode(topics, data)
+	first, err := reg.Decode(topics, data)
 	if err != nil {
 		t.Fatalf("Decode after the first registration: %v", err)
 	}
@@ -279,23 +283,23 @@ func TestIdenticalReRegistrationIsANoOp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parseABI: %v", err)
 	}
-	for label, reg := range map[string]func() error{
-		"RegisterABIJSON again":              func() error { return RegisterABIJSON(abi) },
-		"RegisterABIObject of the same ABI":  func() error { return RegisterABIObject(parsed) },
-		"RegisterABIJSONForAddress again":    func() error { return RegisterABIJSONForAddress(scopedAddr(t), abi) },
-		"RegisterABIObjectForAddress again":  func() error { return RegisterABIObjectForAddress(scopedAddr(t), parsed) },
-		"RegisterABIJSONForAddress third":    func() error { return RegisterABIJSONForAddress(scopedAddr(t), abi) },
-		"RegisterABIObjectForAddress third ": func() error { return RegisterABIObjectForAddress(scopedAddr(t), parsed) },
+	for label, call := range map[string]func() error{
+		"RegisterABIJSON again":              func() error { return reg.RegisterABIJSON(abi) },
+		"RegisterABIObject of the same ABI":  func() error { return reg.RegisterABIObject(parsed) },
+		"RegisterABIJSONForAddress again":    func() error { return reg.RegisterABIJSONForAddress(scopedAddr(t), abi) },
+		"RegisterABIObjectForAddress again":  func() error { return reg.RegisterABIObjectForAddress(scopedAddr(t), parsed) },
+		"RegisterABIJSONForAddress third":    func() error { return reg.RegisterABIJSONForAddress(scopedAddr(t), abi) },
+		"RegisterABIObjectForAddress third ": func() error { return reg.RegisterABIObjectForAddress(scopedAddr(t), parsed) },
 	} {
-		if err := reg(); err != nil {
+		if err := call(); err != nil {
 			t.Fatalf("%s: %v", label, err)
 		}
 	}
 
-	if _, err := Decode(topics, data); err != nil {
+	if _, err := reg.Decode(topics, data); err != nil {
 		t.Fatalf("Decode after identical re-registrations: %v", err)
 	}
-	if _, err := DecodeFor(scopedAddr(t), topics, data); err != nil {
+	if _, err := reg.DecodeFor(scopedAddr(t), topics, data); err != nil {
 		t.Fatalf("DecodeFor after identical re-registrations: %v", err)
 	}
 }
@@ -317,12 +321,13 @@ const (
 )
 
 func TestSignaturesSharingAPrefixDoNotShareADefinition(t *testing.T) {
+	reg := NewRegistry()
 	abiA := abiWithPrefixCollisionFixture(prefixCollidingA)
 	abiB := abiWithPrefixCollisionFixture(prefixCollidingB)
-	if err := RegisterABIJSON(abiA); err != nil {
+	if err := reg.RegisterABIJSON(abiA); err != nil {
 		t.Fatalf("RegisterABIJSON(%s): %v", prefixCollidingA, err)
 	}
-	if err := RegisterABIJSON(abiB); err != nil {
+	if err := reg.RegisterABIJSON(abiB); err != nil {
 		t.Fatalf("RegisterABIJSON(%s): %v", prefixCollidingB, err)
 	}
 
@@ -346,14 +351,14 @@ func TestSignaturesSharingAPrefixDoNotShareADefinition(t *testing.T) {
 		"A": {topicA, prefixCollidingA},
 		"B": {topicB, prefixCollidingB},
 	} {
-		lg, err := Decode([][]byte{tc.topic, wordA}, value)
+		lg, err := reg.Decode([][]byte{tc.topic, wordA}, value)
 		if err != nil {
 			t.Fatalf("%s: Decode: %v", label, err)
 		}
 		if lg.EventName != tc.want {
 			t.Errorf("%s: EventName = %q, want %q — a prefix collision resolved to the wrong definition", label, lg.EventName, tc.want)
 		}
-		if sig, ok := DecodeEventSignature(tc.topic); !ok || sig != tc.want+"(address,uint256)" {
+		if sig, ok := reg.DecodeEventSignature(tc.topic); !ok || sig != tc.want+"(address,uint256)" {
 			t.Errorf("%s: DecodeEventSignature = (%q, %v), want the topic's own signature", label, sig, ok)
 		}
 	}
@@ -369,14 +374,15 @@ func abiWithPrefixCollisionFixture(name string) string {
 // truncated topic used to BE a registry key, so a prefix could select a
 // definition that the full hash contradicts.
 func TestDecodeRequiresFullSignatureTopic(t *testing.T) {
-	if err := RegisterABIJSON(mixedABIIndexedBoth); err != nil {
+	reg := NewRegistry()
+	if err := reg.RegisterABIJSON(mixedABIIndexedBoth); err != nil {
 		t.Fatalf("RegisterABIJSON: %v", err)
 	}
 	full := mixedSigTopic(t)
 	for _, n := range []int{0, 1, 4, 31} {
 		topic := make([]byte, n)
 		copy(topic, full[:n])
-		_, err := Decode([][]byte{topic, wordA, wordB}, valueWord(7))
+		_, err := reg.Decode([][]byte{topic, wordA, wordB}, valueWord(7))
 		if !tron.HasCode(err, tron.CodeContractArgMismatch) {
 			t.Errorf("%d-byte signature topic: err = %v, want contract.arg_mismatch", n, err)
 		}
@@ -384,11 +390,11 @@ func TestDecodeRequiresFullSignatureTopic(t *testing.T) {
 	// Longer than 32 is malformed for the same reason: it is not a keccak-256
 	// digest, so it can never be a registry key.
 	long := append(append([]byte{}, full...), 0x01)
-	if _, err := Decode([][]byte{long, wordA, wordB}, valueWord(7)); !tron.HasCode(err, tron.CodeContractArgMismatch) {
+	if _, err := reg.Decode([][]byte{long, wordA, wordB}, valueWord(7)); !tron.HasCode(err, tron.CodeContractArgMismatch) {
 		t.Errorf("33-byte signature topic: err = %v, want contract.arg_mismatch", err)
 	}
 	// The same shape rule applies to DecodeFor.
-	if _, err := DecodeFor(tronAddr(t, "1212121212121212121212121212121212121212"), [][]byte{full[:4], wordA, wordB}, valueWord(7)); !tron.HasCode(err, tron.CodeContractArgMismatch) {
+	if _, err := reg.DecodeFor(tronAddr(t, "1212121212121212121212121212121212121212"), [][]byte{full[:4], wordA, wordB}, valueWord(7)); !tron.HasCode(err, tron.CodeContractArgMismatch) {
 		t.Errorf("DecodeFor with a 4-byte topic: err = %v, want contract.arg_mismatch", err)
 	}
 }
@@ -399,6 +405,7 @@ func TestDecodeRequiresFullSignatureTopic(t *testing.T) {
 // registry — and a different Transfer layout scoped to some OTHER contract
 // cannot disturb that answer.
 func TestBuiltinTransferDecodesForAnyUnregisteredContract(t *testing.T) {
+	reg := NewRegistry()
 	BuiltinTRC20()
 	sig := mustHex(transferFixture.sig)
 
@@ -407,12 +414,12 @@ func TestBuiltinTransferDecodesForAnyUnregisteredContract(t *testing.T) {
 		{"name":"from","type":"address","indexed":true},
 		{"name":"to","type":"address","indexed":false},
 		{"name":"value","type":"uint256","indexed":false}]}]`
-	if err := RegisterABIJSONForAddress(odd, oddABI); err != nil {
+	if err := reg.RegisterABIJSONForAddress(odd, oddABI); err != nil {
 		t.Fatalf("RegisterABIJSONForAddress: %v", err)
 	}
 
 	token := tronAddr(t, "a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48")
-	lg, err := DecodeLenientFor(token, [][]byte{sig, transferFixture.from, transferFixture.to}, transferFixture.value)
+	lg, err := reg.DecodeLenientFor(token, [][]byte{sig, transferFixture.from, transferFixture.to}, transferFixture.value)
 	if err != nil {
 		t.Fatalf("DecodeLenientFor(builtin Transfer, unregistered contract): %v", err)
 	}
@@ -428,10 +435,10 @@ func TestBuiltinTransferDecodesForAnyUnregisteredContract(t *testing.T) {
 
 	// The scoped layout is what its own contract means: the same topic with
 	// only one indexed topic decodes there, and nowhere else.
-	if _, err := DecodeFor(odd, [][]byte{sig, transferFixture.from}, append(append([]byte{}, transferFixture.to...), transferFixture.value...)); err != nil {
+	if _, err := reg.DecodeFor(odd, [][]byte{sig, transferFixture.from}, append(append([]byte{}, transferFixture.to...), transferFixture.value...)); err != nil {
 		t.Errorf("DecodeFor(odd contract, its own layout): %v", err)
 	}
-	if _, err := DecodeFor(token, [][]byte{sig, transferFixture.from}, append(append([]byte{}, transferFixture.to...), transferFixture.value...)); err == nil {
+	if _, err := reg.DecodeFor(token, [][]byte{sig, transferFixture.from}, append(append([]byte{}, transferFixture.to...), transferFixture.value...)); err == nil {
 		t.Error("DecodeFor(TRC-20 contract, one indexed topic): want an error, the odd layout is not this contract's")
 	}
 }
@@ -440,6 +447,7 @@ func TestBuiltinTransferDecodesForAnyUnregisteredContract(t *testing.T) {
 // global registry", so accepting it as a scope would let a caller who believes
 // they registered privately change every contract's decoding.
 func TestRegisterABIForAddressRejectsUnsetAddress(t *testing.T) {
+	reg := NewRegistry()
 	const name = "UnsetScope"
 	abi := abiWithLayout(name, true, true, false)
 	parsed, err := newSimpleABIParser().parseABI(abi)
@@ -448,13 +456,13 @@ func TestRegisterABIForAddressRejectsUnsetAddress(t *testing.T) {
 	}
 	addr := tronAddr(t, "aabbccddee00112233445566778899aabbccddee")
 
-	for label, reg := range map[string]func() error{
-		"RegisterABIJSONForAddress(zero)":      func() error { return RegisterABIJSONForAddress(tron.Address{}, abi) },
-		"RegisterABIObjectForAddress(zero)":    func() error { return RegisterABIObjectForAddress(tron.Address{}, parsed) },
-		"RegisterABIObjectForAddress(nil ABI)": func() error { return RegisterABIObjectForAddress(addr, nil) },
-		"RegisterABIJSONForAddress(bad JSON)":  func() error { return RegisterABIJSONForAddress(addr, "{not json") },
+	for label, call := range map[string]func() error{
+		"RegisterABIJSONForAddress(zero)":      func() error { return reg.RegisterABIJSONForAddress(tron.Address{}, abi) },
+		"RegisterABIObjectForAddress(zero)":    func() error { return reg.RegisterABIObjectForAddress(tron.Address{}, parsed) },
+		"RegisterABIObjectForAddress(nil ABI)": func() error { return reg.RegisterABIObjectForAddress(addr, nil) },
+		"RegisterABIJSONForAddress(bad JSON)":  func() error { return reg.RegisterABIJSONForAddress(addr, "{not json") },
 	} {
-		err := reg()
+		err := call()
 		if err == nil {
 			t.Errorf("%s: err = nil, want an error", label)
 			continue
@@ -466,7 +474,7 @@ func TestRegisterABIForAddressRejectsUnsetAddress(t *testing.T) {
 
 	// Rejection must not have registered anything under the zero address's
 	// scope or globally: the signature stays unknown.
-	if _, err := Decode([][]byte{keccakTopic(t, name+"(address,address,uint256)"), wordA, wordB}, valueWord(1)); !tron.HasCode(err, tron.CodeEventUnknown) {
+	if _, err := reg.Decode([][]byte{keccakTopic(t, name+"(address,address,uint256)"), wordA, wordB}, valueWord(1)); !tron.HasCode(err, tron.CodeEventUnknown) {
 		t.Errorf("rejected registration still took effect: err = %v", err)
 	}
 }

@@ -25,6 +25,12 @@ Module: `github.com/kslamph/tronlib/v2`
   insufficient balance or a missing account/contract surfaces at broadcast.
 - An API key goes in `tronlib.WithAPIKey(key)` at Dial, with a `grpcs://`
   endpoint. One `Client` is safe for concurrent use over one connection.
+- Event ABIs are per `Client` (`cli.EventRegistry()`), never process-wide.
+  There are no package-level `event.Register*` functions; `event.Decode*`
+  know built-in events only. With `cli.Raw()`, pass
+  `contract.WithRegistry(cli.EventRegistry())` /
+  `tx.WithRegistry(cli.EventRegistry())`, or custom events come back with an
+  empty `EventName`.
 - Node rejections are not Go errors: `Broadcast` returns a `Receipt` —
   check `rec.OK()` before waiting. A rejected transaction never lands, so
   `Wait` on it polls until the context deadline.

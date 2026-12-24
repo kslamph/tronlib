@@ -45,7 +45,7 @@ const pollInterval = 500 * time.Millisecond
 // establish the outcome, Broadcast returns chain.unconfirmed with the TxID,
 // original cause and ActionWait. Poll that TxID before rebuilding or signing
 // a replacement transaction.
-func Broadcast(ctx context.Context, cp rpc.ConnProvider, t Tx) (*Receipt, error) {
+func Broadcast(ctx context.Context, cp rpc.ConnProvider, t Tx, opts ...ReceiptOption) (*Receipt, error) {
 	const op = "tx.Broadcast"
 	if t == nil {
 		return nil, &tron.Error{Code: tron.CodeTxInvalidArgument, Op: op, Hint: "transaction is nil"}
@@ -84,7 +84,7 @@ func Broadcast(ctx context.Context, cp rpc.ConnProvider, t Tx) (*Receipt, error)
 		// could cause a double payment.
 		code := status.Code(err)
 		if invoked && code != codes.Unauthenticated && code != codes.PermissionDenied {
-			return reconcileAfterBroadcast(ctx, cp, id, err)
+			return reconcileAfterBroadcast(ctx, cp, id, err, decoderFor(opts))
 		}
 		return nil, err
 	}
@@ -102,7 +102,7 @@ func Broadcast(ctx context.Context, cp rpc.ConnProvider, t Tx) (*Receipt, error)
 }
 
 // reconcileAfterBroadcast makes at most one lookup after an ambiguous invocation.
-func reconcileAfterBroadcast(ctx context.Context, cp rpc.ConnProvider, id []byte, cause error) (*Receipt, error) {
+func reconcileAfterBroadcast(ctx context.Context, cp rpc.ConnProvider, id []byte, cause error, decode logDecoder) (*Receipt, error) {
 	const op = "tx.Broadcast"
 	if ctx.Err() == nil {
 		info, err := getTxInfo(ctx, cp, op, id, false)
@@ -112,7 +112,7 @@ func reconcileAfterBroadcast(ctx context.Context, cp rpc.ConnProvider, id []byte
 			// satisfy errors.Is on an outcome that is still unknown.
 			cause = errors.Join(cause, errors.New(err.Error()))
 		case info != nil:
-			return receiptFromInfo(info, false), nil
+			return receiptFromInfo(info, false, decode), nil
 		}
 	} else if !errors.Is(cause, ctx.Err()) {
 		cause = errors.Join(cause, ctx.Err())
@@ -134,15 +134,15 @@ func reconcileAfterBroadcast(ctx context.Context, cp rpc.ConnProvider, id []byte
 //
 // Polling has no time limit of its own: pass a context with a deadline, or Wait
 // may never return for a transaction that is not included.
-func Wait(ctx context.Context, cp rpc.ConnProvider, txid string) (*Receipt, error) {
-	return pollReceipt(ctx, cp, "tx.Wait", txid, false)
+func Wait(ctx context.Context, cp rpc.ConnProvider, txid string, opts ...ReceiptOption) (*Receipt, error) {
+	return pollReceipt(ctx, cp, "tx.Wait", txid, false, decoderFor(opts))
 }
 
 // WaitForSolid polls the Solidity endpoint with the same lookup and error
 // rules as Wait. A matching receipt reports Solidified() == true. It polls until
 // the context ends, so pass a context with a deadline.
-func WaitForSolid(ctx context.Context, cp rpc.ConnProvider, txid string) (*Receipt, error) {
-	return pollReceipt(ctx, cp, "tx.WaitForSolid", txid, true)
+func WaitForSolid(ctx context.Context, cp rpc.ConnProvider, txid string, opts ...ReceiptOption) (*Receipt, error) {
+	return pollReceipt(ctx, cp, "tx.WaitForSolid", txid, true, decoderFor(opts))
 }
 
 func decodeTxID(txid, op string) ([]byte, error) {
@@ -157,7 +157,7 @@ func decodeTxID(txid, op string) ([]byte, error) {
 	return id, nil
 }
 
-func pollReceipt(ctx context.Context, cp rpc.ConnProvider, op, txid string, solid bool) (*Receipt, error) {
+func pollReceipt(ctx context.Context, cp rpc.ConnProvider, op, txid string, solid bool, decode logDecoder) (*Receipt, error) {
 	id, err := decodeTxID(txid, op)
 	if err != nil {
 		return nil, err
@@ -167,7 +167,7 @@ func pollReceipt(ctx context.Context, cp rpc.ConnProvider, op, txid string, soli
 	for {
 		info, err := getTxInfo(ctx, cp, op, id, solid)
 		if info != nil {
-			return receiptFromInfo(info, solid), nil
+			return receiptFromInfo(info, solid, decode), nil
 		}
 		if err != nil && (ctx.Err() != nil || !retryTxInfo(err)) {
 			return nil, err

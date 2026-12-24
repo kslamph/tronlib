@@ -37,41 +37,74 @@ type Param struct {
 	Value any
 }
 
-// Decode decodes a single log's topics and data into a Log, looking the
-// event signature up in the global registry. The Address field of the
-// returned Log is zero; callers that know the emitting contract prefer
-// DecodeFor, which also consults that contract's own registrations.
+// Decode decodes a single log's topics and data into a Log using the built-in
+// definitions only; use a Registry to decode with registered ABIs. The Address
+// field of the returned Log is zero.
 //
 // Errors are *tron.Error:
 //   - no topics, or a first topic that is not exactly 32 bytes →
 //     tron.CodeContractArgMismatch (malformed log, not an unknown event)
-//   - no registered definition matches the signature, or the matching one is
-//     ambiguous (different indexed positions registered with the same count) →
+//   - no definition matches the signature, or the matching one is ambiguous
+//     (different indexed positions registered with the same count) →
 //     tron.CodeEventUnknown (register the emitting contract's ABI)
 //   - a known event whose topics/data don't match its ABI (no definition with
 //     this topic count, a noncanonical indexed address or bool, empty data,
 //     data that fails ABI decoding, or surplus data when every non-indexed
 //     type is static) → tron.CodeContractArgMismatch
 func Decode(topics [][]byte, data []byte) (*Log, error) {
-	return decodeAt(tron.Address{}, topics, data, "event.Decode")
+	return builtins.Decode(topics, data)
+}
+
+// DecodeFor is Decode for a log emitted by addr: it uses the built-in
+// definitions only, and the returned Log carries Address = addr.
+func DecodeFor(addr tron.Address, topics [][]byte, data []byte) (*Log, error) {
+	return builtins.DecodeFor(addr, topics, data)
+}
+
+// DecodeLenient is Decode, except that a log whose signature matches no
+// definition comes back as &Log{Topics: topics, Data: data}, nil, with
+// EventName "". See Registry.DecodeLenient.
+func DecodeLenient(topics [][]byte, data []byte) (*Log, error) {
+	return builtins.DecodeLenient(topics, data)
+}
+
+// DecodeLenientFor is DecodeLenient for a log emitted by addr, with the
+// built-in definitions only.
+func DecodeLenientFor(addr tron.Address, topics [][]byte, data []byte) (*Log, error) {
+	return builtins.DecodeLenientFor(addr, topics, data)
+}
+
+// DecodeEventSignature returns the canonical signature of a built-in event.
+// See Registry.DecodeEventSignature.
+func DecodeEventSignature(sig []byte) (string, bool) {
+	return builtins.DecodeEventSignature(sig)
+}
+
+// Decode decodes a single log's topics and data into a Log, looking the event
+// signature up in r's global scope. The Address field of the returned Log is
+// zero; callers that know the emitting contract prefer DecodeFor, which also
+// consults that contract's own registrations. Errors are as for the package
+// function Decode.
+func (r *Registry) Decode(topics [][]byte, data []byte) (*Log, error) {
+	return r.decodeAt(tron.Address{}, topics, data, "event.Decode")
 }
 
 // DecodeFor decodes a log emitted by addr, consulting the definitions
 // registered for that contract first (RegisterABIJSONForAddress) and the
-// global registry for signatures it does not define. This is the correct entry
+// global scope for signatures it does not define. This is the correct entry
 // point for any caller that knows the emitting contract — a log's topics
 // alone cannot distinguish two contracts that index different parameters of
 // the same signature in equal number, which is the ambiguity Decode refuses to
 // guess. The returned Log carries Address = addr.
 //
-// Errors are the same as Decode's, scoped to addr's registry first.
-func DecodeFor(addr tron.Address, topics [][]byte, data []byte) (*Log, error) {
-	return decodeAt(addr, topics, data, "event.DecodeFor")
+// Errors are the same as Decode's, scoped to addr first.
+func (r *Registry) DecodeFor(addr tron.Address, topics [][]byte, data []byte) (*Log, error) {
+	return r.decodeAt(addr, topics, data, "event.DecodeFor")
 }
 
 // decodeAt resolves topics[0] against addr's scope (global when addr is
 // unset), then decodes. op names the entry point in returned errors.
-func decodeAt(addr tron.Address, topics [][]byte, data []byte, op string) (*Log, error) {
+func (r *Registry) decodeAt(addr tron.Address, topics [][]byte, data []byte, op string) (*Log, error) {
 	if len(topics) == 0 {
 		return nil, &tron.Error{Code: tron.CodeContractArgMismatch, Op: op, Hint: "log has no topics; the first topic must be the event signature hash"}
 	}
@@ -83,25 +116,25 @@ func decodeAt(addr tron.Address, topics [][]byte, data []byte, op string) (*Log,
 	var key sigKey
 	copy(key[:], sigTopic)
 
-	def, result := lookup(addr, key, len(topics)-1)
+	def, result := r.lookup(addr, key, len(topics)-1)
 	switch result {
 	case lookupAmbiguous:
 		return nil, &tron.Error{
 			Code: tron.CodeEventUnknown,
 			Op:   op,
-			Hint: fmt.Sprintf("two different definitions are registered for signature 0x%s and they disagree about which parameters are indexed, so neither can be decoded safely; register the emitting contract's ABI with event.RegisterABIJSONForAddress (event.ReplaceABIJSONForAddress if that address already registered one) and decode with event.DecodeFor", hex.EncodeToString(key[:])),
+			Hint: fmt.Sprintf("two different definitions are registered for signature 0x%s and they disagree about which parameters are indexed, so neither can be decoded safely; register the emitting contract's ABI on an event.Registry (RegisterABIJSONForAddress; a Client's is Client.EventRegistry()) (ReplaceABIJSONForAddress if that address already registered one) and decode with its DecodeFor", hex.EncodeToString(key[:])),
 		}
 	case lookupCountMismatch:
 		return nil, &tron.Error{
 			Code: tron.CodeContractArgMismatch,
 			Op:   op,
-			Hint: fmt.Sprintf("signature 0x%s is registered, but no definition has %d indexed parameters as this log's topics require; register the emitting contract's ABI with event.RegisterABIJSONForAddress (or event.ReplaceABIJSONForAddress if it registered a different layout)", hex.EncodeToString(key[:]), len(topics)-1),
+			Hint: fmt.Sprintf("signature 0x%s is registered, but no definition has %d indexed parameters as this log's topics require; register the emitting contract's ABI on an event.Registry (RegisterABIJSONForAddress; a Client's is Client.EventRegistry()) or ReplaceABIJSONForAddress if it registered a different layout, and decode with its DecodeFor", hex.EncodeToString(key[:]), len(topics)-1),
 		}
 	case lookupUnknown:
 		return nil, &tron.Error{
 			Code: tron.CodeEventUnknown,
 			Op:   op,
-			Hint: fmt.Sprintf("no registered event definition matches signature 0x%s; register the emitting contract's ABI (event.RegisterABIJSON, or event.RegisterABIJSONForAddress for this contract alone) or call event.BuiltinTRC20", hex.EncodeToString(key[:])),
+			Hint: fmt.Sprintf("no registered event definition matches signature 0x%s; register the emitting contract's ABI on an event.Registry (RegisterABIJSONForAddress; a Client's is Client.EventRegistry()) and decode with its DecodeFor", hex.EncodeToString(key[:])),
 		}
 	}
 
@@ -126,20 +159,20 @@ func decodeAt(addr tron.Address, topics [][]byte, data []byte, op string) (*Log,
 // malformed log shape — no topics, wrong-size signature topic) returns the
 // same *tron.Error as Decode. Corrupt data on a known event is corrupt: it is
 // an error, not a lenient pass-through.
-func DecodeLenient(topics [][]byte, data []byte) (*Log, error) {
-	return decodeLenientAt(tron.Address{}, topics, data, "event.Decode")
+func (r *Registry) DecodeLenient(topics [][]byte, data []byte) (*Log, error) {
+	return r.decodeLenientAt(tron.Address{}, topics, data, "event.Decode")
 }
 
 // DecodeLenientFor is DecodeLenient scoped to an emitting contract: it decodes
 // through DecodeFor, so a contract with its own registered ABI resolves even
-// when the global registry holds a conflicting layout for the same signature.
+// when the global scope holds a conflicting layout for the same signature.
 // The materialized fallback keeps Address = addr.
-func DecodeLenientFor(addr tron.Address, topics [][]byte, data []byte) (*Log, error) {
-	return decodeLenientAt(addr, topics, data, "event.DecodeFor")
+func (r *Registry) DecodeLenientFor(addr tron.Address, topics [][]byte, data []byte) (*Log, error) {
+	return r.decodeLenientAt(addr, topics, data, "event.DecodeFor")
 }
 
-func decodeLenientAt(addr tron.Address, topics [][]byte, data []byte, op string) (*Log, error) {
-	log, err := decodeAt(addr, topics, data, op)
+func (r *Registry) decodeLenientAt(addr tron.Address, topics [][]byte, data []byte, op string) (*Log, error) {
+	log, err := r.decodeAt(addr, topics, data, op)
 	if err != nil && tron.HasCode(err, tron.CodeEventUnknown) {
 		return &Log{Address: addr, Topics: topics, Data: data, EventName: ""}, nil
 	}
@@ -149,20 +182,20 @@ func decodeLenientAt(addr tron.Address, topics [][]byte, data []byte, op string)
 // DecodeEventSignature returns the canonical event signature string
 // ("Transfer(address,address,uint256)") for a full 32-byte signature topic,
 // without decoding a log. The boolean reports whether the topic matches a
-// registered definition in the global registry (built-ins included).
+// definition in r's global scope (built-ins included).
 //
-// Unlike Decode this answers for the global registry only — it takes no
+// Unlike DecodeFor this answers for the global scope only — it takes no
 // emitting address — and it needs no topic count, so it still answers for an
 // ambiguous signature: all layouts under one topic share the signature string,
 // so the name is known even when the layout is not.
-func DecodeEventSignature(sig []byte) (string, bool) {
+func (r *Registry) DecodeEventSignature(sig []byte) (string, bool) {
 	if len(sig) != len(sigKey{}) {
 		return "", false
 	}
 	var key sigKey
 	copy(key[:], sig)
 
-	def := globalDef(key)
+	def := r.globalDef(key)
 	if def == nil {
 		return "", false
 	}

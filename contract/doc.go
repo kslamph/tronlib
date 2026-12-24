@@ -11,9 +11,13 @@
 // by registering a reusable code-family ABI with UseABIFamily(ctx, json),
 // or lazily from the chain (GetContract) on first use. A no-ABI contract can
 // reuse a family ABI when its code hash (or bytecode fallback identity) was
-// registered first. Loading also registers the ABI's event definitions with
-// the event package's registry, so event.DecodeFor works for the instance's
-// events without a second registration step.
+// registered first. Loading also registers the ABI's event definitions in the
+// instance's event.Registry (EventRegistry), so that registry's DecodeFor works
+// for the instance's events without a second registration step.
+//
+// Nothing is process-global: event definitions and family ABIs live in the
+// registry. Instances from one tronlib.Client share the client's; elsewhere,
+// WithRegistry shares one, and an Instance given none has its own.
 //
 // Address rule: AddressArg strips TRON's 0x41
 // prefix and encodes the 20-byte ABI form; Result.Address() re-prepends

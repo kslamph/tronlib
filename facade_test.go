@@ -205,7 +205,7 @@ func newFacadeTestClient(t *testing.T, f *fakeFacadeServer) *Client {
 		t.Fatalf("dial fake: %v", err)
 	}
 	t.Cleanup(func() { _ = inner.Close() })
-	return &Client{inner: inner}
+	return &Client{inner: inner, events: event.NewRegistry()}
 }
 
 // --- canned responses (mirror of tx/fakes_test.go) ---

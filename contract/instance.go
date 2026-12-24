@@ -27,6 +27,7 @@ import (
 type Instance struct {
 	cp      rpc.ConnProvider
 	address tron.Address
+	events  *event.Registry
 
 	mu      sync.Mutex
 	abiJSON string // the loaded ABI JSON ("" until loaded)
@@ -42,8 +43,11 @@ type Instance struct {
 // contract.no_abi (contract exists, publishes no ABI and no family ABI is
 // registered) or contract.bad_abi (ABI present but unparseable). For
 // factory-deployed contracts, UseABIFamily can register one ABI for all
-// instances sharing the same code identity.
-func NewInstance(cp rpc.ConnProvider, address tron.Address) (*Instance, error) {
+// instances sharing a registry and the same code identity.
+//
+// Event definitions and family ABIs live in the Instance's event.Registry:
+// the one given by WithRegistry, else a new one private to this Instance.
+func NewInstance(cp rpc.ConnProvider, address tron.Address, opts ...Option) (*Instance, error) {
 	const op = "contract.NewInstance"
 	if cp == nil {
 		return nil, &tron.Error{Code: tron.CodeChainConnection, Op: op, Hint: "cp is nil; pass a connected *rpc.Client"}
@@ -51,8 +55,22 @@ func NewInstance(cp rpc.ConnProvider, address tron.Address) (*Instance, error) {
 	if address.IsZero() {
 		return nil, &tron.Error{Code: tron.CodeAddressInvalid, Op: op, Hint: "contract address is unset; parse it with tron.ParseAddress"}
 	}
-	return &Instance{cp: cp, address: address}, nil
+	var events *event.Registry
+	for _, o := range opts {
+		if o.events != nil {
+			events = o.events
+		}
+	}
+	if events == nil {
+		events = event.NewRegistry()
+	}
+	return &Instance{cp: cp, address: address, events: events}, nil
 }
+
+// EventRegistry returns the registry holding this contract's event
+// definitions. Pass it to tx.WithRegistry to decode receipts with them, or
+// decode logs through it directly.
+func (i *Instance) EventRegistry() *event.Registry { return i.events }
 
 // DynamicEnergy reads the contract's TIP-491 dynamic-energy state: the
 // surcharge factor the node's VM is currently applying to this contract,
@@ -91,13 +109,14 @@ func (i *Instance) ClearABI(ctx context.Context, owner tron.Address) (*tx.Native
 // UseABI loads the contract's ABI from a Solidity JSON string, replacing
 // any previously loaded ABI. Loading parses the JSON (contract.bad_abi on
 // failure) and registers the ABI's event definitions for THIS contract's
-// address (event.ReplaceABIJSONForAddress: earlier definitions of the same
-// signatures at this address are dropped, others are kept), so logs emitted by this
-// contract decode with their correct layout — receipts and event.DecodeFor
-// see them — without feeding the global registry, where another contract's
-// conflicting layout for the same signature could not coexist.
+// address in the Instance's registry (ReplaceABIJSONForAddress: earlier
+// definitions of the same signatures at this address are dropped, others are
+// kept), so logs emitted by this contract decode with their correct layout —
+// that registry's DecodeFor and receipts read with it see them — without
+// feeding its global scope, where another contract's conflicting layout for
+// the same signature could not coexist.
 func (i *Instance) UseABI(abiJSON string) error {
-	parsed, err := parseAndRegisterABI(i.address, abiJSON, "contract.UseABI", event.ReplaceABIJSONForAddress)
+	parsed, err := parseAndRegisterABI(i.address, abiJSON, "contract.UseABI", i.events.ReplaceABIJSONForAddress)
 	if err != nil {
 		return err
 	}
@@ -130,7 +149,7 @@ func parseAndRegisterABI(addr tron.Address, abiJSON, op string, register func(tr
 	}
 	// Feed this contract's scope so its logs decode with their own layout —
 	// receipts and DecodeFor consult the address scope first, and the global
-	// registry is not polluted (two contracts may disagree about a layout).
+	// scope is not polluted (two contracts may disagree about a layout).
 	if err := register(addr, abiJSON); err != nil {
 		return nil, &tron.Error{Code: tron.CodeContractBadABI, Op: op, Hint: "the ABI JSON's event entries do not parse", Cause: err}
 	}
@@ -161,8 +180,8 @@ func (i *Instance) loadABI(ctx context.Context) error {
 	if sc.GetAbi() == nil || len(sc.GetAbi().GetEntrys()) == 0 {
 		identity, identityErr := codeIdentity(sc)
 		if identityErr == nil {
-			if abiJSON, ok := lookupABIFamily(identity); ok {
-				parsed, perr := parseAndRegisterABI(i.address, abiJSON, op, event.RegisterABIJSONForAddressIfAbsent)
+			if abiJSON, ok := i.events.ABIFamily(identity); ok {
+				parsed, perr := parseAndRegisterABI(i.address, abiJSON, op, i.events.RegisterABIJSONForAddressIfAbsent)
 				if perr == nil {
 					i.abiJSON = abiJSON
 					i.parsed = parsed
@@ -179,7 +198,7 @@ func (i *Instance) loadABI(ctx context.Context) error {
 	}
 	abiJSON, err := pbABIToJSON(sc.GetAbi())
 	if err == nil {
-		parsed, perr := parseAndRegisterABI(i.address, abiJSON, op, event.RegisterABIJSONForAddressIfAbsent)
+		parsed, perr := parseAndRegisterABI(i.address, abiJSON, op, i.events.RegisterABIJSONForAddressIfAbsent)
 		if perr == nil {
 			// i.mu is already held by ensureABI — set the fields directly.
 			i.abiJSON = abiJSON
@@ -199,7 +218,8 @@ func (i *Instance) loadABI(ctx context.Context) error {
 }
 
 // UseABIFamily validates abiJSON and registers it for this deployed
-// contract's code identity. Other Instances for the same code can then load
+// contract's code identity in the Instance's registry. Other Instances sharing
+// that registry (all of one tronlib.Client's) and the same code can then load
 // it lazily when their node response has no ABI entries. The current
 // instance also loads the ABI immediately and registers its events by address,
 // replacing that address's definitions for the same signatures (as UseABI
@@ -217,11 +237,11 @@ func (i *Instance) UseABIFamily(ctx context.Context, abiJSON string) error {
 	if err != nil {
 		return &tron.Error{Code: tron.CodeContractNoABI, Op: op, Hint: "the node did not return a code hash or bytecode for this contract", Cause: err}
 	}
-	parsed, err := parseAndRegisterABI(i.address, abiJSON, op, event.ReplaceABIJSONForAddress)
+	parsed, err := parseAndRegisterABI(i.address, abiJSON, op, i.events.ReplaceABIJSONForAddress)
 	if err != nil {
 		return err
 	}
-	storeABIFamily(identity, abiJSON)
+	i.events.StoreABIFamily(identity, abiJSON)
 	i.mu.Lock()
 	i.abiJSON = abiJSON
 	i.parsed = parsed
@@ -424,8 +444,9 @@ func (i *Instance) CallAtBlock(ctx context.Context, block uint64, method string,
 // Invoke builds a state-changing call transaction: encode, then
 // the tx builder's TriggerSmartContract. Returns *tx.ContractTx — the DAG
 // direction contract → tx. The ABI is loaded (and its events
-// registered with the event package) before encoding, so the
-// transaction's eventual receipt decodes this contract's events.
+// registered in EventRegistry()) before encoding, so the
+// transaction's eventual receipt decodes this contract's events when it is
+// read with that registry (Client.Broadcast/Wait, or tx.WithRegistry).
 func (i *Instance) Invoke(ctx context.Context, owner tron.Address, value tron.SUN, method string, args ...Arg) (*tx.ContractTx, error) {
 	const op = "contract.Instance.Invoke"
 	if owner.IsZero() {

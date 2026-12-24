@@ -94,7 +94,7 @@ github.com/kslamph/tronlib/v2
 ├── account      Handle, Resources, Permissions, Voting, State (§17)
 ├── contract     Instance, Result, Arg
 ├── token        Handle, Amount
-└── event        Log, Definition, Decode
+└── event        Log, Definition, Registry, Decode
 ```
 
 ### Dependency DAG (strict, acyclic)
@@ -112,11 +112,20 @@ tron  (no internal deps)
 ```
 
 `tx` depends on `event` for receipt logs only: `Receipt.Logs` is `[]event.Log`,
-and a wire log is decoded through `event.DecodeLenient` (`tx/receipt.go`,
+and a wire log is decoded through `event.DecodeLenientFor` or a registry's
+`DecodeLenientFor` (`tx.WithRegistry`; `tx/receipt.go`,
 `tx/logs.go`). It does not depend on `contract` or `token` — that constraint is
 unchanged, see §7.2. `contract` also depends on `event`:
-`contract.Instance.UseABI` feeds the global event registry so its logs decode
-without a second registration step (`contract/instance.go`).
+`contract.Instance.UseABI` feeds the instance's `event.Registry` so its logs
+decode without a second registration step (`contract/instance.go`).
+
+**Event definitions are not process-global.** Each `tronlib.Client` owns one
+`event.Registry` (`Client.EventRegistry()`), shared by its receipts, contracts
+and tokens, so two clients with different ABIs never affect each other. Outside
+a client, `contract.WithRegistry` and `tx.WithRegistry` share one explicitly; an
+`Instance` given none has a private registry, and a receipt read with none
+decodes with the built-ins only. The package functions `event.Decode*` use the
+built-ins only and nothing can register into them.
 
 **Why `tx` is its own package.** `token` and `contract` builders must return the transaction types. Placing them in the root facade creates an import cycle (`token → tronlib → token`); v1 already demonstrates the wall — `(*trc20.TRC20Manager).Transfer` returns the raw `*api.TransactionExtention` precisely because it cannot name the client's transaction type (`pkg/trc20/client.go:316`). Placing them in `rpc` instead would mix a curated model into the raw escape hatch, recreating the v1 `client` package's transport-plus-logic problem. A dedicated `tx` package keeps `rpc` honestly 1:1.
 
@@ -806,6 +815,7 @@ func KeyFromMnemonic(mnemonic, passphrase, path string) (key.Signer, error)
 
 func (c *Client) Close() error
 func (c *Client) Raw() *rpc.Client
+func (c *Client) EventRegistry() *event.Registry                  // this client's event definitions
 func (c *Client) Endpoint() string
 func (c *Client) Network() Network                                  // configured value, no I/O — see §10.1
 func (c *Client) VerifyNetwork(ctx context.Context) error           // genesis fingerprint, heuristic

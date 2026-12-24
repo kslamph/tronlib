@@ -49,12 +49,16 @@ type Handle struct {
 // New pins the TRC-20 contract at address, fetching its decimals with one
 // eager decimals() view call. The return must be one canonical uint8 ABI
 // word. Malformed responses surface as contract.bad_metadata.
-func New(ctx context.Context, cp rpc.ConnProvider, address tron.Address) (*Handle, error) {
+//
+// The options configure the underlying contract.Instance. The Handle's ABI
+// declares no events: TRC-20's Transfer and Approval are built into every
+// registry.
+func New(ctx context.Context, cp rpc.ConnProvider, address tron.Address, opts ...contract.Option) (*Handle, error) {
 	const op = "token.New"
 	if cp == nil {
 		return nil, &tron.Error{Code: tron.CodeChainConnection, Op: op, Hint: "cp is nil; pass a connected *rpc.Client"}
 	}
-	inst, err := contract.NewInstance(cp, address)
+	inst, err := contract.NewInstance(cp, address, opts...)
 	if err != nil {
 		return nil, err
 	}

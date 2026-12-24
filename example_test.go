@@ -309,9 +309,10 @@ func ExampleClient_Contract() {
 	}
 
 	// 5. Decode what the transaction emitted. Receipt logs are decoded against
-	// every ABI registered for the emitting contract — Instance.UseABI (and
-	// the token handle) register theirs — and unknown signatures stay in the
-	// receipt with their raw topics instead of being dropped.
+	// the client's registry (cli.EventRegistry), where the ABI of an Instance
+	// from cli.Contract lands for its contract's address, and unknown
+	// signatures stay in the receipt with their raw topics instead of being
+	// dropped.
 	for _, lg := range rec.Logs {
 		fmt.Println("event", lg.EventName, "from", lg.Address)
 		for _, p := range lg.Parameters {

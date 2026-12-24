@@ -112,19 +112,20 @@ func TestDecodeUnknownSignature(t *testing.T) {
 }
 
 func TestRegisterABIJSONAndDecodeCustomEvent(t *testing.T) {
+	reg := NewRegistry()
 	const abiJSON = `[
 		{"type":"event","name":"Payout","inputs":[
 			{"name":"recipient","type":"address","indexed":true},
 			{"name":"amount","type":"uint256","indexed":false}
 		]}
 	]`
-	if err := RegisterABIJSON(abiJSON); err != nil {
+	if err := reg.RegisterABIJSON(abiJSON); err != nil {
 		t.Fatalf("RegisterABIJSON: %v", err)
 	}
 
 	data := make([]byte, 32)
 	new(big.Int).SetInt64(42).FillBytes(data)
-	log, err := Decode([][]byte{
+	log, err := reg.Decode([][]byte{
 		keccakTopic(t, "Payout(address,uint256)"),
 		padAddr("1111111111111111111111111111111111111111"),
 	}, data)
@@ -146,16 +147,17 @@ func TestRegisterABIJSONAndDecodeCustomEvent(t *testing.T) {
 }
 
 func TestRegisterABIObject(t *testing.T) {
+	reg := NewRegistry()
 	parsed, err := newSimpleABIParser().parseABI(`[
 		{"type":"event","name":"Ping","inputs":[{"name":"n","type":"uint256","indexed":false}]}
 	]`)
 	if err != nil {
 		t.Fatalf("parseABI: %v", err)
 	}
-	if err := RegisterABIObject(parsed); err != nil {
+	if err := reg.RegisterABIObject(parsed); err != nil {
 		t.Fatalf("RegisterABIObject: %v", err)
 	}
-	if err := RegisterABIObject(nil); err == nil {
+	if err := reg.RegisterABIObject(nil); err == nil {
 		t.Fatal("expected error for nil ABI")
 	}
 }
@@ -189,18 +191,19 @@ func TestDecodeInputValidation(t *testing.T) {
 }
 
 func TestDecodeIndexedBoolAndBytes32(t *testing.T) {
+	reg := NewRegistry()
 	const abiJSON = `[
 		{"type":"event","name":"Flagged","inputs":[
 			{"name":"on","type":"bool","indexed":true},
 			{"name":"digest","type":"bytes32","indexed":false}
 		]}
 	]`
-	if err := RegisterABIJSON(abiJSON); err != nil {
+	if err := reg.RegisterABIJSON(abiJSON); err != nil {
 		t.Fatalf("RegisterABIJSON: %v", err)
 	}
 	digest := mustHex("0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20")
 	data := append([]byte{}, digest...)
-	log, err := Decode([][]byte{
+	log, err := reg.Decode([][]byte{
 		keccakTopic(t, "Flagged(bool,bytes32)"),
 		append(make([]byte, 31), 0x01),
 	}, data)
@@ -218,7 +221,8 @@ func TestDecodeIndexedBoolAndBytes32(t *testing.T) {
 
 // guard: the ABI type parsing used for data decoding must reject garbage.
 func TestRegisterABIJSONBadJSON(t *testing.T) {
-	if err := RegisterABIJSON("{not json"); err == nil {
+	reg := NewRegistry()
+	if err := reg.RegisterABIJSON("{not json"); err == nil {
 		t.Fatal("expected error for bad JSON")
 	}
 }
@@ -250,7 +254,7 @@ func TestBuiltinTableCountAndKeys(t *testing.T) {
 			t.Errorf("builtin %s and %s derive the same registry key", sig, prev)
 		}
 		derived[full] = sig
-		if registered := globalDef(full); registered != def {
+		if registered := builtins.globalDef(full); registered != def {
 			t.Errorf("builtin %s: global registry holds %v under its derived key, want the table's definition", sig, registered)
 		}
 	}
@@ -393,6 +397,7 @@ func TestDecodeLenientMalformedShapeErrors(t *testing.T) {
 // decode to the negative two's-complement value. Diverges from v1, which
 // decoded such topics as huge positives (big.Int.SetBytes is unsigned).
 func TestDecodeIndexedNegativeInt(t *testing.T) {
+	reg := NewRegistry()
 	const abiJSON = `[
 		{"type":"event","name":"SignedUp","inputs":[
 			{"name":"negOne","type":"int256","indexed":true},
@@ -400,10 +405,10 @@ func TestDecodeIndexedNegativeInt(t *testing.T) {
 			{"name":"pos","type":"int256","indexed":true}
 		]}
 	]`
-	if err := RegisterABIJSON(abiJSON); err != nil {
+	if err := reg.RegisterABIJSON(abiJSON); err != nil {
 		t.Fatalf("RegisterABIJSON: %v", err)
 	}
-	log, err := Decode([][]byte{
+	log, err := reg.Decode([][]byte{
 		keccakTopic(t, "SignedUp(int256,int256,int256)"),
 		bytes.Repeat([]byte{0xff}, 32),            // -1
 		append([]byte{0x80}, make([]byte, 31)...), // -2^255

@@ -3,8 +3,8 @@
 // Provenance: this file holds the ecosystem event table (event definitions
 // collected from the selected contracts' on-chain ABIs) keyed by the full
 // 32-byte keccak-256 of each canonical signature — the registry's key space.
-// init() registers every entry insert-if-absent, so built-ins never displace an
-// explicit registration. Regenerate with:
+// init() loads every entry into the built-in set that each new Registry copies.
+// Regenerate with:
 //
 //	go run ./cmd/eventtool generate
 

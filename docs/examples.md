@@ -31,7 +31,9 @@ according to the oracle's policy; do not claim they are historical VM reads.
 Factory-deployed contracts that publish no ABI can share a verified ABI by code
 identity: call `pool.UseABIFamily(ctx, verifiedABI)` once, then create other
 instances for the same deployed code and let their first call load the family
-ABI lazily. Event definitions are still registered per contract address.
+ABI lazily. The family ABI is shared by instances of one registry: those of one
+`Client`, or those given the same `contract.WithRegistry`. Event definitions are
+still registered per contract address, in that registry.
 
 <!-- go:example tron.ExampleHasCode -->
 inner := &tron.Error{Code: tron.CodeAmountTooManyDecimals, Op: "example"}

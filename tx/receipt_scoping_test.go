@@ -57,10 +57,11 @@ func u256Word(v int64) []byte {
 func TestReceiptLogsDecodeByEmittingAddress(t *testing.T) {
 	contractA := mustAddr(0xA1) // both addresses indexed
 	contractB := mustAddr(0xB2) // only the first indexed
-	if err := event.RegisterABIJSONForAddress(contractA, receiptScopedABI(true, true, false)); err != nil {
+	reg := event.NewRegistry()
+	if err := reg.RegisterABIJSONForAddress(contractA, receiptScopedABI(true, true, false)); err != nil {
 		t.Fatalf("RegisterABIJSONForAddress(A): %v", err)
 	}
-	if err := event.RegisterABIJSONForAddress(contractB, receiptScopedABI(true, false, false)); err != nil {
+	if err := reg.RegisterABIJSONForAddress(contractB, receiptScopedABI(true, false, false)); err != nil {
 		t.Fatalf("RegisterABIJSONForAddress(B): %v", err)
 	}
 
@@ -86,7 +87,7 @@ func TestReceiptLogsDecodeByEmittingAddress(t *testing.T) {
 		},
 	}
 
-	r := waitReceipt(t, info)
+	r := waitReceipt(t, info, WithRegistry(reg))
 	if len(r.Logs) != 2 {
 		t.Fatalf("Logs = %d entries, want 2", len(r.Logs))
 	}
@@ -124,10 +125,11 @@ func TestReceiptLogsDecodeByEmittingAddress(t *testing.T) {
 func TestLogsForDecodesByEmittingAddress(t *testing.T) {
 	contractA := mustAddr(0xC3)
 	contractB := mustAddr(0xD4)
-	if err := event.RegisterABIJSONForAddress(contractA, receiptScopedABI(true, true, false)); err != nil {
+	reg := event.NewRegistry()
+	if err := reg.RegisterABIJSONForAddress(contractA, receiptScopedABI(true, true, false)); err != nil {
 		t.Fatalf("RegisterABIJSONForAddress(A): %v", err)
 	}
-	if err := event.RegisterABIJSONForAddress(contractB, receiptScopedABI(true, false, false)); err != nil {
+	if err := reg.RegisterABIJSONForAddress(contractB, receiptScopedABI(true, false, false)); err != nil {
 		t.Fatalf("RegisterABIJSONForAddress(B): %v", err)
 	}
 
@@ -147,7 +149,7 @@ func TestLogsForDecodesByEmittingAddress(t *testing.T) {
 		},
 	}
 	cp := newTxTestClient(t, f)
-	logs, err := LogsFor(t.Context(), cp, hex.EncodeToString(hexID()))
+	logs, err := LogsFor(t.Context(), cp, hex.EncodeToString(hexID()), WithRegistry(reg))
 	if err != nil {
 		t.Fatalf("LogsFor: %v", err)
 	}

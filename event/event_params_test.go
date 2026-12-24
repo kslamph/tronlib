@@ -311,6 +311,7 @@ func TestDecodeEventUnnamedBytes32IndexedDistinct(t *testing.T) {
 // End-to-end through the public path: unnamed inputs in real ABI JSON are
 // registered without complaint and must decode positionally.
 func TestDecodeUnnamedInputsFromABIJSON(t *testing.T) {
+	reg := NewRegistry()
 	const abiJSON = `[
 		{"type":"event","name":"RegistryProbe","inputs":[
 			{"type":"uint256","indexed":true},
@@ -318,15 +319,15 @@ func TestDecodeUnnamedInputsFromABIJSON(t *testing.T) {
 			{"type":"uint256","indexed":false}
 		]}
 	]`
-	if err := RegisterABIJSON(abiJSON); err != nil {
+	if err := reg.RegisterABIJSON(abiJSON); err != nil {
 		t.Fatalf("RegisterABIJSON: %v", err)
 	}
-	sig, ok := DecodeEventSignature(keccakTopic(t, "RegistryProbe(uint256,uint256,uint256)"))
+	sig, ok := reg.DecodeEventSignature(keccakTopic(t, "RegistryProbe(uint256,uint256,uint256)"))
 	if !ok || sig != "RegistryProbe(uint256,uint256,uint256)" {
 		t.Fatalf("registered signature = (%q, %v)", sig, ok)
 	}
 
-	log, err := Decode([][]byte{
+	log, err := reg.Decode([][]byte{
 		keccakTopic(t, "RegistryProbe(uint256,uint256,uint256)"),
 		u256Topic(1),
 		u256Topic(2),

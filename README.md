@@ -114,6 +114,12 @@ the first call. If you declared a network with `WithNetwork`, call
   handle is the one deliberate exception: it is bound to the token *contract*,
   not an owner, so it hangs off `Client.Token` and its `Transfer`/`Approve`
   take the sending account as an explicit first argument.
+- Event definitions belong to a `Client`, not the process. ABIs loaded through
+  `Client.Contract` (or registered on `Client.EventRegistry()`) decode that
+  client's receipts and `Events` only. Code that goes around the facade passes
+  the registry along with `contract.WithRegistry` / `tx.WithRegistry`; without
+  it, `tx.Wait` and friends decode built-in events only, as do the package
+  functions `event.Decode*`.
 - Amounts are integer **SUN** (1 TRX = 1_000_000 SUN). Use `tronlib.TRX`
   for literals and constants; dynamic decimal input must go through
   `tronlib.ParseTRX`. A bare integer where a `SUN` is expected compiles and

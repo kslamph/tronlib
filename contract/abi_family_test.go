@@ -27,8 +27,9 @@ func TestUseABIFamilyReusesABIForSameCode(t *testing.T) {
 		},
 	}
 	client := newContractTestClient(t, f)
+	reg := event.NewRegistry()
 
-	first, err := NewInstance(client, testContractAddress)
+	first, err := NewInstance(client, testContractAddress, WithRegistry(reg))
 	if err != nil {
 		t.Fatalf("NewInstance(first): %v", err)
 	}
@@ -36,7 +37,7 @@ func TestUseABIFamilyReusesABIForSameCode(t *testing.T) {
 		t.Fatalf("UseABIFamily: %v", err)
 	}
 
-	second, err := NewInstance(client, mustAddr(0x22))
+	second, err := NewInstance(client, mustAddr(0x22), WithRegistry(reg))
 	if err != nil {
 		t.Fatalf("NewInstance(second): %v", err)
 	}
@@ -48,7 +49,7 @@ func TestUseABIFamilyReusesABIForSameCode(t *testing.T) {
 	}
 	hash := sha3.NewLegacyKeccak256()
 	hash.Write([]byte("FamilyPing(uint256)"))
-	log, err := event.DecodeFor(testContractAddress, [][]byte{hash.Sum(nil), abiUint256(1)}, nil)
+	log, err := reg.DecodeFor(testContractAddress, [][]byte{hash.Sum(nil), abiUint256(1)}, nil)
 	if err != nil || log.EventName != "FamilyPing" {
 		t.Fatalf("family ABI event scope: log=%+v err=%v, want FamilyPing", log, err)
 	}

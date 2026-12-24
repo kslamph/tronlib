@@ -1,10 +1,9 @@
 package contract
 
 // Instance.UseABI must register the ABI's event definitions for THIS
-// contract's address only (event.RegisterABIJSONForAddress), not in the
-// global registry: two contracts that use the same event signature with
+// contract's address only, not in the registry's global scope: two contracts that use the same event signature with
 // different indexed layouts must each decode their own logs, and a contract
-// that never registered globally must not have event.Decode (the global
+// that never registered globally must not have Decode (the global
 // lookup) answer for it.
 
 import (
@@ -41,11 +40,12 @@ func TestUseABIScopesEventRegistrationToTheInstanceAddress(t *testing.T) {
 	addrA := mustAddr(0x33)
 	addrB := mustAddr(0x44)
 
-	instA, err := NewInstance(newContractTestClient(t, &fakeWallet{}), addrA)
+	reg := event.NewRegistry()
+	instA, err := NewInstance(newContractTestClient(t, &fakeWallet{}), addrA, WithRegistry(reg))
 	if err != nil {
 		t.Fatalf("NewInstance A: %v", err)
 	}
-	instB, err := NewInstance(newContractTestClient(t, &fakeWallet{}), addrB)
+	instB, err := NewInstance(newContractTestClient(t, &fakeWallet{}), addrB, WithRegistry(reg))
 	if err != nil {
 		t.Fatalf("NewInstance B: %v", err)
 	}
@@ -60,7 +60,7 @@ func TestUseABIScopesEventRegistrationToTheInstanceAddress(t *testing.T) {
 	topicValue := scopedValueTopic(7)
 
 	// A's layout: value indexed — it lives in topic 1, data empty.
-	logA, err := event.DecodeFor(addrA, [][]byte{topic, topicValue}, nil)
+	logA, err := reg.DecodeFor(addrA, [][]byte{topic, topicValue}, nil)
 	if err != nil {
 		t.Fatalf("DecodeFor A: %v", err)
 	}
@@ -72,7 +72,7 @@ func TestUseABIScopesEventRegistrationToTheInstanceAddress(t *testing.T) {
 	}
 
 	// B's layout: value non-indexed — it lives in the data section.
-	logB, err := event.DecodeFor(addrB, [][]byte{topic}, scopedValueTopic(9))
+	logB, err := reg.DecodeFor(addrB, [][]byte{topic}, scopedValueTopic(9))
 	if err != nil {
 		t.Fatalf("DecodeFor B: %v", err)
 	}
@@ -82,7 +82,7 @@ func TestUseABIScopesEventRegistrationToTheInstanceAddress(t *testing.T) {
 
 	// The global registry must not have been fed by either UseABI: the
 	// global-only lookup answers event.unknown for this signature.
-	if _, err := event.Decode([][]byte{topic}, nil); !tron.HasCode(err, tron.CodeEventUnknown) {
+	if _, err := reg.Decode([][]byte{topic}, nil); !tron.HasCode(err, tron.CodeEventUnknown) {
 		t.Fatalf("global Decode after two UseABI calls: err = %v, want event.unknown (UseABI must not register globally)", err)
 	}
 }
@@ -102,7 +102,7 @@ func TestUseABIReplacingAnABIDoesNotPoisonTheScope(t *testing.T) {
 			t.Fatalf("UseABI pass %d: %v", i, err)
 		}
 	}
-	log, err := event.DecodeFor(addr, [][]byte{scopedTopic(t), scopedValueTopic(3)}, nil)
+	log, err := inst.EventRegistry().DecodeFor(addr, [][]byte{scopedTopic(t), scopedValueTopic(3)}, nil)
 	if err != nil {
 		t.Fatalf("DecodeFor after re-load: %v", err)
 	}

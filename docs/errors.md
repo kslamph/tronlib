@@ -36,7 +36,7 @@ Every error returned by tronlib v2 is `*tron.Error` carrying a `Code` (machine-r
 | `contract.not_found` | `fix_call` | no contract exists at the given address |
 | `contract.result_type_mismatch` | `fix_call` | the result accessor does not match the ABI return type |
 | `contract.reverted` | `fix_call` | the contract reverted the call. The Hint includes the Solidity reason when the payload decodes as Error(string) or Panic(uint256) |
-| `event.unknown` | `fix_call` | no registered event definition matches this log's signature, or two conflicting layouts are registered for it; register the emitting contract's ABI (event.RegisterABIJSONForAddress) before decoding |
+| `event.unknown` | `fix_call` | no registered event definition matches this log's signature, or two conflicting layouts are registered for it; register the emitting contract's ABI (event.Registry.RegisterABIJSONForAddress, on Client.EventRegistry()) and decode through that registry |
 | `key.invalid` | `fix_call` | the private key is not a valid secp256k1 key |
 | `key.mnemonic_invalid` | `fix_call` | the mnemonic phrase is invalid |
 | `receipt.failed` | `fix_transaction` | the transaction was processed but failed |

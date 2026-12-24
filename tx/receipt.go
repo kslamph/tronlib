@@ -36,8 +36,9 @@ type Receipt struct {
 	Cost ActualCost
 	// Logs are the decoded event logs. Each log is decoded against the
 	// definitions registered for its emitting contract, falling back to the
-	// global registry. Unknown or ambiguous signatures materialize with
-	// EventName "" and raw bytes — NEVER dropped (event.DecodeLenientFor).
+	// registry's global scope (see WithRegistry). Unknown or ambiguous
+	// signatures materialize with EventName "" and raw bytes — NEVER dropped
+	// (event.Registry.DecodeLenientFor).
 	Logs []event.Log
 	// Revert is the node's revert/failure message, when any.
 	Revert string
@@ -79,7 +80,7 @@ type ActualCost struct {
 
 // receiptFromInfo parses a core.TransactionInfo (the poll answer of Wait,
 // WaitForSolid and Broadcast's reconciliation) into a Receipt.
-func receiptFromInfo(info *core.TransactionInfo, solid bool) *Receipt {
+func receiptFromInfo(info *core.TransactionInfo, solid bool, decode logDecoder) *Receipt {
 	r := &Receipt{
 		TxID:      hex.EncodeToString(info.GetId()),
 		BlockNum:  uint64(info.GetBlockNumber()), //nolint:gosec // G115: inclusion block numbers are non-negative by protocol
@@ -90,7 +91,7 @@ func receiptFromInfo(info *core.TransactionInfo, solid bool) *Receipt {
 	r.Code, r.NodeCode = receiptCode(info)
 	r.Cost = actualCostFrom(info.GetReceipt())
 	for _, l := range info.GetLog() {
-		r.Logs = append(r.Logs, decodeReceiptLog(l))
+		r.Logs = append(r.Logs, decodeReceiptLog(l, decode))
 	}
 	return r
 }
@@ -143,14 +144,13 @@ func actualCostFrom(rr *core.ResourceReceipt) ActualCost {
 	}
 }
 
-// decodeReceiptLog decodes one wire log against the definitions registered for
-// the emitting contract (event.DecodeLenientFor, global registry as the
-// fallback) and attaches the address. Unknown signatures materialize with
+// decodeReceiptLog decodes one wire log with decode (event.DecodeLenientFor or
+// a Registry's) under the emitting contract's address, and attaches it. Unknown signatures materialize with
 // EventName "" and raw bytes; a known-but-corrupt log is also materialized raw
 // rather than dropped — a receipt must never lose a log entry it was given.
-func decodeReceiptLog(l *core.TransactionInfo_Log) event.Log {
+func decodeReceiptLog(l *core.TransactionInfo_Log, decode logDecoder) event.Log {
 	// Unparseable address bytes yield the zero Address, which DecodeLenientFor
-	// reads as "no scope": the log still decodes against the global registry
+	// reads as "no scope": the log still decodes against the global scope
 	// instead of being reduced to raw bytes.
 	// Nodes send the 20-byte form here, without TRON's 0x41 prefix.
 	raw := l.GetAddress()
@@ -158,7 +158,7 @@ func decodeReceiptLog(l *core.TransactionInfo_Log) event.Log {
 		raw = append([]byte{0x41}, raw...)
 	}
 	addr, _ := tron.AddressFromBytes(raw)
-	el, err := event.DecodeLenientFor(addr, l.GetTopics(), l.GetData())
+	el, err := decode(addr, l.GetTopics(), l.GetData())
 	if err != nil || el == nil {
 		el = &event.Log{Address: addr, Topics: l.GetTopics(), Data: l.GetData(), EventName: ""}
 	}

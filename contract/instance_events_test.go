@@ -36,7 +36,7 @@ func pbReloadABI(name string, first, second bool) *core.SmartContract_ABI {
 }
 
 // decodeReload decodes a log of the (first, second) layout carrying a=1, b=2.
-func decodeReload(addr tron.Address, name string, first, second bool) error {
+func decodeReload(reg *event.Registry, addr tron.Address, name string, first, second bool) error {
 	topics := [][]byte{crypto.Keccak256([]byte(name + "(uint256,uint256)"))}
 	var data []byte
 	for i, indexed := range []bool{first, second} {
@@ -47,7 +47,7 @@ func decodeReload(addr tron.Address, name string, first, second bool) error {
 			data = append(data, word...)
 		}
 	}
-	lg, err := event.DecodeFor(addr, topics, data)
+	lg, err := reg.DecodeFor(addr, topics, data)
 	if err != nil {
 		return err
 	}
@@ -59,12 +59,12 @@ func decodeReload(addr tron.Address, name string, first, second bool) error {
 	return nil
 }
 
-func newReloadInstance(t *testing.T, sc *core.SmartContract, addr tron.Address) *Instance {
+func newReloadInstance(t *testing.T, sc *core.SmartContract, addr tron.Address, opts ...Option) *Instance {
 	t.Helper()
 	f := &fakeWallet{GetContractFn: func(context.Context, *api.BytesMessage) (*core.SmartContract, error) {
 		return sc, nil
 	}}
-	i, err := NewInstance(newContractTestClient(t, f), addr)
+	i, err := NewInstance(newContractTestClient(t, f), addr, opts...)
 	if err != nil {
 		t.Fatalf("NewInstance: %v", err)
 	}
@@ -95,15 +95,15 @@ func TestUseABIReplacesEventLayout(t *testing.T) {
 		if err := i.UseABI(reloadABI(tc.name, tc.newA, tc.newB)); err != nil {
 			t.Fatal(err)
 		}
-		if err := decodeReload(addr, tc.name, tc.newA, tc.newB); err != nil {
+		if err := decodeReload(i.EventRegistry(), addr, tc.name, tc.newA, tc.newB); err != nil {
 			t.Errorf("%s: new layout: %v", tc.name, err)
 		}
 		if tc.newA && tc.newB {
-			if err := decodeReload(addr, tc.name, true, false); !tron.HasCode(err, tron.CodeContractArgMismatch) {
+			if err := decodeReload(i.EventRegistry(), addr, tc.name, true, false); !tron.HasCode(err, tron.CodeContractArgMismatch) {
 				t.Errorf("%s: old layout: err = %v, want contract.arg_mismatch", tc.name, err)
 			}
 		}
-		if err := decodeReload(addr, other, true, false); err != nil {
+		if err := decodeReload(i.EventRegistry(), addr, other, true, false); err != nil {
 			t.Errorf("%s: unrelated event: %v", tc.name, err)
 		}
 	}
@@ -126,6 +126,7 @@ func TestLazyLoadDoesNotOverrideExplicitABI(t *testing.T) {
 	}
 	for _, tc := range cases {
 		addr := mustAddr(tc.addr)
+		reg := event.NewRegistry()
 		sc := &core.SmartContract{Abi: pbReloadABI(tc.name, tc.lazyA, tc.lazyB)}
 		if tc.family {
 			sc = &core.SmartContract{Bytecode: append(append([]byte{}, familyCode...), tc.addr)}
@@ -133,19 +134,19 @@ func TestLazyLoadDoesNotOverrideExplicitABI(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			storeABIFamily(id, reloadABI(tc.name, tc.lazyA, tc.lazyB))
+			reg.StoreABIFamily(id, reloadABI(tc.name, tc.lazyA, tc.lazyB))
 		}
-		if err := newReloadInstance(t, sc, addr).UseABI(reloadABI(tc.name, true, false)); err != nil {
+		if err := newReloadInstance(t, sc, addr, WithRegistry(reg)).UseABI(reloadABI(tc.name, true, false)); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := newReloadInstance(t, sc, addr).DecodeContext(context.Background(), "noop", nil); err != nil {
+		if _, err := newReloadInstance(t, sc, addr, WithRegistry(reg)).DecodeContext(context.Background(), "noop", nil); err != nil {
 			t.Fatalf("%s: lazy load: %v", tc.name, err)
 		}
-		if err := decodeReload(addr, tc.name, true, false); err != nil {
+		if err := decodeReload(reg, addr, tc.name, true, false); err != nil {
 			t.Errorf("%s: explicit layout after lazy load: %v", tc.name, err)
 		}
 		if tc.lazyA && tc.lazyB {
-			if err := decodeReload(addr, tc.name, true, true); !tron.HasCode(err, tron.CodeContractArgMismatch) {
+			if err := decodeReload(reg, addr, tc.name, true, true); !tron.HasCode(err, tron.CodeContractArgMismatch) {
 				t.Errorf("%s: lazy layout: err = %v, want contract.arg_mismatch", tc.name, err)
 			}
 		}
@@ -159,7 +160,7 @@ func TestLazyLoadRegistersWhenAbsent(t *testing.T) {
 	if _, err := i.DecodeContext(context.Background(), "noop", nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := decodeReload(addr, "LazyAbsent", true, false); err != nil {
+	if err := decodeReload(i.EventRegistry(), addr, "LazyAbsent", true, false); err != nil {
 		t.Errorf("lazy layout: %v", err)
 	}
 }
@@ -175,7 +176,7 @@ func TestUseABIFamilyReplacesEventLayout(t *testing.T) {
 	if err := i.UseABIFamily(context.Background(), reloadABI("FamilyReplace", false, true)); err != nil {
 		t.Fatal(err)
 	}
-	if err := decodeReload(addr, "FamilyReplace", false, true); err != nil {
+	if err := decodeReload(i.EventRegistry(), addr, "FamilyReplace", false, true); err != nil {
 		t.Errorf("family layout: %v", err)
 	}
 }

@@ -10,13 +10,19 @@
 // a log decode against someone else's definition. Decode rejects a first topic
 // that is not exactly 32 bytes as malformed.
 //
-// The registry comes pre-loaded with the built-in ecosystem event definitions
+// A Registry holds the definitions. NewRegistry returns one pre-loaded with the
+// built-in ecosystem event definitions
 // (the 889-entry curated baseline, including TRC-20's Transfer and Approval,
 // plus any contracts captured since), generated from the corpus in
-// internal/eventdata/ and auto-registered in init() — decoding is zero-config,
-// as in v1. Register additional ABIs with RegisterABIJSON (Solidity JSON ABI) or
-// RegisterABIObject (a *core.SmartContract_ABI); BuiltinTRC20 explicitly
-// re-asserts the built-in definitions (idempotent, a near no-op after init).
+// internal/eventdata/ — decoding them is zero-config. Register additional ABIs
+// with Registry.RegisterABIJSON (Solidity JSON ABI) or
+// Registry.RegisterABIObject (a *core.SmartContract_ABI).
+//
+// Registries are independent: nothing registered in one affects another, so two
+// tronlib.Clients (each owns one, Client.EventRegistry) can use different ABIs.
+// The package functions Decode, DecodeFor, DecodeLenient, DecodeLenientFor and
+// DecodeEventSignature answer from the built-in definitions alone; nothing can
+// register into them.
 //
 // Maintainers extend the corpus with cmd/eventtool: `contracts` snapshots the
 // TronScan top-N ranking, `capture` fetches those contracts' on-chain ABIs, and
@@ -40,21 +46,13 @@
 //     RegisterABIJSONForAddress / RegisterABIObjectForAddress and decoded with
 //     DecodeFor / DecodeLenientFor. Address-scoped definitions win for that
 //     contract; a signature, or an indexed count of one, that it does not
-//     define still resolves through the global registry, so zero-config
+//     define still resolves through the global scope, so zero-config
 //     decoding keeps working.
 //     ReplaceABIJSONForAddress and RegisterABIJSONForAddressIfAbsent supersede
 //     and defer to earlier registrations for an address.
 //
 // Events with tuple parameters cannot be registered from an ABI and are
 // skipped.
-//
-// The registry is global mutable state: registrations are process-wide and
-// built-in definitions never
-// overwrite an explicitly registered one. A package-level registry was chosen
-// over receiver-based decoders because log decoding is done opportunistically
-// (receipts, streams) where threading a decoder instance through every caller
-// costs more than the shared state. Per-address scopes are the escape hatch
-// from the sharing that decision implies.
 //
 // Unlike v1 — which returned a placeholder for unknown signatures — Decode
 // returns an error with code tron.CodeEventUnknown when no definition matches
@@ -69,13 +67,14 @@
 //
 // # Quick Start
 //
-//	log, err := event.Decode(topics, data) // zero-config: built-ins pre-registered
+//	log, err := event.Decode(topics, data) // zero-config: built-ins only
 //	// log.EventName == "Transfer", log.Parameters[i].Value is the decoded value
 //
-//	// A contract whose ABI is known, or whose layout the global registry
-//	// cannot settle, decodes through its address instead:
-//	event.RegisterABIJSONForAddress(contract, abiJSON)
-//	log, err := event.DecodeFor(contract, topics, data)
+//	// A contract whose ABI is known, or whose layout the global scope
+//	// cannot settle, decodes through a registry and its address instead:
+//	reg := event.NewRegistry()
+//	reg.RegisterABIJSONForAddress(contract, abiJSON)
+//	log, err = reg.DecodeFor(contract, topics, data)
 //
 // # Parameters
 //

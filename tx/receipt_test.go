@@ -11,7 +11,7 @@ import (
 )
 
 // waitReceipt drives a receipt out of Wait with a canned TransactionInfo.
-func waitReceipt(t *testing.T, info *core.TransactionInfo) *Receipt {
+func waitReceipt(t *testing.T, info *core.TransactionInfo, opts ...ReceiptOption) *Receipt {
 	t.Helper()
 	f := &fakeWalletServer{
 		TxInfo: func(ctx context.Context, in *api.BytesMessage) (*core.TransactionInfo, error) {
@@ -19,7 +19,7 @@ func waitReceipt(t *testing.T, info *core.TransactionInfo) *Receipt {
 		},
 	}
 	cp := newTxTestClient(t, f)
-	r, err := Wait(t.Context(), cp, hex.EncodeToString(hexID()))
+	r, err := Wait(t.Context(), cp, hex.EncodeToString(hexID()), opts...)
 	if err != nil {
 		t.Fatalf("Wait: %v", err)
 	}
