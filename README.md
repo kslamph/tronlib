@@ -19,8 +19,26 @@ AI coding agents are equal first-class users — see
 ## Install
 
 ```bash
-go get github.com/kslamph/tronlib/v2@v2.1.1
+go get github.com/kslamph/tronlib/v2@v2.2.0
 ```
+
+## Upgrading from v2.1
+
+v2.2.0 has breaking changes:
+
+- **Transactions are built locally.** The node only supplies the reference
+  block. Insufficient balance, missing accounts or contracts and permission
+  errors now surface in the broadcast `Receipt`, not at build time.
+- **One shared gRPC connection.** `ConnProvider` no longer has
+  `ReturnConnection`; `WithPool` does nothing.
+- **Event definitions belong to a registry**, one per `Client`. The
+  package-level `event.Register*` functions are gone. When decoding outside a
+  `Client`, pass `tx.WithRegistry` or `contract.WithRegistry`, or custom event
+  names are not resolved.
+- **Solidified reads need their own endpoint** on public nodes; see
+  `WithSolidityEndpoint`.
+- An unreachable node is `chain.unavailable`; a refused API key is
+  `chain.unauthorized`.
 
 ## Quickstart
 
