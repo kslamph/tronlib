@@ -31,7 +31,8 @@ plugins:
     out: pb
     opt: module=github.com/kslamph/tronlib/v2/pb
 inputs:
-  - tarball: https://github.com/tronprotocol/protocol/archive/8432beca98c52ba04c82aea0b48ae9f9f882c82a.tar.gz
+  # java-tron GreatVoyage-v4.8.3. The standalone tronprotocol/protocol
+  # repository stopped at v4.8.2, so the node's own tree is the source.
+  - tarball: https://github.com/tronprotocol/java-tron/archive/d0c6f76fc811345e82d0567b61f4528156345ab5.tar.gz
     strip_components: 1
-    exclude_paths:
-      - core/tron
+    subdir: protocol/src/main/protos

@@ -44,6 +44,11 @@ v2.2.0 has breaking changes:
 - A log with surplus data or a non-canonical indexed value appears in a
   receipt without an `EventName`. Do not skip such logs silently.
 - `Dial` rejects endpoints with a path, query or userinfo.
+- `pb` follows java-tron v4.8.3, which removed the `WalletExtension` service,
+  its list and pagination messages (`TransactionList`,
+  `TransactionListExtention`, `AccountPaginated`, `TimeMessage`,
+  `TimePaginatedMessage`) and the discovery messages `PingMessage`,
+  `PongMessage`, `FindNeighbours` and `Neighbours`.
 
 ## Quickstart
 

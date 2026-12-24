@@ -159,7 +159,7 @@ func (x TransactionSignWeight_ResultResponseCode) Number() protoreflect.EnumNumb
 
 // Deprecated: Use TransactionSignWeight_ResultResponseCode.Descriptor instead.
 func (TransactionSignWeight_ResultResponseCode) EnumDescriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{39, 0, 0}
+	return file_api_api_proto_rawDescGZIP(), []int{34, 0, 0}
 }
 
 type TransactionApprovedList_ResultResponseCode int32
@@ -211,7 +211,7 @@ func (x TransactionApprovedList_ResultResponseCode) Number() protoreflect.EnumNu
 
 // Deprecated: Use TransactionApprovedList_ResultResponseCode.Descriptor instead.
 func (TransactionApprovedList_ResultResponseCode) EnumDescriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{40, 0, 0}
+	return file_api_api_proto_rawDescGZIP(), []int{35, 0, 0}
 }
 
 type Return struct {
@@ -546,50 +546,6 @@ func (x *BlockList) GetBlock() []*core.Block {
 	return nil
 }
 
-type TransactionList struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Transaction   []*core.Transaction    `protobuf:"bytes,1,rep,name=transaction,proto3" json:"transaction,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *TransactionList) Reset() {
-	*x = TransactionList{}
-	mi := &file_api_api_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *TransactionList) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*TransactionList) ProtoMessage() {}
-
-func (x *TransactionList) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use TransactionList.ProtoReflect.Descriptor instead.
-func (*TransactionList) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *TransactionList) GetTransaction() []*core.Transaction {
-	if x != nil {
-		return x.Transaction
-	}
-	return nil
-}
-
 type TransactionIdList struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TxId          []string               `protobuf:"bytes,1,rep,name=txId,proto3" json:"txId,omitempty"`
@@ -599,7 +555,7 @@ type TransactionIdList struct {
 
 func (x *TransactionIdList) Reset() {
 	*x = TransactionIdList{}
-	mi := &file_api_api_proto_msgTypes[8]
+	mi := &file_api_api_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -611,7 +567,7 @@ func (x *TransactionIdList) String() string {
 func (*TransactionIdList) ProtoMessage() {}
 
 func (x *TransactionIdList) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[8]
+	mi := &file_api_api_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -624,7 +580,7 @@ func (x *TransactionIdList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransactionIdList.ProtoReflect.Descriptor instead.
 func (*TransactionIdList) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{8}
+	return file_api_api_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *TransactionIdList) GetTxId() []string {
@@ -644,7 +600,7 @@ type DelegatedResourceMessage struct {
 
 func (x *DelegatedResourceMessage) Reset() {
 	*x = DelegatedResourceMessage{}
-	mi := &file_api_api_proto_msgTypes[9]
+	mi := &file_api_api_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -656,7 +612,7 @@ func (x *DelegatedResourceMessage) String() string {
 func (*DelegatedResourceMessage) ProtoMessage() {}
 
 func (x *DelegatedResourceMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[9]
+	mi := &file_api_api_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -669,7 +625,7 @@ func (x *DelegatedResourceMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DelegatedResourceMessage.ProtoReflect.Descriptor instead.
 func (*DelegatedResourceMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{9}
+	return file_api_api_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *DelegatedResourceMessage) GetFromAddress() []byte {
@@ -695,7 +651,7 @@ type DelegatedResourceList struct {
 
 func (x *DelegatedResourceList) Reset() {
 	*x = DelegatedResourceList{}
-	mi := &file_api_api_proto_msgTypes[10]
+	mi := &file_api_api_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -707,7 +663,7 @@ func (x *DelegatedResourceList) String() string {
 func (*DelegatedResourceList) ProtoMessage() {}
 
 func (x *DelegatedResourceList) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[10]
+	mi := &file_api_api_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -720,7 +676,7 @@ func (x *DelegatedResourceList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DelegatedResourceList.ProtoReflect.Descriptor instead.
 func (*DelegatedResourceList) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{10}
+	return file_api_api_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *DelegatedResourceList) GetDelegatedResource() []*core.DelegatedResource {
@@ -739,7 +695,7 @@ type GetAvailableUnfreezeCountRequestMessage struct {
 
 func (x *GetAvailableUnfreezeCountRequestMessage) Reset() {
 	*x = GetAvailableUnfreezeCountRequestMessage{}
-	mi := &file_api_api_proto_msgTypes[11]
+	mi := &file_api_api_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -751,7 +707,7 @@ func (x *GetAvailableUnfreezeCountRequestMessage) String() string {
 func (*GetAvailableUnfreezeCountRequestMessage) ProtoMessage() {}
 
 func (x *GetAvailableUnfreezeCountRequestMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[11]
+	mi := &file_api_api_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -764,7 +720,7 @@ func (x *GetAvailableUnfreezeCountRequestMessage) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use GetAvailableUnfreezeCountRequestMessage.ProtoReflect.Descriptor instead.
 func (*GetAvailableUnfreezeCountRequestMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{11}
+	return file_api_api_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetAvailableUnfreezeCountRequestMessage) GetOwnerAddress() []byte {
@@ -783,7 +739,7 @@ type GetAvailableUnfreezeCountResponseMessage struct {
 
 func (x *GetAvailableUnfreezeCountResponseMessage) Reset() {
 	*x = GetAvailableUnfreezeCountResponseMessage{}
-	mi := &file_api_api_proto_msgTypes[12]
+	mi := &file_api_api_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -795,7 +751,7 @@ func (x *GetAvailableUnfreezeCountResponseMessage) String() string {
 func (*GetAvailableUnfreezeCountResponseMessage) ProtoMessage() {}
 
 func (x *GetAvailableUnfreezeCountResponseMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[12]
+	mi := &file_api_api_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -808,7 +764,7 @@ func (x *GetAvailableUnfreezeCountResponseMessage) ProtoReflect() protoreflect.M
 
 // Deprecated: Use GetAvailableUnfreezeCountResponseMessage.ProtoReflect.Descriptor instead.
 func (*GetAvailableUnfreezeCountResponseMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{12}
+	return file_api_api_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetAvailableUnfreezeCountResponseMessage) GetCount() int64 {
@@ -828,7 +784,7 @@ type CanDelegatedMaxSizeRequestMessage struct {
 
 func (x *CanDelegatedMaxSizeRequestMessage) Reset() {
 	*x = CanDelegatedMaxSizeRequestMessage{}
-	mi := &file_api_api_proto_msgTypes[13]
+	mi := &file_api_api_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -840,7 +796,7 @@ func (x *CanDelegatedMaxSizeRequestMessage) String() string {
 func (*CanDelegatedMaxSizeRequestMessage) ProtoMessage() {}
 
 func (x *CanDelegatedMaxSizeRequestMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[13]
+	mi := &file_api_api_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -853,7 +809,7 @@ func (x *CanDelegatedMaxSizeRequestMessage) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use CanDelegatedMaxSizeRequestMessage.ProtoReflect.Descriptor instead.
 func (*CanDelegatedMaxSizeRequestMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{13}
+	return file_api_api_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CanDelegatedMaxSizeRequestMessage) GetType() int32 {
@@ -879,7 +835,7 @@ type CanDelegatedMaxSizeResponseMessage struct {
 
 func (x *CanDelegatedMaxSizeResponseMessage) Reset() {
 	*x = CanDelegatedMaxSizeResponseMessage{}
-	mi := &file_api_api_proto_msgTypes[14]
+	mi := &file_api_api_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -891,7 +847,7 @@ func (x *CanDelegatedMaxSizeResponseMessage) String() string {
 func (*CanDelegatedMaxSizeResponseMessage) ProtoMessage() {}
 
 func (x *CanDelegatedMaxSizeResponseMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[14]
+	mi := &file_api_api_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -904,7 +860,7 @@ func (x *CanDelegatedMaxSizeResponseMessage) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use CanDelegatedMaxSizeResponseMessage.ProtoReflect.Descriptor instead.
 func (*CanDelegatedMaxSizeResponseMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{14}
+	return file_api_api_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CanDelegatedMaxSizeResponseMessage) GetMaxSize() int64 {
@@ -924,7 +880,7 @@ type CanWithdrawUnfreezeAmountRequestMessage struct {
 
 func (x *CanWithdrawUnfreezeAmountRequestMessage) Reset() {
 	*x = CanWithdrawUnfreezeAmountRequestMessage{}
-	mi := &file_api_api_proto_msgTypes[15]
+	mi := &file_api_api_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -936,7 +892,7 @@ func (x *CanWithdrawUnfreezeAmountRequestMessage) String() string {
 func (*CanWithdrawUnfreezeAmountRequestMessage) ProtoMessage() {}
 
 func (x *CanWithdrawUnfreezeAmountRequestMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[15]
+	mi := &file_api_api_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -949,7 +905,7 @@ func (x *CanWithdrawUnfreezeAmountRequestMessage) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use CanWithdrawUnfreezeAmountRequestMessage.ProtoReflect.Descriptor instead.
 func (*CanWithdrawUnfreezeAmountRequestMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{15}
+	return file_api_api_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CanWithdrawUnfreezeAmountRequestMessage) GetOwnerAddress() []byte {
@@ -975,7 +931,7 @@ type CanWithdrawUnfreezeAmountResponseMessage struct {
 
 func (x *CanWithdrawUnfreezeAmountResponseMessage) Reset() {
 	*x = CanWithdrawUnfreezeAmountResponseMessage{}
-	mi := &file_api_api_proto_msgTypes[16]
+	mi := &file_api_api_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -987,7 +943,7 @@ func (x *CanWithdrawUnfreezeAmountResponseMessage) String() string {
 func (*CanWithdrawUnfreezeAmountResponseMessage) ProtoMessage() {}
 
 func (x *CanWithdrawUnfreezeAmountResponseMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[16]
+	mi := &file_api_api_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1000,7 +956,7 @@ func (x *CanWithdrawUnfreezeAmountResponseMessage) ProtoReflect() protoreflect.M
 
 // Deprecated: Use CanWithdrawUnfreezeAmountResponseMessage.ProtoReflect.Descriptor instead.
 func (*CanWithdrawUnfreezeAmountResponseMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{16}
+	return file_api_api_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CanWithdrawUnfreezeAmountResponseMessage) GetAmount() int64 {
@@ -1019,7 +975,7 @@ type PricesResponseMessage struct {
 
 func (x *PricesResponseMessage) Reset() {
 	*x = PricesResponseMessage{}
-	mi := &file_api_api_proto_msgTypes[17]
+	mi := &file_api_api_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1031,7 +987,7 @@ func (x *PricesResponseMessage) String() string {
 func (*PricesResponseMessage) ProtoMessage() {}
 
 func (x *PricesResponseMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[17]
+	mi := &file_api_api_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1044,7 +1000,7 @@ func (x *PricesResponseMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PricesResponseMessage.ProtoReflect.Descriptor instead.
 func (*PricesResponseMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{17}
+	return file_api_api_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *PricesResponseMessage) GetPrices() string {
@@ -1064,7 +1020,7 @@ type NodeList struct {
 
 func (x *NodeList) Reset() {
 	*x = NodeList{}
-	mi := &file_api_api_proto_msgTypes[18]
+	mi := &file_api_api_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1076,7 +1032,7 @@ func (x *NodeList) String() string {
 func (*NodeList) ProtoMessage() {}
 
 func (x *NodeList) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[18]
+	mi := &file_api_api_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1089,7 +1045,7 @@ func (x *NodeList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NodeList.ProtoReflect.Descriptor instead.
 func (*NodeList) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{18}
+	return file_api_api_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *NodeList) GetNodes() []*Node {
@@ -1109,7 +1065,7 @@ type Node struct {
 
 func (x *Node) Reset() {
 	*x = Node{}
-	mi := &file_api_api_proto_msgTypes[19]
+	mi := &file_api_api_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1121,7 +1077,7 @@ func (x *Node) String() string {
 func (*Node) ProtoMessage() {}
 
 func (x *Node) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[19]
+	mi := &file_api_api_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1134,7 +1090,7 @@ func (x *Node) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Node.ProtoReflect.Descriptor instead.
 func (*Node) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{19}
+	return file_api_api_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *Node) GetAddress() *Address {
@@ -1155,7 +1111,7 @@ type Address struct {
 
 func (x *Address) Reset() {
 	*x = Address{}
-	mi := &file_api_api_proto_msgTypes[20]
+	mi := &file_api_api_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1167,7 +1123,7 @@ func (x *Address) String() string {
 func (*Address) ProtoMessage() {}
 
 func (x *Address) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[20]
+	mi := &file_api_api_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1180,7 +1136,7 @@ func (x *Address) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Address.ProtoReflect.Descriptor instead.
 func (*Address) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{20}
+	return file_api_api_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *Address) GetHost() []byte {
@@ -1205,7 +1161,7 @@ type EmptyMessage struct {
 
 func (x *EmptyMessage) Reset() {
 	*x = EmptyMessage{}
-	mi := &file_api_api_proto_msgTypes[21]
+	mi := &file_api_api_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1217,7 +1173,7 @@ func (x *EmptyMessage) String() string {
 func (*EmptyMessage) ProtoMessage() {}
 
 func (x *EmptyMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[21]
+	mi := &file_api_api_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1230,7 +1186,7 @@ func (x *EmptyMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmptyMessage.ProtoReflect.Descriptor instead.
 func (*EmptyMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{21}
+	return file_api_api_proto_rawDescGZIP(), []int{20}
 }
 
 type NumberMessage struct {
@@ -1242,7 +1198,7 @@ type NumberMessage struct {
 
 func (x *NumberMessage) Reset() {
 	*x = NumberMessage{}
-	mi := &file_api_api_proto_msgTypes[22]
+	mi := &file_api_api_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1254,7 +1210,7 @@ func (x *NumberMessage) String() string {
 func (*NumberMessage) ProtoMessage() {}
 
 func (x *NumberMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[22]
+	mi := &file_api_api_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1267,7 +1223,7 @@ func (x *NumberMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NumberMessage.ProtoReflect.Descriptor instead.
 func (*NumberMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{22}
+	return file_api_api_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *NumberMessage) GetNum() int64 {
@@ -1286,7 +1242,7 @@ type BytesMessage struct {
 
 func (x *BytesMessage) Reset() {
 	*x = BytesMessage{}
-	mi := &file_api_api_proto_msgTypes[23]
+	mi := &file_api_api_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1298,7 +1254,7 @@ func (x *BytesMessage) String() string {
 func (*BytesMessage) ProtoMessage() {}
 
 func (x *BytesMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[23]
+	mi := &file_api_api_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1311,7 +1267,7 @@ func (x *BytesMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BytesMessage.ProtoReflect.Descriptor instead.
 func (*BytesMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{23}
+	return file_api_api_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *BytesMessage) GetValue() []byte {
@@ -1319,58 +1275,6 @@ func (x *BytesMessage) GetValue() []byte {
 		return x.Value
 	}
 	return nil
-}
-
-type TimeMessage struct {
-	state               protoimpl.MessageState `protogen:"open.v1"`
-	BeginInMilliseconds int64                  `protobuf:"varint,1,opt,name=beginInMilliseconds,proto3" json:"beginInMilliseconds,omitempty"`
-	EndInMilliseconds   int64                  `protobuf:"varint,2,opt,name=endInMilliseconds,proto3" json:"endInMilliseconds,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
-}
-
-func (x *TimeMessage) Reset() {
-	*x = TimeMessage{}
-	mi := &file_api_api_proto_msgTypes[24]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *TimeMessage) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*TimeMessage) ProtoMessage() {}
-
-func (x *TimeMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[24]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use TimeMessage.ProtoReflect.Descriptor instead.
-func (*TimeMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{24}
-}
-
-func (x *TimeMessage) GetBeginInMilliseconds() int64 {
-	if x != nil {
-		return x.BeginInMilliseconds
-	}
-	return 0
-}
-
-func (x *TimeMessage) GetEndInMilliseconds() int64 {
-	if x != nil {
-		return x.EndInMilliseconds
-	}
-	return 0
 }
 
 type BlockReq struct {
@@ -1383,7 +1287,7 @@ type BlockReq struct {
 
 func (x *BlockReq) Reset() {
 	*x = BlockReq{}
-	mi := &file_api_api_proto_msgTypes[25]
+	mi := &file_api_api_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1395,7 +1299,7 @@ func (x *BlockReq) String() string {
 func (*BlockReq) ProtoMessage() {}
 
 func (x *BlockReq) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[25]
+	mi := &file_api_api_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1408,7 +1312,7 @@ func (x *BlockReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlockReq.ProtoReflect.Descriptor instead.
 func (*BlockReq) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{25}
+	return file_api_api_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *BlockReq) GetIdOrNum() string {
@@ -1435,7 +1339,7 @@ type BlockLimit struct {
 
 func (x *BlockLimit) Reset() {
 	*x = BlockLimit{}
-	mi := &file_api_api_proto_msgTypes[26]
+	mi := &file_api_api_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1447,7 +1351,7 @@ func (x *BlockLimit) String() string {
 func (*BlockLimit) ProtoMessage() {}
 
 func (x *BlockLimit) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[26]
+	mi := &file_api_api_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1460,7 +1364,7 @@ func (x *BlockLimit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlockLimit.ProtoReflect.Descriptor instead.
 func (*BlockLimit) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{26}
+	return file_api_api_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *BlockLimit) GetStartNum() int64 {
@@ -1487,7 +1391,7 @@ type TransactionLimit struct {
 
 func (x *TransactionLimit) Reset() {
 	*x = TransactionLimit{}
-	mi := &file_api_api_proto_msgTypes[27]
+	mi := &file_api_api_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1499,7 +1403,7 @@ func (x *TransactionLimit) String() string {
 func (*TransactionLimit) ProtoMessage() {}
 
 func (x *TransactionLimit) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[27]
+	mi := &file_api_api_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1512,7 +1416,7 @@ func (x *TransactionLimit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransactionLimit.ProtoReflect.Descriptor instead.
 func (*TransactionLimit) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{27}
+	return file_api_api_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *TransactionLimit) GetTransactionId() []byte {
@@ -1525,126 +1429,6 @@ func (x *TransactionLimit) GetTransactionId() []byte {
 func (x *TransactionLimit) GetLimitNum() int64 {
 	if x != nil {
 		return x.LimitNum
-	}
-	return 0
-}
-
-type AccountPaginated struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Account       *core.Account          `protobuf:"bytes,1,opt,name=account,proto3" json:"account,omitempty"`
-	Offset        int64                  `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
-	Limit         int64                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AccountPaginated) Reset() {
-	*x = AccountPaginated{}
-	mi := &file_api_api_proto_msgTypes[28]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AccountPaginated) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AccountPaginated) ProtoMessage() {}
-
-func (x *AccountPaginated) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[28]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AccountPaginated.ProtoReflect.Descriptor instead.
-func (*AccountPaginated) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{28}
-}
-
-func (x *AccountPaginated) GetAccount() *core.Account {
-	if x != nil {
-		return x.Account
-	}
-	return nil
-}
-
-func (x *AccountPaginated) GetOffset() int64 {
-	if x != nil {
-		return x.Offset
-	}
-	return 0
-}
-
-func (x *AccountPaginated) GetLimit() int64 {
-	if x != nil {
-		return x.Limit
-	}
-	return 0
-}
-
-type TimePaginatedMessage struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	TimeMessage   *TimeMessage           `protobuf:"bytes,1,opt,name=timeMessage,proto3" json:"timeMessage,omitempty"`
-	Offset        int64                  `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
-	Limit         int64                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *TimePaginatedMessage) Reset() {
-	*x = TimePaginatedMessage{}
-	mi := &file_api_api_proto_msgTypes[29]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *TimePaginatedMessage) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*TimePaginatedMessage) ProtoMessage() {}
-
-func (x *TimePaginatedMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[29]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use TimePaginatedMessage.ProtoReflect.Descriptor instead.
-func (*TimePaginatedMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{29}
-}
-
-func (x *TimePaginatedMessage) GetTimeMessage() *TimeMessage {
-	if x != nil {
-		return x.TimeMessage
-	}
-	return nil
-}
-
-func (x *TimePaginatedMessage) GetOffset() int64 {
-	if x != nil {
-		return x.Offset
-	}
-	return 0
-}
-
-func (x *TimePaginatedMessage) GetLimit() int64 {
-	if x != nil {
-		return x.Limit
 	}
 	return 0
 }
@@ -1666,7 +1450,7 @@ type AccountNetMessage struct {
 
 func (x *AccountNetMessage) Reset() {
 	*x = AccountNetMessage{}
-	mi := &file_api_api_proto_msgTypes[30]
+	mi := &file_api_api_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1678,7 +1462,7 @@ func (x *AccountNetMessage) String() string {
 func (*AccountNetMessage) ProtoMessage() {}
 
 func (x *AccountNetMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[30]
+	mi := &file_api_api_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1691,7 +1475,7 @@ func (x *AccountNetMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountNetMessage.ProtoReflect.Descriptor instead.
 func (*AccountNetMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{30}
+	return file_api_api_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *AccountNetMessage) GetFreeNetUsed() int64 {
@@ -1775,7 +1559,7 @@ type AccountResourceMessage struct {
 
 func (x *AccountResourceMessage) Reset() {
 	*x = AccountResourceMessage{}
-	mi := &file_api_api_proto_msgTypes[31]
+	mi := &file_api_api_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1787,7 +1571,7 @@ func (x *AccountResourceMessage) String() string {
 func (*AccountResourceMessage) ProtoMessage() {}
 
 func (x *AccountResourceMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[31]
+	mi := &file_api_api_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1800,7 +1584,7 @@ func (x *AccountResourceMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountResourceMessage.ProtoReflect.Descriptor instead.
 func (*AccountResourceMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{31}
+	return file_api_api_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *AccountResourceMessage) GetFreeNetUsed() int64 {
@@ -1932,7 +1716,7 @@ type PaginatedMessage struct {
 
 func (x *PaginatedMessage) Reset() {
 	*x = PaginatedMessage{}
-	mi := &file_api_api_proto_msgTypes[32]
+	mi := &file_api_api_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1944,7 +1728,7 @@ func (x *PaginatedMessage) String() string {
 func (*PaginatedMessage) ProtoMessage() {}
 
 func (x *PaginatedMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[32]
+	mi := &file_api_api_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1957,7 +1741,7 @@ func (x *PaginatedMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaginatedMessage.ProtoReflect.Descriptor instead.
 func (*PaginatedMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{32}
+	return file_api_api_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *PaginatedMessage) GetOffset() int64 {
@@ -1990,7 +1774,7 @@ type TransactionExtention struct {
 
 func (x *TransactionExtention) Reset() {
 	*x = TransactionExtention{}
-	mi := &file_api_api_proto_msgTypes[33]
+	mi := &file_api_api_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2002,7 +1786,7 @@ func (x *TransactionExtention) String() string {
 func (*TransactionExtention) ProtoMessage() {}
 
 func (x *TransactionExtention) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[33]
+	mi := &file_api_api_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2015,7 +1799,7 @@ func (x *TransactionExtention) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransactionExtention.ProtoReflect.Descriptor instead.
 func (*TransactionExtention) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{33}
+	return file_api_api_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *TransactionExtention) GetTransaction() *core.Transaction {
@@ -2084,7 +1868,7 @@ type EstimateEnergyMessage struct {
 
 func (x *EstimateEnergyMessage) Reset() {
 	*x = EstimateEnergyMessage{}
-	mi := &file_api_api_proto_msgTypes[34]
+	mi := &file_api_api_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2096,7 +1880,7 @@ func (x *EstimateEnergyMessage) String() string {
 func (*EstimateEnergyMessage) ProtoMessage() {}
 
 func (x *EstimateEnergyMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[34]
+	mi := &file_api_api_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2109,7 +1893,7 @@ func (x *EstimateEnergyMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EstimateEnergyMessage.ProtoReflect.Descriptor instead.
 func (*EstimateEnergyMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{34}
+	return file_api_api_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *EstimateEnergyMessage) GetResult() *Return {
@@ -2137,7 +1921,7 @@ type BlockExtention struct {
 
 func (x *BlockExtention) Reset() {
 	*x = BlockExtention{}
-	mi := &file_api_api_proto_msgTypes[35]
+	mi := &file_api_api_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2149,7 +1933,7 @@ func (x *BlockExtention) String() string {
 func (*BlockExtention) ProtoMessage() {}
 
 func (x *BlockExtention) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[35]
+	mi := &file_api_api_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2162,7 +1946,7 @@ func (x *BlockExtention) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlockExtention.ProtoReflect.Descriptor instead.
 func (*BlockExtention) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{35}
+	return file_api_api_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *BlockExtention) GetTransactions() []*TransactionExtention {
@@ -2195,7 +1979,7 @@ type BlockListExtention struct {
 
 func (x *BlockListExtention) Reset() {
 	*x = BlockListExtention{}
-	mi := &file_api_api_proto_msgTypes[36]
+	mi := &file_api_api_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2207,7 +1991,7 @@ func (x *BlockListExtention) String() string {
 func (*BlockListExtention) ProtoMessage() {}
 
 func (x *BlockListExtention) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[36]
+	mi := &file_api_api_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2220,56 +2004,12 @@ func (x *BlockListExtention) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlockListExtention.ProtoReflect.Descriptor instead.
 func (*BlockListExtention) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{36}
+	return file_api_api_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *BlockListExtention) GetBlock() []*BlockExtention {
 	if x != nil {
 		return x.Block
-	}
-	return nil
-}
-
-type TransactionListExtention struct {
-	state         protoimpl.MessageState  `protogen:"open.v1"`
-	Transaction   []*TransactionExtention `protobuf:"bytes,1,rep,name=transaction,proto3" json:"transaction,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *TransactionListExtention) Reset() {
-	*x = TransactionListExtention{}
-	mi := &file_api_api_proto_msgTypes[37]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *TransactionListExtention) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*TransactionListExtention) ProtoMessage() {}
-
-func (x *TransactionListExtention) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[37]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use TransactionListExtention.ProtoReflect.Descriptor instead.
-func (*TransactionListExtention) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{37}
-}
-
-func (x *TransactionListExtention) GetTransaction() []*TransactionExtention {
-	if x != nil {
-		return x.Transaction
 	}
 	return nil
 }
@@ -2284,7 +2024,7 @@ type BlockIncrementalMerkleTree struct {
 
 func (x *BlockIncrementalMerkleTree) Reset() {
 	*x = BlockIncrementalMerkleTree{}
-	mi := &file_api_api_proto_msgTypes[38]
+	mi := &file_api_api_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2296,7 +2036,7 @@ func (x *BlockIncrementalMerkleTree) String() string {
 func (*BlockIncrementalMerkleTree) ProtoMessage() {}
 
 func (x *BlockIncrementalMerkleTree) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[38]
+	mi := &file_api_api_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2309,7 +2049,7 @@ func (x *BlockIncrementalMerkleTree) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlockIncrementalMerkleTree.ProtoReflect.Descriptor instead.
 func (*BlockIncrementalMerkleTree) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{38}
+	return file_api_api_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *BlockIncrementalMerkleTree) GetNumber() int64 {
@@ -2339,7 +2079,7 @@ type TransactionSignWeight struct {
 
 func (x *TransactionSignWeight) Reset() {
 	*x = TransactionSignWeight{}
-	mi := &file_api_api_proto_msgTypes[39]
+	mi := &file_api_api_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2351,7 +2091,7 @@ func (x *TransactionSignWeight) String() string {
 func (*TransactionSignWeight) ProtoMessage() {}
 
 func (x *TransactionSignWeight) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[39]
+	mi := &file_api_api_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2364,7 +2104,7 @@ func (x *TransactionSignWeight) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransactionSignWeight.ProtoReflect.Descriptor instead.
 func (*TransactionSignWeight) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{39}
+	return file_api_api_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *TransactionSignWeight) GetPermission() *core.Permission {
@@ -2413,7 +2153,7 @@ type TransactionApprovedList struct {
 
 func (x *TransactionApprovedList) Reset() {
 	*x = TransactionApprovedList{}
-	mi := &file_api_api_proto_msgTypes[40]
+	mi := &file_api_api_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2425,7 +2165,7 @@ func (x *TransactionApprovedList) String() string {
 func (*TransactionApprovedList) ProtoMessage() {}
 
 func (x *TransactionApprovedList) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[40]
+	mi := &file_api_api_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2438,7 +2178,7 @@ func (x *TransactionApprovedList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransactionApprovedList.ProtoReflect.Descriptor instead.
 func (*TransactionApprovedList) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{40}
+	return file_api_api_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *TransactionApprovedList) GetApprovedList() [][]byte {
@@ -2473,7 +2213,7 @@ type IvkDecryptParameters struct {
 
 func (x *IvkDecryptParameters) Reset() {
 	*x = IvkDecryptParameters{}
-	mi := &file_api_api_proto_msgTypes[41]
+	mi := &file_api_api_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2485,7 +2225,7 @@ func (x *IvkDecryptParameters) String() string {
 func (*IvkDecryptParameters) ProtoMessage() {}
 
 func (x *IvkDecryptParameters) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[41]
+	mi := &file_api_api_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2498,7 +2238,7 @@ func (x *IvkDecryptParameters) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IvkDecryptParameters.ProtoReflect.Descriptor instead.
 func (*IvkDecryptParameters) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{41}
+	return file_api_api_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *IvkDecryptParameters) GetStartBlockIndex() int64 {
@@ -2535,7 +2275,7 @@ type IvkDecryptAndMarkParameters struct {
 
 func (x *IvkDecryptAndMarkParameters) Reset() {
 	*x = IvkDecryptAndMarkParameters{}
-	mi := &file_api_api_proto_msgTypes[42]
+	mi := &file_api_api_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2547,7 +2287,7 @@ func (x *IvkDecryptAndMarkParameters) String() string {
 func (*IvkDecryptAndMarkParameters) ProtoMessage() {}
 
 func (x *IvkDecryptAndMarkParameters) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[42]
+	mi := &file_api_api_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2560,7 +2300,7 @@ func (x *IvkDecryptAndMarkParameters) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IvkDecryptAndMarkParameters.ProtoReflect.Descriptor instead.
 func (*IvkDecryptAndMarkParameters) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{42}
+	return file_api_api_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *IvkDecryptAndMarkParameters) GetStartBlockIndex() int64 {
@@ -2609,7 +2349,7 @@ type OvkDecryptParameters struct {
 
 func (x *OvkDecryptParameters) Reset() {
 	*x = OvkDecryptParameters{}
-	mi := &file_api_api_proto_msgTypes[43]
+	mi := &file_api_api_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2621,7 +2361,7 @@ func (x *OvkDecryptParameters) String() string {
 func (*OvkDecryptParameters) ProtoMessage() {}
 
 func (x *OvkDecryptParameters) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[43]
+	mi := &file_api_api_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2634,7 +2374,7 @@ func (x *OvkDecryptParameters) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OvkDecryptParameters.ProtoReflect.Descriptor instead.
 func (*OvkDecryptParameters) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{43}
+	return file_api_api_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *OvkDecryptParameters) GetStartBlockIndex() int64 {
@@ -2667,7 +2407,7 @@ type DecryptNotes struct {
 
 func (x *DecryptNotes) Reset() {
 	*x = DecryptNotes{}
-	mi := &file_api_api_proto_msgTypes[44]
+	mi := &file_api_api_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2679,7 +2419,7 @@ func (x *DecryptNotes) String() string {
 func (*DecryptNotes) ProtoMessage() {}
 
 func (x *DecryptNotes) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[44]
+	mi := &file_api_api_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2692,7 +2432,7 @@ func (x *DecryptNotes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecryptNotes.ProtoReflect.Descriptor instead.
 func (*DecryptNotes) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{44}
+	return file_api_api_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *DecryptNotes) GetNoteTxs() []*DecryptNotes_NoteTx {
@@ -2711,7 +2451,7 @@ type DecryptNotesMarked struct {
 
 func (x *DecryptNotesMarked) Reset() {
 	*x = DecryptNotesMarked{}
-	mi := &file_api_api_proto_msgTypes[45]
+	mi := &file_api_api_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2723,7 +2463,7 @@ func (x *DecryptNotesMarked) String() string {
 func (*DecryptNotesMarked) ProtoMessage() {}
 
 func (x *DecryptNotesMarked) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[45]
+	mi := &file_api_api_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2736,7 +2476,7 @@ func (x *DecryptNotesMarked) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecryptNotesMarked.ProtoReflect.Descriptor instead.
 func (*DecryptNotesMarked) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{45}
+	return file_api_api_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *DecryptNotesMarked) GetNoteTxs() []*DecryptNotesMarked_NoteTx {
@@ -2758,7 +2498,7 @@ type Note struct {
 
 func (x *Note) Reset() {
 	*x = Note{}
-	mi := &file_api_api_proto_msgTypes[46]
+	mi := &file_api_api_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2770,7 +2510,7 @@ func (x *Note) String() string {
 func (*Note) ProtoMessage() {}
 
 func (x *Note) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[46]
+	mi := &file_api_api_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2783,7 +2523,7 @@ func (x *Note) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Note.ProtoReflect.Descriptor instead.
 func (*Note) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{46}
+	return file_api_api_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *Note) GetValue() int64 {
@@ -2826,7 +2566,7 @@ type SpendNote struct {
 
 func (x *SpendNote) Reset() {
 	*x = SpendNote{}
-	mi := &file_api_api_proto_msgTypes[47]
+	mi := &file_api_api_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2838,7 +2578,7 @@ func (x *SpendNote) String() string {
 func (*SpendNote) ProtoMessage() {}
 
 func (x *SpendNote) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[47]
+	mi := &file_api_api_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2851,7 +2591,7 @@ func (x *SpendNote) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SpendNote.ProtoReflect.Descriptor instead.
 func (*SpendNote) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{47}
+	return file_api_api_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *SpendNote) GetNote() *Note {
@@ -2891,7 +2631,7 @@ type ReceiveNote struct {
 
 func (x *ReceiveNote) Reset() {
 	*x = ReceiveNote{}
-	mi := &file_api_api_proto_msgTypes[48]
+	mi := &file_api_api_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2903,7 +2643,7 @@ func (x *ReceiveNote) String() string {
 func (*ReceiveNote) ProtoMessage() {}
 
 func (x *ReceiveNote) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[48]
+	mi := &file_api_api_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2916,7 +2656,7 @@ func (x *ReceiveNote) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReceiveNote.ProtoReflect.Descriptor instead.
 func (*ReceiveNote) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{48}
+	return file_api_api_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ReceiveNote) GetNote() *Note {
@@ -2944,7 +2684,7 @@ type PrivateParameters struct {
 
 func (x *PrivateParameters) Reset() {
 	*x = PrivateParameters{}
-	mi := &file_api_api_proto_msgTypes[49]
+	mi := &file_api_api_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2956,7 +2696,7 @@ func (x *PrivateParameters) String() string {
 func (*PrivateParameters) ProtoMessage() {}
 
 func (x *PrivateParameters) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[49]
+	mi := &file_api_api_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2969,7 +2709,7 @@ func (x *PrivateParameters) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrivateParameters.ProtoReflect.Descriptor instead.
 func (*PrivateParameters) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{49}
+	return file_api_api_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *PrivateParameters) GetTransparentFromAddress() []byte {
@@ -3060,7 +2800,7 @@ type PrivateParametersWithoutAsk struct {
 
 func (x *PrivateParametersWithoutAsk) Reset() {
 	*x = PrivateParametersWithoutAsk{}
-	mi := &file_api_api_proto_msgTypes[50]
+	mi := &file_api_api_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3072,7 +2812,7 @@ func (x *PrivateParametersWithoutAsk) String() string {
 func (*PrivateParametersWithoutAsk) ProtoMessage() {}
 
 func (x *PrivateParametersWithoutAsk) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[50]
+	mi := &file_api_api_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3085,7 +2825,7 @@ func (x *PrivateParametersWithoutAsk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrivateParametersWithoutAsk.ProtoReflect.Descriptor instead.
 func (*PrivateParametersWithoutAsk) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{50}
+	return file_api_api_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *PrivateParametersWithoutAsk) GetTransparentFromAddress() []byte {
@@ -3169,7 +2909,7 @@ type SpendAuthSigParameters struct {
 
 func (x *SpendAuthSigParameters) Reset() {
 	*x = SpendAuthSigParameters{}
-	mi := &file_api_api_proto_msgTypes[51]
+	mi := &file_api_api_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3181,7 +2921,7 @@ func (x *SpendAuthSigParameters) String() string {
 func (*SpendAuthSigParameters) ProtoMessage() {}
 
 func (x *SpendAuthSigParameters) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[51]
+	mi := &file_api_api_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3194,7 +2934,7 @@ func (x *SpendAuthSigParameters) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SpendAuthSigParameters.ProtoReflect.Descriptor instead.
 func (*SpendAuthSigParameters) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{51}
+	return file_api_api_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *SpendAuthSigParameters) GetAsk() []byte {
@@ -3230,7 +2970,7 @@ type NfParameters struct {
 
 func (x *NfParameters) Reset() {
 	*x = NfParameters{}
-	mi := &file_api_api_proto_msgTypes[52]
+	mi := &file_api_api_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3242,7 +2982,7 @@ func (x *NfParameters) String() string {
 func (*NfParameters) ProtoMessage() {}
 
 func (x *NfParameters) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[52]
+	mi := &file_api_api_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3255,7 +2995,7 @@ func (x *NfParameters) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NfParameters.ProtoReflect.Descriptor instead.
 func (*NfParameters) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{52}
+	return file_api_api_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *NfParameters) GetNote() *Note {
@@ -3297,7 +3037,7 @@ type ExpandedSpendingKeyMessage struct {
 
 func (x *ExpandedSpendingKeyMessage) Reset() {
 	*x = ExpandedSpendingKeyMessage{}
-	mi := &file_api_api_proto_msgTypes[53]
+	mi := &file_api_api_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3309,7 +3049,7 @@ func (x *ExpandedSpendingKeyMessage) String() string {
 func (*ExpandedSpendingKeyMessage) ProtoMessage() {}
 
 func (x *ExpandedSpendingKeyMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[53]
+	mi := &file_api_api_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3322,7 +3062,7 @@ func (x *ExpandedSpendingKeyMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExpandedSpendingKeyMessage.ProtoReflect.Descriptor instead.
 func (*ExpandedSpendingKeyMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{53}
+	return file_api_api_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ExpandedSpendingKeyMessage) GetAsk() []byte {
@@ -3356,7 +3096,7 @@ type ViewingKeyMessage struct {
 
 func (x *ViewingKeyMessage) Reset() {
 	*x = ViewingKeyMessage{}
-	mi := &file_api_api_proto_msgTypes[54]
+	mi := &file_api_api_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3368,7 +3108,7 @@ func (x *ViewingKeyMessage) String() string {
 func (*ViewingKeyMessage) ProtoMessage() {}
 
 func (x *ViewingKeyMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[54]
+	mi := &file_api_api_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3381,7 +3121,7 @@ func (x *ViewingKeyMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ViewingKeyMessage.ProtoReflect.Descriptor instead.
 func (*ViewingKeyMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{54}
+	return file_api_api_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ViewingKeyMessage) GetAk() []byte {
@@ -3407,7 +3147,7 @@ type IncomingViewingKeyMessage struct {
 
 func (x *IncomingViewingKeyMessage) Reset() {
 	*x = IncomingViewingKeyMessage{}
-	mi := &file_api_api_proto_msgTypes[55]
+	mi := &file_api_api_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3419,7 +3159,7 @@ func (x *IncomingViewingKeyMessage) String() string {
 func (*IncomingViewingKeyMessage) ProtoMessage() {}
 
 func (x *IncomingViewingKeyMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[55]
+	mi := &file_api_api_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3432,7 +3172,7 @@ func (x *IncomingViewingKeyMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IncomingViewingKeyMessage.ProtoReflect.Descriptor instead.
 func (*IncomingViewingKeyMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{55}
+	return file_api_api_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *IncomingViewingKeyMessage) GetIvk() []byte {
@@ -3451,7 +3191,7 @@ type DiversifierMessage struct {
 
 func (x *DiversifierMessage) Reset() {
 	*x = DiversifierMessage{}
-	mi := &file_api_api_proto_msgTypes[56]
+	mi := &file_api_api_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3463,7 +3203,7 @@ func (x *DiversifierMessage) String() string {
 func (*DiversifierMessage) ProtoMessage() {}
 
 func (x *DiversifierMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[56]
+	mi := &file_api_api_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3476,7 +3216,7 @@ func (x *DiversifierMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiversifierMessage.ProtoReflect.Descriptor instead.
 func (*DiversifierMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{56}
+	return file_api_api_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *DiversifierMessage) GetD() []byte {
@@ -3496,7 +3236,7 @@ type IncomingViewingKeyDiversifierMessage struct {
 
 func (x *IncomingViewingKeyDiversifierMessage) Reset() {
 	*x = IncomingViewingKeyDiversifierMessage{}
-	mi := &file_api_api_proto_msgTypes[57]
+	mi := &file_api_api_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3508,7 +3248,7 @@ func (x *IncomingViewingKeyDiversifierMessage) String() string {
 func (*IncomingViewingKeyDiversifierMessage) ProtoMessage() {}
 
 func (x *IncomingViewingKeyDiversifierMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[57]
+	mi := &file_api_api_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3521,7 +3261,7 @@ func (x *IncomingViewingKeyDiversifierMessage) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use IncomingViewingKeyDiversifierMessage.ProtoReflect.Descriptor instead.
 func (*IncomingViewingKeyDiversifierMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{57}
+	return file_api_api_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *IncomingViewingKeyDiversifierMessage) GetIvk() *IncomingViewingKeyMessage {
@@ -3549,7 +3289,7 @@ type PaymentAddressMessage struct {
 
 func (x *PaymentAddressMessage) Reset() {
 	*x = PaymentAddressMessage{}
-	mi := &file_api_api_proto_msgTypes[58]
+	mi := &file_api_api_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3561,7 +3301,7 @@ func (x *PaymentAddressMessage) String() string {
 func (*PaymentAddressMessage) ProtoMessage() {}
 
 func (x *PaymentAddressMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[58]
+	mi := &file_api_api_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3574,7 +3314,7 @@ func (x *PaymentAddressMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaymentAddressMessage.ProtoReflect.Descriptor instead.
 func (*PaymentAddressMessage) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{58}
+	return file_api_api_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *PaymentAddressMessage) GetD() *DiversifierMessage {
@@ -3616,7 +3356,7 @@ type ShieldedAddressInfo struct {
 
 func (x *ShieldedAddressInfo) Reset() {
 	*x = ShieldedAddressInfo{}
-	mi := &file_api_api_proto_msgTypes[59]
+	mi := &file_api_api_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3628,7 +3368,7 @@ func (x *ShieldedAddressInfo) String() string {
 func (*ShieldedAddressInfo) ProtoMessage() {}
 
 func (x *ShieldedAddressInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[59]
+	mi := &file_api_api_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3641,7 +3381,7 @@ func (x *ShieldedAddressInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShieldedAddressInfo.ProtoReflect.Descriptor instead.
 func (*ShieldedAddressInfo) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{59}
+	return file_api_api_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *ShieldedAddressInfo) GetSk() []byte {
@@ -3727,7 +3467,7 @@ type NoteParameters struct {
 
 func (x *NoteParameters) Reset() {
 	*x = NoteParameters{}
-	mi := &file_api_api_proto_msgTypes[60]
+	mi := &file_api_api_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3739,7 +3479,7 @@ func (x *NoteParameters) String() string {
 func (*NoteParameters) ProtoMessage() {}
 
 func (x *NoteParameters) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[60]
+	mi := &file_api_api_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3752,7 +3492,7 @@ func (x *NoteParameters) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NoteParameters.ProtoReflect.Descriptor instead.
 func (*NoteParameters) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{60}
+	return file_api_api_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *NoteParameters) GetAk() []byte {
@@ -3800,7 +3540,7 @@ type SpendResult struct {
 
 func (x *SpendResult) Reset() {
 	*x = SpendResult{}
-	mi := &file_api_api_proto_msgTypes[61]
+	mi := &file_api_api_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3812,7 +3552,7 @@ func (x *SpendResult) String() string {
 func (*SpendResult) ProtoMessage() {}
 
 func (x *SpendResult) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[61]
+	mi := &file_api_api_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3825,7 +3565,7 @@ func (x *SpendResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SpendResult.ProtoReflect.Descriptor instead.
 func (*SpendResult) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{61}
+	return file_api_api_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *SpendResult) GetResult() bool {
@@ -3851,7 +3591,7 @@ type TransactionInfoList struct {
 
 func (x *TransactionInfoList) Reset() {
 	*x = TransactionInfoList{}
-	mi := &file_api_api_proto_msgTypes[62]
+	mi := &file_api_api_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3863,7 +3603,7 @@ func (x *TransactionInfoList) String() string {
 func (*TransactionInfoList) ProtoMessage() {}
 
 func (x *TransactionInfoList) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[62]
+	mi := &file_api_api_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3876,7 +3616,7 @@ func (x *TransactionInfoList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransactionInfoList.ProtoReflect.Descriptor instead.
 func (*TransactionInfoList) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{62}
+	return file_api_api_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *TransactionInfoList) GetTransactionInfo() []*core.TransactionInfo {
@@ -3899,7 +3639,7 @@ type SpendNoteTRC20 struct {
 
 func (x *SpendNoteTRC20) Reset() {
 	*x = SpendNoteTRC20{}
-	mi := &file_api_api_proto_msgTypes[63]
+	mi := &file_api_api_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3911,7 +3651,7 @@ func (x *SpendNoteTRC20) String() string {
 func (*SpendNoteTRC20) ProtoMessage() {}
 
 func (x *SpendNoteTRC20) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[63]
+	mi := &file_api_api_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3924,7 +3664,7 @@ func (x *SpendNoteTRC20) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SpendNoteTRC20.ProtoReflect.Descriptor instead.
 func (*SpendNoteTRC20) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{63}
+	return file_api_api_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *SpendNoteTRC20) GetNote() *Note {
@@ -3979,7 +3719,7 @@ type PrivateShieldedTRC20Parameters struct {
 
 func (x *PrivateShieldedTRC20Parameters) Reset() {
 	*x = PrivateShieldedTRC20Parameters{}
-	mi := &file_api_api_proto_msgTypes[64]
+	mi := &file_api_api_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3991,7 +3731,7 @@ func (x *PrivateShieldedTRC20Parameters) String() string {
 func (*PrivateShieldedTRC20Parameters) ProtoMessage() {}
 
 func (x *PrivateShieldedTRC20Parameters) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[64]
+	mi := &file_api_api_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4004,7 +3744,7 @@ func (x *PrivateShieldedTRC20Parameters) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrivateShieldedTRC20Parameters.ProtoReflect.Descriptor instead.
 func (*PrivateShieldedTRC20Parameters) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{64}
+	return file_api_api_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *PrivateShieldedTRC20Parameters) GetAsk() []byte {
@@ -4087,7 +3827,7 @@ type PrivateShieldedTRC20ParametersWithoutAsk struct {
 
 func (x *PrivateShieldedTRC20ParametersWithoutAsk) Reset() {
 	*x = PrivateShieldedTRC20ParametersWithoutAsk{}
-	mi := &file_api_api_proto_msgTypes[65]
+	mi := &file_api_api_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4099,7 +3839,7 @@ func (x *PrivateShieldedTRC20ParametersWithoutAsk) String() string {
 func (*PrivateShieldedTRC20ParametersWithoutAsk) ProtoMessage() {}
 
 func (x *PrivateShieldedTRC20ParametersWithoutAsk) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[65]
+	mi := &file_api_api_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4112,7 +3852,7 @@ func (x *PrivateShieldedTRC20ParametersWithoutAsk) ProtoReflect() protoreflect.M
 
 // Deprecated: Use PrivateShieldedTRC20ParametersWithoutAsk.ProtoReflect.Descriptor instead.
 func (*PrivateShieldedTRC20ParametersWithoutAsk) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{65}
+	return file_api_api_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *PrivateShieldedTRC20ParametersWithoutAsk) GetAk() []byte {
@@ -4192,7 +3932,7 @@ type ShieldedTRC20Parameters struct {
 
 func (x *ShieldedTRC20Parameters) Reset() {
 	*x = ShieldedTRC20Parameters{}
-	mi := &file_api_api_proto_msgTypes[66]
+	mi := &file_api_api_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4204,7 +3944,7 @@ func (x *ShieldedTRC20Parameters) String() string {
 func (*ShieldedTRC20Parameters) ProtoMessage() {}
 
 func (x *ShieldedTRC20Parameters) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[66]
+	mi := &file_api_api_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4217,7 +3957,7 @@ func (x *ShieldedTRC20Parameters) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShieldedTRC20Parameters.ProtoReflect.Descriptor instead.
 func (*ShieldedTRC20Parameters) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{66}
+	return file_api_api_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *ShieldedTRC20Parameters) GetSpendDescription() []*core.SpendDescription {
@@ -4278,7 +4018,7 @@ type IvkDecryptTRC20Parameters struct {
 
 func (x *IvkDecryptTRC20Parameters) Reset() {
 	*x = IvkDecryptTRC20Parameters{}
-	mi := &file_api_api_proto_msgTypes[67]
+	mi := &file_api_api_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4290,7 +4030,7 @@ func (x *IvkDecryptTRC20Parameters) String() string {
 func (*IvkDecryptTRC20Parameters) ProtoMessage() {}
 
 func (x *IvkDecryptTRC20Parameters) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[67]
+	mi := &file_api_api_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4303,7 +4043,7 @@ func (x *IvkDecryptTRC20Parameters) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IvkDecryptTRC20Parameters.ProtoReflect.Descriptor instead.
 func (*IvkDecryptTRC20Parameters) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{67}
+	return file_api_api_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *IvkDecryptTRC20Parameters) GetStartBlockIndex() int64 {
@@ -4370,7 +4110,7 @@ type OvkDecryptTRC20Parameters struct {
 
 func (x *OvkDecryptTRC20Parameters) Reset() {
 	*x = OvkDecryptTRC20Parameters{}
-	mi := &file_api_api_proto_msgTypes[68]
+	mi := &file_api_api_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4382,7 +4122,7 @@ func (x *OvkDecryptTRC20Parameters) String() string {
 func (*OvkDecryptTRC20Parameters) ProtoMessage() {}
 
 func (x *OvkDecryptTRC20Parameters) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[68]
+	mi := &file_api_api_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4395,7 +4135,7 @@ func (x *OvkDecryptTRC20Parameters) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OvkDecryptTRC20Parameters.ProtoReflect.Descriptor instead.
 func (*OvkDecryptTRC20Parameters) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{68}
+	return file_api_api_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *OvkDecryptTRC20Parameters) GetStartBlockIndex() int64 {
@@ -4443,7 +4183,7 @@ type DecryptNotesTRC20 struct {
 
 func (x *DecryptNotesTRC20) Reset() {
 	*x = DecryptNotesTRC20{}
-	mi := &file_api_api_proto_msgTypes[69]
+	mi := &file_api_api_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4455,7 +4195,7 @@ func (x *DecryptNotesTRC20) String() string {
 func (*DecryptNotesTRC20) ProtoMessage() {}
 
 func (x *DecryptNotesTRC20) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[69]
+	mi := &file_api_api_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4468,7 +4208,7 @@ func (x *DecryptNotesTRC20) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecryptNotesTRC20.ProtoReflect.Descriptor instead.
 func (*DecryptNotesTRC20) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{69}
+	return file_api_api_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *DecryptNotesTRC20) GetNoteTxs() []*DecryptNotesTRC20_NoteTx {
@@ -4491,7 +4231,7 @@ type NfTRC20Parameters struct {
 
 func (x *NfTRC20Parameters) Reset() {
 	*x = NfTRC20Parameters{}
-	mi := &file_api_api_proto_msgTypes[70]
+	mi := &file_api_api_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4503,7 +4243,7 @@ func (x *NfTRC20Parameters) String() string {
 func (*NfTRC20Parameters) ProtoMessage() {}
 
 func (x *NfTRC20Parameters) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[70]
+	mi := &file_api_api_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4516,7 +4256,7 @@ func (x *NfTRC20Parameters) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NfTRC20Parameters.ProtoReflect.Descriptor instead.
 func (*NfTRC20Parameters) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{70}
+	return file_api_api_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *NfTRC20Parameters) GetNote() *Note {
@@ -4563,7 +4303,7 @@ type NullifierResult struct {
 
 func (x *NullifierResult) Reset() {
 	*x = NullifierResult{}
-	mi := &file_api_api_proto_msgTypes[71]
+	mi := &file_api_api_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4575,7 +4315,7 @@ func (x *NullifierResult) String() string {
 func (*NullifierResult) ProtoMessage() {}
 
 func (x *NullifierResult) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[71]
+	mi := &file_api_api_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4588,7 +4328,7 @@ func (x *NullifierResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NullifierResult.ProtoReflect.Descriptor instead.
 func (*NullifierResult) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{71}
+	return file_api_api_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *NullifierResult) GetIsSpent() bool {
@@ -4610,7 +4350,7 @@ type ShieldedTRC20TriggerContractParameters struct {
 
 func (x *ShieldedTRC20TriggerContractParameters) Reset() {
 	*x = ShieldedTRC20TriggerContractParameters{}
-	mi := &file_api_api_proto_msgTypes[72]
+	mi := &file_api_api_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4622,7 +4362,7 @@ func (x *ShieldedTRC20TriggerContractParameters) String() string {
 func (*ShieldedTRC20TriggerContractParameters) ProtoMessage() {}
 
 func (x *ShieldedTRC20TriggerContractParameters) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[72]
+	mi := &file_api_api_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4635,7 +4375,7 @@ func (x *ShieldedTRC20TriggerContractParameters) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use ShieldedTRC20TriggerContractParameters.ProtoReflect.Descriptor instead.
 func (*ShieldedTRC20TriggerContractParameters) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{72}
+	return file_api_api_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *ShieldedTRC20TriggerContractParameters) GetShielded_TRC20_Parameters() *ShieldedTRC20Parameters {
@@ -4676,7 +4416,7 @@ type TransactionSignWeight_Result struct {
 
 func (x *TransactionSignWeight_Result) Reset() {
 	*x = TransactionSignWeight_Result{}
-	mi := &file_api_api_proto_msgTypes[77]
+	mi := &file_api_api_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4688,7 +4428,7 @@ func (x *TransactionSignWeight_Result) String() string {
 func (*TransactionSignWeight_Result) ProtoMessage() {}
 
 func (x *TransactionSignWeight_Result) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[77]
+	mi := &file_api_api_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4701,7 +4441,7 @@ func (x *TransactionSignWeight_Result) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransactionSignWeight_Result.ProtoReflect.Descriptor instead.
 func (*TransactionSignWeight_Result) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{39, 0}
+	return file_api_api_proto_rawDescGZIP(), []int{34, 0}
 }
 
 func (x *TransactionSignWeight_Result) GetCode() TransactionSignWeight_ResultResponseCode {
@@ -4728,7 +4468,7 @@ type TransactionApprovedList_Result struct {
 
 func (x *TransactionApprovedList_Result) Reset() {
 	*x = TransactionApprovedList_Result{}
-	mi := &file_api_api_proto_msgTypes[78]
+	mi := &file_api_api_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4740,7 +4480,7 @@ func (x *TransactionApprovedList_Result) String() string {
 func (*TransactionApprovedList_Result) ProtoMessage() {}
 
 func (x *TransactionApprovedList_Result) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[78]
+	mi := &file_api_api_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4753,7 +4493,7 @@ func (x *TransactionApprovedList_Result) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransactionApprovedList_Result.ProtoReflect.Descriptor instead.
 func (*TransactionApprovedList_Result) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{40, 0}
+	return file_api_api_proto_rawDescGZIP(), []int{35, 0}
 }
 
 func (x *TransactionApprovedList_Result) GetCode() TransactionApprovedList_ResultResponseCode {
@@ -4781,7 +4521,7 @@ type DecryptNotes_NoteTx struct {
 
 func (x *DecryptNotes_NoteTx) Reset() {
 	*x = DecryptNotes_NoteTx{}
-	mi := &file_api_api_proto_msgTypes[79]
+	mi := &file_api_api_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4793,7 +4533,7 @@ func (x *DecryptNotes_NoteTx) String() string {
 func (*DecryptNotes_NoteTx) ProtoMessage() {}
 
 func (x *DecryptNotes_NoteTx) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[79]
+	mi := &file_api_api_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4806,7 +4546,7 @@ func (x *DecryptNotes_NoteTx) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecryptNotes_NoteTx.ProtoReflect.Descriptor instead.
 func (*DecryptNotes_NoteTx) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{44, 0}
+	return file_api_api_proto_rawDescGZIP(), []int{39, 0}
 }
 
 func (x *DecryptNotes_NoteTx) GetNote() *Note {
@@ -4842,7 +4582,7 @@ type DecryptNotesMarked_NoteTx struct {
 
 func (x *DecryptNotesMarked_NoteTx) Reset() {
 	*x = DecryptNotesMarked_NoteTx{}
-	mi := &file_api_api_proto_msgTypes[80]
+	mi := &file_api_api_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4854,7 +4594,7 @@ func (x *DecryptNotesMarked_NoteTx) String() string {
 func (*DecryptNotesMarked_NoteTx) ProtoMessage() {}
 
 func (x *DecryptNotesMarked_NoteTx) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[80]
+	mi := &file_api_api_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4867,7 +4607,7 @@ func (x *DecryptNotesMarked_NoteTx) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecryptNotesMarked_NoteTx.ProtoReflect.Descriptor instead.
 func (*DecryptNotesMarked_NoteTx) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{45, 0}
+	return file_api_api_proto_rawDescGZIP(), []int{40, 0}
 }
 
 func (x *DecryptNotesMarked_NoteTx) GetNote() *Note {
@@ -4913,7 +4653,7 @@ type DecryptNotesTRC20_NoteTx struct {
 
 func (x *DecryptNotesTRC20_NoteTx) Reset() {
 	*x = DecryptNotesTRC20_NoteTx{}
-	mi := &file_api_api_proto_msgTypes[81]
+	mi := &file_api_api_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4925,7 +4665,7 @@ func (x *DecryptNotesTRC20_NoteTx) String() string {
 func (*DecryptNotesTRC20_NoteTx) ProtoMessage() {}
 
 func (x *DecryptNotesTRC20_NoteTx) ProtoReflect() protoreflect.Message {
-	mi := &file_api_api_proto_msgTypes[81]
+	mi := &file_api_api_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4938,7 +4678,7 @@ func (x *DecryptNotesTRC20_NoteTx) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecryptNotesTRC20_NoteTx.ProtoReflect.Descriptor instead.
 func (*DecryptNotesTRC20_NoteTx) Descriptor() ([]byte, []int) {
-	return file_api_api_proto_rawDescGZIP(), []int{69, 0}
+	return file_api_api_proto_rawDescGZIP(), []int{64, 0}
 }
 
 func (x *DecryptNotesTRC20_NoteTx) GetNote() *Note {
@@ -5030,9 +4770,7 @@ const file_api_api_proto_rawDesc = "" +
 	"assetIssue\x18\x01 \x03(\v2\x1c.protocol.AssetIssueContractR\n" +
 	"assetIssue\"2\n" +
 	"\tBlockList\x12%\n" +
-	"\x05block\x18\x01 \x03(\v2\x0f.protocol.BlockR\x05block\"J\n" +
-	"\x0fTransactionList\x127\n" +
-	"\vtransaction\x18\x01 \x03(\v2\x15.protocol.TransactionR\vtransaction\"'\n" +
+	"\x05block\x18\x01 \x03(\v2\x0f.protocol.BlockR\x05block\"'\n" +
 	"\x11TransactionIdList\x12\x12\n" +
 	"\x04txId\x18\x01 \x03(\tR\x04txId\"Z\n" +
 	"\x18DelegatedResourceMessage\x12 \n" +
@@ -5067,10 +4805,7 @@ const file_api_api_proto_rawDesc = "" +
 	"\rNumberMessage\x12\x10\n" +
 	"\x03num\x18\x01 \x01(\x03R\x03num\"$\n" +
 	"\fBytesMessage\x12\x14\n" +
-	"\x05value\x18\x01 \x01(\fR\x05value\"m\n" +
-	"\vTimeMessage\x120\n" +
-	"\x13beginInMilliseconds\x18\x01 \x01(\x03R\x13beginInMilliseconds\x12,\n" +
-	"\x11endInMilliseconds\x18\x02 \x01(\x03R\x11endInMilliseconds\">\n" +
+	"\x05value\x18\x01 \x01(\fR\x05value\">\n" +
 	"\bBlockReq\x12\x1a\n" +
 	"\tid_or_num\x18\x01 \x01(\tR\aidOrNum\x12\x16\n" +
 	"\x06detail\x18\x02 \x01(\bR\x06detail\"@\n" +
@@ -5080,15 +4815,7 @@ const file_api_api_proto_rawDesc = "" +
 	"\x06endNum\x18\x02 \x01(\x03R\x06endNum\"T\n" +
 	"\x10TransactionLimit\x12$\n" +
 	"\rtransactionId\x18\x01 \x01(\fR\rtransactionId\x12\x1a\n" +
-	"\blimitNum\x18\x02 \x01(\x03R\blimitNum\"m\n" +
-	"\x10AccountPaginated\x12+\n" +
-	"\aaccount\x18\x01 \x01(\v2\x11.protocol.AccountR\aaccount\x12\x16\n" +
-	"\x06offset\x18\x02 \x01(\x03R\x06offset\x12\x14\n" +
-	"\x05limit\x18\x03 \x01(\x03R\x05limit\"}\n" +
-	"\x14TimePaginatedMessage\x127\n" +
-	"\vtimeMessage\x18\x01 \x01(\v2\x15.protocol.TimeMessageR\vtimeMessage\x12\x16\n" +
-	"\x06offset\x18\x02 \x01(\x03R\x06offset\x12\x14\n" +
-	"\x05limit\x18\x03 \x01(\x03R\x05limit\"\x89\x04\n" +
+	"\blimitNum\x18\x02 \x01(\x03R\blimitNum\"\x89\x04\n" +
 	"\x11AccountNetMessage\x12 \n" +
 	"\vfreeNetUsed\x18\x01 \x01(\x03R\vfreeNetUsed\x12\"\n" +
 	"\ffreeNetLimit\x18\x02 \x01(\x03R\ffreeNetLimit\x12\x18\n" +
@@ -5152,9 +4879,7 @@ const file_api_api_proto_rawDesc = "" +
 	"\fblock_header\x18\x02 \x01(\v2\x15.protocol.BlockHeaderR\vblockHeader\x12\x18\n" +
 	"\ablockid\x18\x03 \x01(\fR\ablockid\"D\n" +
 	"\x12BlockListExtention\x12.\n" +
-	"\x05block\x18\x01 \x03(\v2\x18.protocol.BlockExtentionR\x05block\"\\\n" +
-	"\x18TransactionListExtention\x12@\n" +
-	"\vtransaction\x18\x01 \x03(\v2\x1e.protocol.TransactionExtentionR\vtransaction\"u\n" +
+	"\x05block\x18\x01 \x03(\v2\x18.protocol.BlockExtentionR\x05block\"u\n" +
 	"\x1aBlockIncrementalMerkleTree\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x03R\x06number\x12?\n" +
 	"\n" +
@@ -5578,19 +5303,14 @@ const file_api_api_proto_rawDesc = "" +
 	"GetBurnTrx\x12\x16.protocol.EmptyMessage\x1a\x17.protocol.NumberMessage\"\x00\x12:\n" +
 	"\bGetBlock\x12\x12.protocol.BlockReq\x1a\x18.protocol.BlockExtention\"\x00\x12O\n" +
 	"\x12GetBandwidthPrices\x12\x16.protocol.EmptyMessage\x1a\x1f.protocol.PricesResponseMessage\"\x00\x12L\n" +
-	"\x0fGetEnergyPrices\x12\x16.protocol.EmptyMessage\x1a\x1f.protocol.PricesResponseMessage\"\x002\xf1\x02\n" +
-	"\x0fWalletExtension\x12R\n" +
-	"\x17GetTransactionsFromThis\x12\x1a.protocol.AccountPaginated\x1a\x19.protocol.TransactionList\"\x00\x12\\\n" +
-	"\x18GetTransactionsFromThis2\x12\x1a.protocol.AccountPaginated\x1a\".protocol.TransactionListExtention\"\x00\x12P\n" +
-	"\x15GetTransactionsToThis\x12\x1a.protocol.AccountPaginated\x1a\x19.protocol.TransactionList\"\x00\x12Z\n" +
-	"\x16GetTransactionsToThis2\x12\x1a.protocol.AccountPaginated\x1a\".protocol.TransactionListExtention\"\x002\x99\x02\n" +
+	"\x0fGetEnergyPrices\x12\x16.protocol.EmptyMessage\x1a\x1f.protocol.PricesResponseMessage\"\x002\x99\x02\n" +
 	"\bDatabase\x12G\n" +
 	"\x11getBlockReference\x12\x16.protocol.EmptyMessage\x1a\x18.protocol.BlockReference\"\x00\x12M\n" +
 	"\x14GetDynamicProperties\x12\x16.protocol.EmptyMessage\x1a\x1b.protocol.DynamicProperties\"\x00\x128\n" +
 	"\vGetNowBlock\x12\x16.protocol.EmptyMessage\x1a\x0f.protocol.Block\"\x00\x12;\n" +
-	"\rGetBlockByNum\x12\x17.protocol.NumberMessage\x1a\x0f.protocol.Block\"\x002J\n" +
+	"\rGetBlockByNum\x12\x17.protocol.NumberMessage\x1a\x0f.protocol.Block\"\x002O\n" +
 	"\aMonitor\x12?\n" +
-	"\fGetStatsInfo\x12\x16.protocol.EmptyMessage\x1a\x15.protocol.MetricsInfo\"\x002\t\n" +
+	"\fGetStatsInfo\x12\x16.protocol.EmptyMessage\x1a\x15.protocol.MetricsInfo\"\x00\x1a\x03\x88\x02\x012\t\n" +
 	"\aNetworkB=\n" +
 	"\forg.tron.apiB\aGrpcAPIZ$github.com/kslamph/tronlib/v2/pb/apib\x06proto3"
 
@@ -5607,7 +5327,7 @@ func file_api_api_proto_rawDescGZIP() []byte {
 }
 
 var file_api_api_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_api_api_proto_msgTypes = make([]protoimpl.MessageInfo, 82)
+var file_api_api_proto_msgTypes = make([]protoimpl.MessageInfo, 77)
 var file_api_api_proto_goTypes = []any{
 	(ReturnResponseCode)(0),                         // 0: protocol.Return.response_code
 	(TransactionSignWeight_ResultResponseCode)(0),   // 1: protocol.TransactionSignWeight.Result.response_code
@@ -5619,631 +5339,614 @@ var file_api_api_proto_goTypes = []any{
 	(*ExchangeList)(nil),                             // 7: protocol.ExchangeList
 	(*AssetIssueList)(nil),                           // 8: protocol.AssetIssueList
 	(*BlockList)(nil),                                // 9: protocol.BlockList
-	(*TransactionList)(nil),                          // 10: protocol.TransactionList
-	(*TransactionIdList)(nil),                        // 11: protocol.TransactionIdList
-	(*DelegatedResourceMessage)(nil),                 // 12: protocol.DelegatedResourceMessage
-	(*DelegatedResourceList)(nil),                    // 13: protocol.DelegatedResourceList
-	(*GetAvailableUnfreezeCountRequestMessage)(nil),  // 14: protocol.GetAvailableUnfreezeCountRequestMessage
-	(*GetAvailableUnfreezeCountResponseMessage)(nil), // 15: protocol.GetAvailableUnfreezeCountResponseMessage
-	(*CanDelegatedMaxSizeRequestMessage)(nil),        // 16: protocol.CanDelegatedMaxSizeRequestMessage
-	(*CanDelegatedMaxSizeResponseMessage)(nil),       // 17: protocol.CanDelegatedMaxSizeResponseMessage
-	(*CanWithdrawUnfreezeAmountRequestMessage)(nil),  // 18: protocol.CanWithdrawUnfreezeAmountRequestMessage
-	(*CanWithdrawUnfreezeAmountResponseMessage)(nil), // 19: protocol.CanWithdrawUnfreezeAmountResponseMessage
-	(*PricesResponseMessage)(nil),                    // 20: protocol.PricesResponseMessage
-	(*NodeList)(nil),                                 // 21: protocol.NodeList
-	(*Node)(nil),                                     // 22: protocol.Node
-	(*Address)(nil),                                  // 23: protocol.Address
-	(*EmptyMessage)(nil),                             // 24: protocol.EmptyMessage
-	(*NumberMessage)(nil),                            // 25: protocol.NumberMessage
-	(*BytesMessage)(nil),                             // 26: protocol.BytesMessage
-	(*TimeMessage)(nil),                              // 27: protocol.TimeMessage
-	(*BlockReq)(nil),                                 // 28: protocol.BlockReq
-	(*BlockLimit)(nil),                               // 29: protocol.BlockLimit
-	(*TransactionLimit)(nil),                         // 30: protocol.TransactionLimit
-	(*AccountPaginated)(nil),                         // 31: protocol.AccountPaginated
-	(*TimePaginatedMessage)(nil),                     // 32: protocol.TimePaginatedMessage
-	(*AccountNetMessage)(nil),                        // 33: protocol.AccountNetMessage
-	(*AccountResourceMessage)(nil),                   // 34: protocol.AccountResourceMessage
-	(*PaginatedMessage)(nil),                         // 35: protocol.PaginatedMessage
-	(*TransactionExtention)(nil),                     // 36: protocol.TransactionExtention
-	(*EstimateEnergyMessage)(nil),                    // 37: protocol.EstimateEnergyMessage
-	(*BlockExtention)(nil),                           // 38: protocol.BlockExtention
-	(*BlockListExtention)(nil),                       // 39: protocol.BlockListExtention
-	(*TransactionListExtention)(nil),                 // 40: protocol.TransactionListExtention
-	(*BlockIncrementalMerkleTree)(nil),               // 41: protocol.BlockIncrementalMerkleTree
-	(*TransactionSignWeight)(nil),                    // 42: protocol.TransactionSignWeight
-	(*TransactionApprovedList)(nil),                  // 43: protocol.TransactionApprovedList
-	(*IvkDecryptParameters)(nil),                     // 44: protocol.IvkDecryptParameters
-	(*IvkDecryptAndMarkParameters)(nil),              // 45: protocol.IvkDecryptAndMarkParameters
-	(*OvkDecryptParameters)(nil),                     // 46: protocol.OvkDecryptParameters
-	(*DecryptNotes)(nil),                             // 47: protocol.DecryptNotes
-	(*DecryptNotesMarked)(nil),                       // 48: protocol.DecryptNotesMarked
-	(*Note)(nil),                                     // 49: protocol.Note
-	(*SpendNote)(nil),                                // 50: protocol.SpendNote
-	(*ReceiveNote)(nil),                              // 51: protocol.ReceiveNote
-	(*PrivateParameters)(nil),                        // 52: protocol.PrivateParameters
-	(*PrivateParametersWithoutAsk)(nil),              // 53: protocol.PrivateParametersWithoutAsk
-	(*SpendAuthSigParameters)(nil),                   // 54: protocol.SpendAuthSigParameters
-	(*NfParameters)(nil),                             // 55: protocol.NfParameters
-	(*ExpandedSpendingKeyMessage)(nil),               // 56: protocol.ExpandedSpendingKeyMessage
-	(*ViewingKeyMessage)(nil),                        // 57: protocol.ViewingKeyMessage
-	(*IncomingViewingKeyMessage)(nil),                // 58: protocol.IncomingViewingKeyMessage
-	(*DiversifierMessage)(nil),                       // 59: protocol.DiversifierMessage
-	(*IncomingViewingKeyDiversifierMessage)(nil),     // 60: protocol.IncomingViewingKeyDiversifierMessage
-	(*PaymentAddressMessage)(nil),                    // 61: protocol.PaymentAddressMessage
-	(*ShieldedAddressInfo)(nil),                      // 62: protocol.ShieldedAddressInfo
-	(*NoteParameters)(nil),                           // 63: protocol.NoteParameters
-	(*SpendResult)(nil),                              // 64: protocol.SpendResult
-	(*TransactionInfoList)(nil),                      // 65: protocol.TransactionInfoList
-	(*SpendNoteTRC20)(nil),                           // 66: protocol.SpendNoteTRC20
-	(*PrivateShieldedTRC20Parameters)(nil),           // 67: protocol.PrivateShieldedTRC20Parameters
-	(*PrivateShieldedTRC20ParametersWithoutAsk)(nil), // 68: protocol.PrivateShieldedTRC20ParametersWithoutAsk
-	(*ShieldedTRC20Parameters)(nil),                  // 69: protocol.ShieldedTRC20Parameters
-	(*IvkDecryptTRC20Parameters)(nil),                // 70: protocol.IvkDecryptTRC20Parameters
-	(*OvkDecryptTRC20Parameters)(nil),                // 71: protocol.OvkDecryptTRC20Parameters
-	(*DecryptNotesTRC20)(nil),                        // 72: protocol.DecryptNotesTRC20
-	(*NfTRC20Parameters)(nil),                        // 73: protocol.NfTRC20Parameters
-	(*NullifierResult)(nil),                          // 74: protocol.NullifierResult
-	(*ShieldedTRC20TriggerContractParameters)(nil),   // 75: protocol.ShieldedTRC20TriggerContractParameters
-	nil,                                            // 76: protocol.AccountNetMessage.AssetNetUsedEntry
-	nil,                                            // 77: protocol.AccountNetMessage.AssetNetLimitEntry
-	nil,                                            // 78: protocol.AccountResourceMessage.AssetNetUsedEntry
-	nil,                                            // 79: protocol.AccountResourceMessage.AssetNetLimitEntry
-	(*TransactionSignWeight_Result)(nil),           // 80: protocol.TransactionSignWeight.Result
-	(*TransactionApprovedList_Result)(nil),         // 81: protocol.TransactionApprovedList.Result
-	(*DecryptNotes_NoteTx)(nil),                    // 82: protocol.DecryptNotes.NoteTx
-	(*DecryptNotesMarked_NoteTx)(nil),              // 83: protocol.DecryptNotesMarked.NoteTx
-	(*DecryptNotesTRC20_NoteTx)(nil),               // 84: protocol.DecryptNotesTRC20.NoteTx
-	(*core.Witness)(nil),                           // 85: protocol.Witness
-	(*core.Proposal)(nil),                          // 86: protocol.Proposal
-	(*core.Exchange)(nil),                          // 87: protocol.Exchange
-	(*core.AssetIssueContract)(nil),                // 88: protocol.AssetIssueContract
-	(*core.Block)(nil),                             // 89: protocol.Block
-	(*core.Transaction)(nil),                       // 90: protocol.Transaction
-	(*core.DelegatedResource)(nil),                 // 91: protocol.DelegatedResource
-	(*core.Account)(nil),                           // 92: protocol.Account
-	(*core.TransactionInfo_Log)(nil),               // 93: protocol.TransactionInfo.Log
-	(*core.InternalTransaction)(nil),               // 94: protocol.InternalTransaction
-	(*core.BlockHeader)(nil),                       // 95: protocol.BlockHeader
-	(*core.IncrementalMerkleTree)(nil),             // 96: protocol.IncrementalMerkleTree
-	(*core.Permission)(nil),                        // 97: protocol.Permission
-	(*core.IncrementalMerkleVoucher)(nil),          // 98: protocol.IncrementalMerkleVoucher
-	(*core.TransactionInfo)(nil),                   // 99: protocol.TransactionInfo
-	(*core.SpendDescription)(nil),                  // 100: protocol.SpendDescription
-	(*core.ReceiveDescription)(nil),                // 101: protocol.ReceiveDescription
-	(*core.AccountBalanceRequest)(nil),             // 102: protocol.AccountBalanceRequest
-	(*core.BlockBalanceTrace_BlockIdentifier)(nil), // 103: protocol.BlockBalanceTrace.BlockIdentifier
-	(*core.TransferContract)(nil),                  // 104: protocol.TransferContract
-	(*core.AccountUpdateContract)(nil),             // 105: protocol.AccountUpdateContract
-	(*core.SetAccountIdContract)(nil),              // 106: protocol.SetAccountIdContract
-	(*core.VoteWitnessContract)(nil),               // 107: protocol.VoteWitnessContract
-	(*core.UpdateSettingContract)(nil),             // 108: protocol.UpdateSettingContract
-	(*core.UpdateEnergyLimitContract)(nil),         // 109: protocol.UpdateEnergyLimitContract
-	(*core.WitnessUpdateContract)(nil),             // 110: protocol.WitnessUpdateContract
-	(*core.AccountCreateContract)(nil),             // 111: protocol.AccountCreateContract
-	(*core.WitnessCreateContract)(nil),             // 112: protocol.WitnessCreateContract
-	(*core.TransferAssetContract)(nil),             // 113: protocol.TransferAssetContract
-	(*core.ParticipateAssetIssueContract)(nil),     // 114: protocol.ParticipateAssetIssueContract
-	(*core.FreezeBalanceContract)(nil),             // 115: protocol.FreezeBalanceContract
-	(*core.FreezeBalanceV2Contract)(nil),           // 116: protocol.FreezeBalanceV2Contract
-	(*core.UnfreezeBalanceContract)(nil),           // 117: protocol.UnfreezeBalanceContract
-	(*core.UnfreezeBalanceV2Contract)(nil),         // 118: protocol.UnfreezeBalanceV2Contract
-	(*core.UnfreezeAssetContract)(nil),             // 119: protocol.UnfreezeAssetContract
-	(*core.WithdrawBalanceContract)(nil),           // 120: protocol.WithdrawBalanceContract
-	(*core.WithdrawExpireUnfreezeContract)(nil),    // 121: protocol.WithdrawExpireUnfreezeContract
-	(*core.DelegateResourceContract)(nil),          // 122: protocol.DelegateResourceContract
-	(*core.UnDelegateResourceContract)(nil),        // 123: protocol.UnDelegateResourceContract
-	(*core.CancelAllUnfreezeV2Contract)(nil),       // 124: protocol.CancelAllUnfreezeV2Contract
-	(*core.UpdateAssetContract)(nil),               // 125: protocol.UpdateAssetContract
-	(*core.ProposalCreateContract)(nil),            // 126: protocol.ProposalCreateContract
-	(*core.ProposalApproveContract)(nil),           // 127: protocol.ProposalApproveContract
-	(*core.ProposalDeleteContract)(nil),            // 128: protocol.ProposalDeleteContract
-	(*core.BuyStorageContract)(nil),                // 129: protocol.BuyStorageContract
-	(*core.BuyStorageBytesContract)(nil),           // 130: protocol.BuyStorageBytesContract
-	(*core.SellStorageContract)(nil),               // 131: protocol.SellStorageContract
-	(*core.ExchangeCreateContract)(nil),            // 132: protocol.ExchangeCreateContract
-	(*core.ExchangeInjectContract)(nil),            // 133: protocol.ExchangeInjectContract
-	(*core.ExchangeWithdrawContract)(nil),          // 134: protocol.ExchangeWithdrawContract
-	(*core.ExchangeTransactionContract)(nil),       // 135: protocol.ExchangeTransactionContract
-	(*core.MarketSellAssetContract)(nil),           // 136: protocol.MarketSellAssetContract
-	(*core.MarketCancelOrderContract)(nil),         // 137: protocol.MarketCancelOrderContract
-	(*core.MarketOrderPair)(nil),                   // 138: protocol.MarketOrderPair
-	(*core.CreateSmartContract)(nil),               // 139: protocol.CreateSmartContract
-	(*core.TriggerSmartContract)(nil),              // 140: protocol.TriggerSmartContract
-	(*core.ClearABIContract)(nil),                  // 141: protocol.ClearABIContract
-	(*core.AccountPermissionUpdateContract)(nil),   // 142: protocol.AccountPermissionUpdateContract
-	(*core.UpdateBrokerageContract)(nil),           // 143: protocol.UpdateBrokerageContract
-	(*core.OutputPointInfo)(nil),                   // 144: protocol.OutputPointInfo
-	(*core.AccountBalanceResponse)(nil),            // 145: protocol.AccountBalanceResponse
-	(*core.BlockBalanceTrace)(nil),                 // 146: protocol.BlockBalanceTrace
-	(*core.MarketOrder)(nil),                       // 147: protocol.MarketOrder
-	(*core.MarketOrderList)(nil),                   // 148: protocol.MarketOrderList
-	(*core.MarketPriceList)(nil),                   // 149: protocol.MarketPriceList
-	(*core.MarketOrderPairList)(nil),               // 150: protocol.MarketOrderPairList
-	(*core.SmartContract)(nil),                     // 151: protocol.SmartContract
-	(*core.SmartContractDataWrapper)(nil),          // 152: protocol.SmartContractDataWrapper
-	(*core.DelegatedResourceAccountIndex)(nil),     // 153: protocol.DelegatedResourceAccountIndex
-	(*core.ChainParameters)(nil),                   // 154: protocol.ChainParameters
-	(*core.NodeInfo)(nil),                          // 155: protocol.NodeInfo
-	(*core.IncrementalMerkleVoucherInfo)(nil),      // 156: protocol.IncrementalMerkleVoucherInfo
-	(*core.DynamicProperties)(nil),                 // 157: protocol.DynamicProperties
-	(*core.MetricsInfo)(nil),                       // 158: protocol.MetricsInfo
+	(*TransactionIdList)(nil),                        // 10: protocol.TransactionIdList
+	(*DelegatedResourceMessage)(nil),                 // 11: protocol.DelegatedResourceMessage
+	(*DelegatedResourceList)(nil),                    // 12: protocol.DelegatedResourceList
+	(*GetAvailableUnfreezeCountRequestMessage)(nil),  // 13: protocol.GetAvailableUnfreezeCountRequestMessage
+	(*GetAvailableUnfreezeCountResponseMessage)(nil), // 14: protocol.GetAvailableUnfreezeCountResponseMessage
+	(*CanDelegatedMaxSizeRequestMessage)(nil),        // 15: protocol.CanDelegatedMaxSizeRequestMessage
+	(*CanDelegatedMaxSizeResponseMessage)(nil),       // 16: protocol.CanDelegatedMaxSizeResponseMessage
+	(*CanWithdrawUnfreezeAmountRequestMessage)(nil),  // 17: protocol.CanWithdrawUnfreezeAmountRequestMessage
+	(*CanWithdrawUnfreezeAmountResponseMessage)(nil), // 18: protocol.CanWithdrawUnfreezeAmountResponseMessage
+	(*PricesResponseMessage)(nil),                    // 19: protocol.PricesResponseMessage
+	(*NodeList)(nil),                                 // 20: protocol.NodeList
+	(*Node)(nil),                                     // 21: protocol.Node
+	(*Address)(nil),                                  // 22: protocol.Address
+	(*EmptyMessage)(nil),                             // 23: protocol.EmptyMessage
+	(*NumberMessage)(nil),                            // 24: protocol.NumberMessage
+	(*BytesMessage)(nil),                             // 25: protocol.BytesMessage
+	(*BlockReq)(nil),                                 // 26: protocol.BlockReq
+	(*BlockLimit)(nil),                               // 27: protocol.BlockLimit
+	(*TransactionLimit)(nil),                         // 28: protocol.TransactionLimit
+	(*AccountNetMessage)(nil),                        // 29: protocol.AccountNetMessage
+	(*AccountResourceMessage)(nil),                   // 30: protocol.AccountResourceMessage
+	(*PaginatedMessage)(nil),                         // 31: protocol.PaginatedMessage
+	(*TransactionExtention)(nil),                     // 32: protocol.TransactionExtention
+	(*EstimateEnergyMessage)(nil),                    // 33: protocol.EstimateEnergyMessage
+	(*BlockExtention)(nil),                           // 34: protocol.BlockExtention
+	(*BlockListExtention)(nil),                       // 35: protocol.BlockListExtention
+	(*BlockIncrementalMerkleTree)(nil),               // 36: protocol.BlockIncrementalMerkleTree
+	(*TransactionSignWeight)(nil),                    // 37: protocol.TransactionSignWeight
+	(*TransactionApprovedList)(nil),                  // 38: protocol.TransactionApprovedList
+	(*IvkDecryptParameters)(nil),                     // 39: protocol.IvkDecryptParameters
+	(*IvkDecryptAndMarkParameters)(nil),              // 40: protocol.IvkDecryptAndMarkParameters
+	(*OvkDecryptParameters)(nil),                     // 41: protocol.OvkDecryptParameters
+	(*DecryptNotes)(nil),                             // 42: protocol.DecryptNotes
+	(*DecryptNotesMarked)(nil),                       // 43: protocol.DecryptNotesMarked
+	(*Note)(nil),                                     // 44: protocol.Note
+	(*SpendNote)(nil),                                // 45: protocol.SpendNote
+	(*ReceiveNote)(nil),                              // 46: protocol.ReceiveNote
+	(*PrivateParameters)(nil),                        // 47: protocol.PrivateParameters
+	(*PrivateParametersWithoutAsk)(nil),              // 48: protocol.PrivateParametersWithoutAsk
+	(*SpendAuthSigParameters)(nil),                   // 49: protocol.SpendAuthSigParameters
+	(*NfParameters)(nil),                             // 50: protocol.NfParameters
+	(*ExpandedSpendingKeyMessage)(nil),               // 51: protocol.ExpandedSpendingKeyMessage
+	(*ViewingKeyMessage)(nil),                        // 52: protocol.ViewingKeyMessage
+	(*IncomingViewingKeyMessage)(nil),                // 53: protocol.IncomingViewingKeyMessage
+	(*DiversifierMessage)(nil),                       // 54: protocol.DiversifierMessage
+	(*IncomingViewingKeyDiversifierMessage)(nil),     // 55: protocol.IncomingViewingKeyDiversifierMessage
+	(*PaymentAddressMessage)(nil),                    // 56: protocol.PaymentAddressMessage
+	(*ShieldedAddressInfo)(nil),                      // 57: protocol.ShieldedAddressInfo
+	(*NoteParameters)(nil),                           // 58: protocol.NoteParameters
+	(*SpendResult)(nil),                              // 59: protocol.SpendResult
+	(*TransactionInfoList)(nil),                      // 60: protocol.TransactionInfoList
+	(*SpendNoteTRC20)(nil),                           // 61: protocol.SpendNoteTRC20
+	(*PrivateShieldedTRC20Parameters)(nil),           // 62: protocol.PrivateShieldedTRC20Parameters
+	(*PrivateShieldedTRC20ParametersWithoutAsk)(nil), // 63: protocol.PrivateShieldedTRC20ParametersWithoutAsk
+	(*ShieldedTRC20Parameters)(nil),                  // 64: protocol.ShieldedTRC20Parameters
+	(*IvkDecryptTRC20Parameters)(nil),                // 65: protocol.IvkDecryptTRC20Parameters
+	(*OvkDecryptTRC20Parameters)(nil),                // 66: protocol.OvkDecryptTRC20Parameters
+	(*DecryptNotesTRC20)(nil),                        // 67: protocol.DecryptNotesTRC20
+	(*NfTRC20Parameters)(nil),                        // 68: protocol.NfTRC20Parameters
+	(*NullifierResult)(nil),                          // 69: protocol.NullifierResult
+	(*ShieldedTRC20TriggerContractParameters)(nil),   // 70: protocol.ShieldedTRC20TriggerContractParameters
+	nil,                                            // 71: protocol.AccountNetMessage.AssetNetUsedEntry
+	nil,                                            // 72: protocol.AccountNetMessage.AssetNetLimitEntry
+	nil,                                            // 73: protocol.AccountResourceMessage.AssetNetUsedEntry
+	nil,                                            // 74: protocol.AccountResourceMessage.AssetNetLimitEntry
+	(*TransactionSignWeight_Result)(nil),           // 75: protocol.TransactionSignWeight.Result
+	(*TransactionApprovedList_Result)(nil),         // 76: protocol.TransactionApprovedList.Result
+	(*DecryptNotes_NoteTx)(nil),                    // 77: protocol.DecryptNotes.NoteTx
+	(*DecryptNotesMarked_NoteTx)(nil),              // 78: protocol.DecryptNotesMarked.NoteTx
+	(*DecryptNotesTRC20_NoteTx)(nil),               // 79: protocol.DecryptNotesTRC20.NoteTx
+	(*core.Witness)(nil),                           // 80: protocol.Witness
+	(*core.Proposal)(nil),                          // 81: protocol.Proposal
+	(*core.Exchange)(nil),                          // 82: protocol.Exchange
+	(*core.AssetIssueContract)(nil),                // 83: protocol.AssetIssueContract
+	(*core.Block)(nil),                             // 84: protocol.Block
+	(*core.DelegatedResource)(nil),                 // 85: protocol.DelegatedResource
+	(*core.Transaction)(nil),                       // 86: protocol.Transaction
+	(*core.TransactionInfo_Log)(nil),               // 87: protocol.TransactionInfo.Log
+	(*core.InternalTransaction)(nil),               // 88: protocol.InternalTransaction
+	(*core.BlockHeader)(nil),                       // 89: protocol.BlockHeader
+	(*core.IncrementalMerkleTree)(nil),             // 90: protocol.IncrementalMerkleTree
+	(*core.Permission)(nil),                        // 91: protocol.Permission
+	(*core.IncrementalMerkleVoucher)(nil),          // 92: protocol.IncrementalMerkleVoucher
+	(*core.TransactionInfo)(nil),                   // 93: protocol.TransactionInfo
+	(*core.SpendDescription)(nil),                  // 94: protocol.SpendDescription
+	(*core.ReceiveDescription)(nil),                // 95: protocol.ReceiveDescription
+	(*core.Account)(nil),                           // 96: protocol.Account
+	(*core.AccountBalanceRequest)(nil),             // 97: protocol.AccountBalanceRequest
+	(*core.BlockBalanceTrace_BlockIdentifier)(nil), // 98: protocol.BlockBalanceTrace.BlockIdentifier
+	(*core.TransferContract)(nil),                  // 99: protocol.TransferContract
+	(*core.AccountUpdateContract)(nil),             // 100: protocol.AccountUpdateContract
+	(*core.SetAccountIdContract)(nil),              // 101: protocol.SetAccountIdContract
+	(*core.VoteWitnessContract)(nil),               // 102: protocol.VoteWitnessContract
+	(*core.UpdateSettingContract)(nil),             // 103: protocol.UpdateSettingContract
+	(*core.UpdateEnergyLimitContract)(nil),         // 104: protocol.UpdateEnergyLimitContract
+	(*core.WitnessUpdateContract)(nil),             // 105: protocol.WitnessUpdateContract
+	(*core.AccountCreateContract)(nil),             // 106: protocol.AccountCreateContract
+	(*core.WitnessCreateContract)(nil),             // 107: protocol.WitnessCreateContract
+	(*core.TransferAssetContract)(nil),             // 108: protocol.TransferAssetContract
+	(*core.ParticipateAssetIssueContract)(nil),     // 109: protocol.ParticipateAssetIssueContract
+	(*core.FreezeBalanceContract)(nil),             // 110: protocol.FreezeBalanceContract
+	(*core.FreezeBalanceV2Contract)(nil),           // 111: protocol.FreezeBalanceV2Contract
+	(*core.UnfreezeBalanceContract)(nil),           // 112: protocol.UnfreezeBalanceContract
+	(*core.UnfreezeBalanceV2Contract)(nil),         // 113: protocol.UnfreezeBalanceV2Contract
+	(*core.UnfreezeAssetContract)(nil),             // 114: protocol.UnfreezeAssetContract
+	(*core.WithdrawBalanceContract)(nil),           // 115: protocol.WithdrawBalanceContract
+	(*core.WithdrawExpireUnfreezeContract)(nil),    // 116: protocol.WithdrawExpireUnfreezeContract
+	(*core.DelegateResourceContract)(nil),          // 117: protocol.DelegateResourceContract
+	(*core.UnDelegateResourceContract)(nil),        // 118: protocol.UnDelegateResourceContract
+	(*core.CancelAllUnfreezeV2Contract)(nil),       // 119: protocol.CancelAllUnfreezeV2Contract
+	(*core.UpdateAssetContract)(nil),               // 120: protocol.UpdateAssetContract
+	(*core.ProposalCreateContract)(nil),            // 121: protocol.ProposalCreateContract
+	(*core.ProposalApproveContract)(nil),           // 122: protocol.ProposalApproveContract
+	(*core.ProposalDeleteContract)(nil),            // 123: protocol.ProposalDeleteContract
+	(*core.BuyStorageContract)(nil),                // 124: protocol.BuyStorageContract
+	(*core.BuyStorageBytesContract)(nil),           // 125: protocol.BuyStorageBytesContract
+	(*core.SellStorageContract)(nil),               // 126: protocol.SellStorageContract
+	(*core.ExchangeCreateContract)(nil),            // 127: protocol.ExchangeCreateContract
+	(*core.ExchangeInjectContract)(nil),            // 128: protocol.ExchangeInjectContract
+	(*core.ExchangeWithdrawContract)(nil),          // 129: protocol.ExchangeWithdrawContract
+	(*core.ExchangeTransactionContract)(nil),       // 130: protocol.ExchangeTransactionContract
+	(*core.MarketSellAssetContract)(nil),           // 131: protocol.MarketSellAssetContract
+	(*core.MarketCancelOrderContract)(nil),         // 132: protocol.MarketCancelOrderContract
+	(*core.MarketOrderPair)(nil),                   // 133: protocol.MarketOrderPair
+	(*core.CreateSmartContract)(nil),               // 134: protocol.CreateSmartContract
+	(*core.TriggerSmartContract)(nil),              // 135: protocol.TriggerSmartContract
+	(*core.ClearABIContract)(nil),                  // 136: protocol.ClearABIContract
+	(*core.AccountPermissionUpdateContract)(nil),   // 137: protocol.AccountPermissionUpdateContract
+	(*core.UpdateBrokerageContract)(nil),           // 138: protocol.UpdateBrokerageContract
+	(*core.OutputPointInfo)(nil),                   // 139: protocol.OutputPointInfo
+	(*core.AccountBalanceResponse)(nil),            // 140: protocol.AccountBalanceResponse
+	(*core.BlockBalanceTrace)(nil),                 // 141: protocol.BlockBalanceTrace
+	(*core.MarketOrder)(nil),                       // 142: protocol.MarketOrder
+	(*core.MarketOrderList)(nil),                   // 143: protocol.MarketOrderList
+	(*core.MarketPriceList)(nil),                   // 144: protocol.MarketPriceList
+	(*core.MarketOrderPairList)(nil),               // 145: protocol.MarketOrderPairList
+	(*core.SmartContract)(nil),                     // 146: protocol.SmartContract
+	(*core.SmartContractDataWrapper)(nil),          // 147: protocol.SmartContractDataWrapper
+	(*core.DelegatedResourceAccountIndex)(nil),     // 148: protocol.DelegatedResourceAccountIndex
+	(*core.ChainParameters)(nil),                   // 149: protocol.ChainParameters
+	(*core.NodeInfo)(nil),                          // 150: protocol.NodeInfo
+	(*core.IncrementalMerkleVoucherInfo)(nil),      // 151: protocol.IncrementalMerkleVoucherInfo
+	(*core.DynamicProperties)(nil),                 // 152: protocol.DynamicProperties
+	(*core.MetricsInfo)(nil),                       // 153: protocol.MetricsInfo
 }
 var file_api_api_proto_depIdxs = []int32{
 	0,   // 0: protocol.Return.code:type_name -> protocol.Return.response_code
-	85,  // 1: protocol.WitnessList.witnesses:type_name -> protocol.Witness
-	86,  // 2: protocol.ProposalList.proposals:type_name -> protocol.Proposal
-	87,  // 3: protocol.ExchangeList.exchanges:type_name -> protocol.Exchange
-	88,  // 4: protocol.AssetIssueList.assetIssue:type_name -> protocol.AssetIssueContract
-	89,  // 5: protocol.BlockList.block:type_name -> protocol.Block
-	90,  // 6: protocol.TransactionList.transaction:type_name -> protocol.Transaction
-	91,  // 7: protocol.DelegatedResourceList.delegatedResource:type_name -> protocol.DelegatedResource
-	22,  // 8: protocol.NodeList.nodes:type_name -> protocol.Node
-	23,  // 9: protocol.Node.address:type_name -> protocol.Address
-	92,  // 10: protocol.AccountPaginated.account:type_name -> protocol.Account
-	27,  // 11: protocol.TimePaginatedMessage.timeMessage:type_name -> protocol.TimeMessage
-	76,  // 12: protocol.AccountNetMessage.assetNetUsed:type_name -> protocol.AccountNetMessage.AssetNetUsedEntry
-	77,  // 13: protocol.AccountNetMessage.assetNetLimit:type_name -> protocol.AccountNetMessage.AssetNetLimitEntry
-	78,  // 14: protocol.AccountResourceMessage.assetNetUsed:type_name -> protocol.AccountResourceMessage.AssetNetUsedEntry
-	79,  // 15: protocol.AccountResourceMessage.assetNetLimit:type_name -> protocol.AccountResourceMessage.AssetNetLimitEntry
-	90,  // 16: protocol.TransactionExtention.transaction:type_name -> protocol.Transaction
-	3,   // 17: protocol.TransactionExtention.result:type_name -> protocol.Return
-	93,  // 18: protocol.TransactionExtention.logs:type_name -> protocol.TransactionInfo.Log
-	94,  // 19: protocol.TransactionExtention.internal_transactions:type_name -> protocol.InternalTransaction
-	3,   // 20: protocol.EstimateEnergyMessage.result:type_name -> protocol.Return
-	36,  // 21: protocol.BlockExtention.transactions:type_name -> protocol.TransactionExtention
-	95,  // 22: protocol.BlockExtention.block_header:type_name -> protocol.BlockHeader
-	38,  // 23: protocol.BlockListExtention.block:type_name -> protocol.BlockExtention
-	36,  // 24: protocol.TransactionListExtention.transaction:type_name -> protocol.TransactionExtention
-	96,  // 25: protocol.BlockIncrementalMerkleTree.merkleTree:type_name -> protocol.IncrementalMerkleTree
-	97,  // 26: protocol.TransactionSignWeight.permission:type_name -> protocol.Permission
-	80,  // 27: protocol.TransactionSignWeight.result:type_name -> protocol.TransactionSignWeight.Result
-	36,  // 28: protocol.TransactionSignWeight.transaction:type_name -> protocol.TransactionExtention
-	81,  // 29: protocol.TransactionApprovedList.result:type_name -> protocol.TransactionApprovedList.Result
-	36,  // 30: protocol.TransactionApprovedList.transaction:type_name -> protocol.TransactionExtention
-	82,  // 31: protocol.DecryptNotes.noteTxs:type_name -> protocol.DecryptNotes.NoteTx
-	83,  // 32: protocol.DecryptNotesMarked.noteTxs:type_name -> protocol.DecryptNotesMarked.NoteTx
-	49,  // 33: protocol.SpendNote.note:type_name -> protocol.Note
-	98,  // 34: protocol.SpendNote.voucher:type_name -> protocol.IncrementalMerkleVoucher
-	49,  // 35: protocol.ReceiveNote.note:type_name -> protocol.Note
-	50,  // 36: protocol.PrivateParameters.shielded_spends:type_name -> protocol.SpendNote
-	51,  // 37: protocol.PrivateParameters.shielded_receives:type_name -> protocol.ReceiveNote
-	50,  // 38: protocol.PrivateParametersWithoutAsk.shielded_spends:type_name -> protocol.SpendNote
-	51,  // 39: protocol.PrivateParametersWithoutAsk.shielded_receives:type_name -> protocol.ReceiveNote
-	49,  // 40: protocol.NfParameters.note:type_name -> protocol.Note
-	98,  // 41: protocol.NfParameters.voucher:type_name -> protocol.IncrementalMerkleVoucher
-	58,  // 42: protocol.IncomingViewingKeyDiversifierMessage.ivk:type_name -> protocol.IncomingViewingKeyMessage
-	59,  // 43: protocol.IncomingViewingKeyDiversifierMessage.d:type_name -> protocol.DiversifierMessage
-	59,  // 44: protocol.PaymentAddressMessage.d:type_name -> protocol.DiversifierMessage
-	49,  // 45: protocol.NoteParameters.note:type_name -> protocol.Note
-	99,  // 46: protocol.TransactionInfoList.transactionInfo:type_name -> protocol.TransactionInfo
-	49,  // 47: protocol.SpendNoteTRC20.note:type_name -> protocol.Note
-	66,  // 48: protocol.PrivateShieldedTRC20Parameters.shielded_spends:type_name -> protocol.SpendNoteTRC20
-	51,  // 49: protocol.PrivateShieldedTRC20Parameters.shielded_receives:type_name -> protocol.ReceiveNote
-	66,  // 50: protocol.PrivateShieldedTRC20ParametersWithoutAsk.shielded_spends:type_name -> protocol.SpendNoteTRC20
-	51,  // 51: protocol.PrivateShieldedTRC20ParametersWithoutAsk.shielded_receives:type_name -> protocol.ReceiveNote
-	100, // 52: protocol.ShieldedTRC20Parameters.spend_description:type_name -> protocol.SpendDescription
-	101, // 53: protocol.ShieldedTRC20Parameters.receive_description:type_name -> protocol.ReceiveDescription
-	84,  // 54: protocol.DecryptNotesTRC20.noteTxs:type_name -> protocol.DecryptNotesTRC20.NoteTx
-	49,  // 55: protocol.NfTRC20Parameters.note:type_name -> protocol.Note
-	69,  // 56: protocol.ShieldedTRC20TriggerContractParameters.shielded_TRC20_Parameters:type_name -> protocol.ShieldedTRC20Parameters
-	26,  // 57: protocol.ShieldedTRC20TriggerContractParameters.spend_authority_signature:type_name -> protocol.BytesMessage
-	1,   // 58: protocol.TransactionSignWeight.Result.code:type_name -> protocol.TransactionSignWeight.Result.response_code
-	2,   // 59: protocol.TransactionApprovedList.Result.code:type_name -> protocol.TransactionApprovedList.Result.response_code
-	49,  // 60: protocol.DecryptNotes.NoteTx.note:type_name -> protocol.Note
-	49,  // 61: protocol.DecryptNotesMarked.NoteTx.note:type_name -> protocol.Note
-	49,  // 62: protocol.DecryptNotesTRC20.NoteTx.note:type_name -> protocol.Note
-	92,  // 63: protocol.Wallet.GetAccount:input_type -> protocol.Account
-	92,  // 64: protocol.Wallet.GetAccountById:input_type -> protocol.Account
-	102, // 65: protocol.Wallet.GetAccountBalance:input_type -> protocol.AccountBalanceRequest
-	103, // 66: protocol.Wallet.GetBlockBalanceTrace:input_type -> protocol.BlockBalanceTrace.BlockIdentifier
-	104, // 67: protocol.Wallet.CreateTransaction:input_type -> protocol.TransferContract
-	104, // 68: protocol.Wallet.CreateTransaction2:input_type -> protocol.TransferContract
-	90,  // 69: protocol.Wallet.BroadcastTransaction:input_type -> protocol.Transaction
-	105, // 70: protocol.Wallet.UpdateAccount:input_type -> protocol.AccountUpdateContract
-	106, // 71: protocol.Wallet.SetAccountId:input_type -> protocol.SetAccountIdContract
-	105, // 72: protocol.Wallet.UpdateAccount2:input_type -> protocol.AccountUpdateContract
-	107, // 73: protocol.Wallet.VoteWitnessAccount:input_type -> protocol.VoteWitnessContract
-	108, // 74: protocol.Wallet.UpdateSetting:input_type -> protocol.UpdateSettingContract
-	109, // 75: protocol.Wallet.UpdateEnergyLimit:input_type -> protocol.UpdateEnergyLimitContract
-	107, // 76: protocol.Wallet.VoteWitnessAccount2:input_type -> protocol.VoteWitnessContract
-	88,  // 77: protocol.Wallet.CreateAssetIssue:input_type -> protocol.AssetIssueContract
-	88,  // 78: protocol.Wallet.CreateAssetIssue2:input_type -> protocol.AssetIssueContract
-	110, // 79: protocol.Wallet.UpdateWitness:input_type -> protocol.WitnessUpdateContract
-	110, // 80: protocol.Wallet.UpdateWitness2:input_type -> protocol.WitnessUpdateContract
-	111, // 81: protocol.Wallet.CreateAccount:input_type -> protocol.AccountCreateContract
-	111, // 82: protocol.Wallet.CreateAccount2:input_type -> protocol.AccountCreateContract
-	112, // 83: protocol.Wallet.CreateWitness:input_type -> protocol.WitnessCreateContract
-	112, // 84: protocol.Wallet.CreateWitness2:input_type -> protocol.WitnessCreateContract
-	113, // 85: protocol.Wallet.TransferAsset:input_type -> protocol.TransferAssetContract
-	113, // 86: protocol.Wallet.TransferAsset2:input_type -> protocol.TransferAssetContract
-	114, // 87: protocol.Wallet.ParticipateAssetIssue:input_type -> protocol.ParticipateAssetIssueContract
-	114, // 88: protocol.Wallet.ParticipateAssetIssue2:input_type -> protocol.ParticipateAssetIssueContract
-	115, // 89: protocol.Wallet.FreezeBalance:input_type -> protocol.FreezeBalanceContract
-	115, // 90: protocol.Wallet.FreezeBalance2:input_type -> protocol.FreezeBalanceContract
-	116, // 91: protocol.Wallet.FreezeBalanceV2:input_type -> protocol.FreezeBalanceV2Contract
-	117, // 92: protocol.Wallet.UnfreezeBalance:input_type -> protocol.UnfreezeBalanceContract
-	117, // 93: protocol.Wallet.UnfreezeBalance2:input_type -> protocol.UnfreezeBalanceContract
-	118, // 94: protocol.Wallet.UnfreezeBalanceV2:input_type -> protocol.UnfreezeBalanceV2Contract
-	119, // 95: protocol.Wallet.UnfreezeAsset:input_type -> protocol.UnfreezeAssetContract
-	119, // 96: protocol.Wallet.UnfreezeAsset2:input_type -> protocol.UnfreezeAssetContract
-	120, // 97: protocol.Wallet.WithdrawBalance:input_type -> protocol.WithdrawBalanceContract
-	120, // 98: protocol.Wallet.WithdrawBalance2:input_type -> protocol.WithdrawBalanceContract
-	121, // 99: protocol.Wallet.WithdrawExpireUnfreeze:input_type -> protocol.WithdrawExpireUnfreezeContract
-	122, // 100: protocol.Wallet.DelegateResource:input_type -> protocol.DelegateResourceContract
-	123, // 101: protocol.Wallet.UnDelegateResource:input_type -> protocol.UnDelegateResourceContract
-	124, // 102: protocol.Wallet.CancelAllUnfreezeV2:input_type -> protocol.CancelAllUnfreezeV2Contract
-	125, // 103: protocol.Wallet.UpdateAsset:input_type -> protocol.UpdateAssetContract
-	125, // 104: protocol.Wallet.UpdateAsset2:input_type -> protocol.UpdateAssetContract
-	126, // 105: protocol.Wallet.ProposalCreate:input_type -> protocol.ProposalCreateContract
-	127, // 106: protocol.Wallet.ProposalApprove:input_type -> protocol.ProposalApproveContract
-	128, // 107: protocol.Wallet.ProposalDelete:input_type -> protocol.ProposalDeleteContract
-	129, // 108: protocol.Wallet.BuyStorage:input_type -> protocol.BuyStorageContract
-	130, // 109: protocol.Wallet.BuyStorageBytes:input_type -> protocol.BuyStorageBytesContract
-	131, // 110: protocol.Wallet.SellStorage:input_type -> protocol.SellStorageContract
-	132, // 111: protocol.Wallet.ExchangeCreate:input_type -> protocol.ExchangeCreateContract
-	133, // 112: protocol.Wallet.ExchangeInject:input_type -> protocol.ExchangeInjectContract
-	134, // 113: protocol.Wallet.ExchangeWithdraw:input_type -> protocol.ExchangeWithdrawContract
-	135, // 114: protocol.Wallet.ExchangeTransaction:input_type -> protocol.ExchangeTransactionContract
-	136, // 115: protocol.Wallet.MarketSellAsset:input_type -> protocol.MarketSellAssetContract
-	137, // 116: protocol.Wallet.MarketCancelOrder:input_type -> protocol.MarketCancelOrderContract
-	26,  // 117: protocol.Wallet.GetMarketOrderById:input_type -> protocol.BytesMessage
-	26,  // 118: protocol.Wallet.GetMarketOrderByAccount:input_type -> protocol.BytesMessage
-	138, // 119: protocol.Wallet.GetMarketPriceByPair:input_type -> protocol.MarketOrderPair
-	138, // 120: protocol.Wallet.GetMarketOrderListByPair:input_type -> protocol.MarketOrderPair
-	24,  // 121: protocol.Wallet.GetMarketPairList:input_type -> protocol.EmptyMessage
-	24,  // 122: protocol.Wallet.ListNodes:input_type -> protocol.EmptyMessage
-	92,  // 123: protocol.Wallet.GetAssetIssueByAccount:input_type -> protocol.Account
-	92,  // 124: protocol.Wallet.GetAccountNet:input_type -> protocol.Account
-	92,  // 125: protocol.Wallet.GetAccountResource:input_type -> protocol.Account
-	26,  // 126: protocol.Wallet.GetAssetIssueByName:input_type -> protocol.BytesMessage
-	26,  // 127: protocol.Wallet.GetAssetIssueListByName:input_type -> protocol.BytesMessage
-	26,  // 128: protocol.Wallet.GetAssetIssueById:input_type -> protocol.BytesMessage
-	24,  // 129: protocol.Wallet.GetNowBlock:input_type -> protocol.EmptyMessage
-	24,  // 130: protocol.Wallet.GetNowBlock2:input_type -> protocol.EmptyMessage
-	25,  // 131: protocol.Wallet.GetBlockByNum:input_type -> protocol.NumberMessage
-	25,  // 132: protocol.Wallet.GetBlockByNum2:input_type -> protocol.NumberMessage
-	25,  // 133: protocol.Wallet.GetTransactionCountByBlockNum:input_type -> protocol.NumberMessage
-	26,  // 134: protocol.Wallet.GetBlockById:input_type -> protocol.BytesMessage
-	29,  // 135: protocol.Wallet.GetBlockByLimitNext:input_type -> protocol.BlockLimit
-	29,  // 136: protocol.Wallet.GetBlockByLimitNext2:input_type -> protocol.BlockLimit
-	25,  // 137: protocol.Wallet.GetBlockByLatestNum:input_type -> protocol.NumberMessage
-	25,  // 138: protocol.Wallet.GetBlockByLatestNum2:input_type -> protocol.NumberMessage
-	26,  // 139: protocol.Wallet.GetTransactionById:input_type -> protocol.BytesMessage
-	139, // 140: protocol.Wallet.DeployContract:input_type -> protocol.CreateSmartContract
-	26,  // 141: protocol.Wallet.GetContract:input_type -> protocol.BytesMessage
-	26,  // 142: protocol.Wallet.GetContractInfo:input_type -> protocol.BytesMessage
-	140, // 143: protocol.Wallet.TriggerContract:input_type -> protocol.TriggerSmartContract
-	140, // 144: protocol.Wallet.TriggerConstantContract:input_type -> protocol.TriggerSmartContract
-	140, // 145: protocol.Wallet.EstimateEnergy:input_type -> protocol.TriggerSmartContract
-	141, // 146: protocol.Wallet.ClearContractABI:input_type -> protocol.ClearABIContract
-	24,  // 147: protocol.Wallet.ListWitnesses:input_type -> protocol.EmptyMessage
-	35,  // 148: protocol.Wallet.GetPaginatedNowWitnessList:input_type -> protocol.PaginatedMessage
-	12,  // 149: protocol.Wallet.GetDelegatedResource:input_type -> protocol.DelegatedResourceMessage
-	12,  // 150: protocol.Wallet.GetDelegatedResourceV2:input_type -> protocol.DelegatedResourceMessage
-	26,  // 151: protocol.Wallet.GetDelegatedResourceAccountIndex:input_type -> protocol.BytesMessage
-	26,  // 152: protocol.Wallet.GetDelegatedResourceAccountIndexV2:input_type -> protocol.BytesMessage
-	16,  // 153: protocol.Wallet.GetCanDelegatedMaxSize:input_type -> protocol.CanDelegatedMaxSizeRequestMessage
-	14,  // 154: protocol.Wallet.GetAvailableUnfreezeCount:input_type -> protocol.GetAvailableUnfreezeCountRequestMessage
-	18,  // 155: protocol.Wallet.GetCanWithdrawUnfreezeAmount:input_type -> protocol.CanWithdrawUnfreezeAmountRequestMessage
-	24,  // 156: protocol.Wallet.ListProposals:input_type -> protocol.EmptyMessage
-	35,  // 157: protocol.Wallet.GetPaginatedProposalList:input_type -> protocol.PaginatedMessage
-	26,  // 158: protocol.Wallet.GetProposalById:input_type -> protocol.BytesMessage
-	24,  // 159: protocol.Wallet.ListExchanges:input_type -> protocol.EmptyMessage
-	35,  // 160: protocol.Wallet.GetPaginatedExchangeList:input_type -> protocol.PaginatedMessage
-	26,  // 161: protocol.Wallet.GetExchangeById:input_type -> protocol.BytesMessage
-	24,  // 162: protocol.Wallet.GetChainParameters:input_type -> protocol.EmptyMessage
-	24,  // 163: protocol.Wallet.GetAssetIssueList:input_type -> protocol.EmptyMessage
-	35,  // 164: protocol.Wallet.GetPaginatedAssetIssueList:input_type -> protocol.PaginatedMessage
-	24,  // 165: protocol.Wallet.TotalTransaction:input_type -> protocol.EmptyMessage
-	24,  // 166: protocol.Wallet.GetNextMaintenanceTime:input_type -> protocol.EmptyMessage
-	26,  // 167: protocol.Wallet.GetTransactionInfoById:input_type -> protocol.BytesMessage
-	142, // 168: protocol.Wallet.AccountPermissionUpdate:input_type -> protocol.AccountPermissionUpdateContract
-	90,  // 169: protocol.Wallet.GetTransactionSignWeight:input_type -> protocol.Transaction
-	90,  // 170: protocol.Wallet.GetTransactionApprovedList:input_type -> protocol.Transaction
-	24,  // 171: protocol.Wallet.GetNodeInfo:input_type -> protocol.EmptyMessage
-	26,  // 172: protocol.Wallet.GetRewardInfo:input_type -> protocol.BytesMessage
-	26,  // 173: protocol.Wallet.GetBrokerageInfo:input_type -> protocol.BytesMessage
-	143, // 174: protocol.Wallet.UpdateBrokerage:input_type -> protocol.UpdateBrokerageContract
-	52,  // 175: protocol.Wallet.CreateShieldedTransaction:input_type -> protocol.PrivateParameters
-	144, // 176: protocol.Wallet.GetMerkleTreeVoucherInfo:input_type -> protocol.OutputPointInfo
-	44,  // 177: protocol.Wallet.ScanNoteByIvk:input_type -> protocol.IvkDecryptParameters
-	45,  // 178: protocol.Wallet.ScanAndMarkNoteByIvk:input_type -> protocol.IvkDecryptAndMarkParameters
-	46,  // 179: protocol.Wallet.ScanNoteByOvk:input_type -> protocol.OvkDecryptParameters
-	24,  // 180: protocol.Wallet.GetSpendingKey:input_type -> protocol.EmptyMessage
-	26,  // 181: protocol.Wallet.GetExpandedSpendingKey:input_type -> protocol.BytesMessage
-	26,  // 182: protocol.Wallet.GetAkFromAsk:input_type -> protocol.BytesMessage
-	26,  // 183: protocol.Wallet.GetNkFromNsk:input_type -> protocol.BytesMessage
-	57,  // 184: protocol.Wallet.GetIncomingViewingKey:input_type -> protocol.ViewingKeyMessage
-	24,  // 185: protocol.Wallet.GetDiversifier:input_type -> protocol.EmptyMessage
-	24,  // 186: protocol.Wallet.GetNewShieldedAddress:input_type -> protocol.EmptyMessage
-	60,  // 187: protocol.Wallet.GetZenPaymentAddress:input_type -> protocol.IncomingViewingKeyDiversifierMessage
-	24,  // 188: protocol.Wallet.GetRcm:input_type -> protocol.EmptyMessage
-	63,  // 189: protocol.Wallet.IsSpend:input_type -> protocol.NoteParameters
-	53,  // 190: protocol.Wallet.CreateShieldedTransactionWithoutSpendAuthSig:input_type -> protocol.PrivateParametersWithoutAsk
-	90,  // 191: protocol.Wallet.GetShieldTransactionHash:input_type -> protocol.Transaction
-	54,  // 192: protocol.Wallet.CreateSpendAuthSig:input_type -> protocol.SpendAuthSigParameters
-	55,  // 193: protocol.Wallet.CreateShieldNullifier:input_type -> protocol.NfParameters
-	67,  // 194: protocol.Wallet.CreateShieldedContractParameters:input_type -> protocol.PrivateShieldedTRC20Parameters
-	68,  // 195: protocol.Wallet.CreateShieldedContractParametersWithoutAsk:input_type -> protocol.PrivateShieldedTRC20ParametersWithoutAsk
-	70,  // 196: protocol.Wallet.ScanShieldedTRC20NotesByIvk:input_type -> protocol.IvkDecryptTRC20Parameters
-	71,  // 197: protocol.Wallet.ScanShieldedTRC20NotesByOvk:input_type -> protocol.OvkDecryptTRC20Parameters
-	73,  // 198: protocol.Wallet.IsShieldedTRC20ContractNoteSpent:input_type -> protocol.NfTRC20Parameters
-	75,  // 199: protocol.Wallet.GetTriggerInputForShieldedTRC20Contract:input_type -> protocol.ShieldedTRC20TriggerContractParameters
-	90,  // 200: protocol.Wallet.CreateCommonTransaction:input_type -> protocol.Transaction
-	25,  // 201: protocol.Wallet.GetTransactionInfoByBlockNum:input_type -> protocol.NumberMessage
-	24,  // 202: protocol.Wallet.GetBurnTrx:input_type -> protocol.EmptyMessage
-	26,  // 203: protocol.Wallet.GetTransactionFromPending:input_type -> protocol.BytesMessage
-	24,  // 204: protocol.Wallet.GetTransactionListFromPending:input_type -> protocol.EmptyMessage
-	24,  // 205: protocol.Wallet.GetPendingSize:input_type -> protocol.EmptyMessage
-	28,  // 206: protocol.Wallet.GetBlock:input_type -> protocol.BlockReq
-	24,  // 207: protocol.Wallet.GetBandwidthPrices:input_type -> protocol.EmptyMessage
-	24,  // 208: protocol.Wallet.GetEnergyPrices:input_type -> protocol.EmptyMessage
-	24,  // 209: protocol.Wallet.GetMemoFee:input_type -> protocol.EmptyMessage
-	92,  // 210: protocol.WalletSolidity.GetAccount:input_type -> protocol.Account
-	92,  // 211: protocol.WalletSolidity.GetAccountById:input_type -> protocol.Account
-	24,  // 212: protocol.WalletSolidity.ListWitnesses:input_type -> protocol.EmptyMessage
-	35,  // 213: protocol.WalletSolidity.GetPaginatedNowWitnessList:input_type -> protocol.PaginatedMessage
-	24,  // 214: protocol.WalletSolidity.GetAssetIssueList:input_type -> protocol.EmptyMessage
-	35,  // 215: protocol.WalletSolidity.GetPaginatedAssetIssueList:input_type -> protocol.PaginatedMessage
-	26,  // 216: protocol.WalletSolidity.GetAssetIssueByName:input_type -> protocol.BytesMessage
-	26,  // 217: protocol.WalletSolidity.GetAssetIssueListByName:input_type -> protocol.BytesMessage
-	26,  // 218: protocol.WalletSolidity.GetAssetIssueById:input_type -> protocol.BytesMessage
-	24,  // 219: protocol.WalletSolidity.GetNowBlock:input_type -> protocol.EmptyMessage
-	24,  // 220: protocol.WalletSolidity.GetNowBlock2:input_type -> protocol.EmptyMessage
-	25,  // 221: protocol.WalletSolidity.GetBlockByNum:input_type -> protocol.NumberMessage
-	25,  // 222: protocol.WalletSolidity.GetBlockByNum2:input_type -> protocol.NumberMessage
-	25,  // 223: protocol.WalletSolidity.GetTransactionCountByBlockNum:input_type -> protocol.NumberMessage
-	12,  // 224: protocol.WalletSolidity.GetDelegatedResource:input_type -> protocol.DelegatedResourceMessage
-	12,  // 225: protocol.WalletSolidity.GetDelegatedResourceV2:input_type -> protocol.DelegatedResourceMessage
-	26,  // 226: protocol.WalletSolidity.GetDelegatedResourceAccountIndex:input_type -> protocol.BytesMessage
-	26,  // 227: protocol.WalletSolidity.GetDelegatedResourceAccountIndexV2:input_type -> protocol.BytesMessage
-	16,  // 228: protocol.WalletSolidity.GetCanDelegatedMaxSize:input_type -> protocol.CanDelegatedMaxSizeRequestMessage
-	14,  // 229: protocol.WalletSolidity.GetAvailableUnfreezeCount:input_type -> protocol.GetAvailableUnfreezeCountRequestMessage
-	18,  // 230: protocol.WalletSolidity.GetCanWithdrawUnfreezeAmount:input_type -> protocol.CanWithdrawUnfreezeAmountRequestMessage
-	26,  // 231: protocol.WalletSolidity.GetExchangeById:input_type -> protocol.BytesMessage
-	24,  // 232: protocol.WalletSolidity.ListExchanges:input_type -> protocol.EmptyMessage
-	26,  // 233: protocol.WalletSolidity.GetTransactionById:input_type -> protocol.BytesMessage
-	26,  // 234: protocol.WalletSolidity.GetTransactionInfoById:input_type -> protocol.BytesMessage
-	144, // 235: protocol.WalletSolidity.GetMerkleTreeVoucherInfo:input_type -> protocol.OutputPointInfo
-	44,  // 236: protocol.WalletSolidity.ScanNoteByIvk:input_type -> protocol.IvkDecryptParameters
-	45,  // 237: protocol.WalletSolidity.ScanAndMarkNoteByIvk:input_type -> protocol.IvkDecryptAndMarkParameters
-	46,  // 238: protocol.WalletSolidity.ScanNoteByOvk:input_type -> protocol.OvkDecryptParameters
-	63,  // 239: protocol.WalletSolidity.IsSpend:input_type -> protocol.NoteParameters
-	70,  // 240: protocol.WalletSolidity.ScanShieldedTRC20NotesByIvk:input_type -> protocol.IvkDecryptTRC20Parameters
-	71,  // 241: protocol.WalletSolidity.ScanShieldedTRC20NotesByOvk:input_type -> protocol.OvkDecryptTRC20Parameters
-	73,  // 242: protocol.WalletSolidity.IsShieldedTRC20ContractNoteSpent:input_type -> protocol.NfTRC20Parameters
-	26,  // 243: protocol.WalletSolidity.GetRewardInfo:input_type -> protocol.BytesMessage
-	26,  // 244: protocol.WalletSolidity.GetBrokerageInfo:input_type -> protocol.BytesMessage
-	140, // 245: protocol.WalletSolidity.TriggerConstantContract:input_type -> protocol.TriggerSmartContract
-	140, // 246: protocol.WalletSolidity.EstimateEnergy:input_type -> protocol.TriggerSmartContract
-	25,  // 247: protocol.WalletSolidity.GetTransactionInfoByBlockNum:input_type -> protocol.NumberMessage
-	26,  // 248: protocol.WalletSolidity.GetMarketOrderById:input_type -> protocol.BytesMessage
-	26,  // 249: protocol.WalletSolidity.GetMarketOrderByAccount:input_type -> protocol.BytesMessage
-	138, // 250: protocol.WalletSolidity.GetMarketPriceByPair:input_type -> protocol.MarketOrderPair
-	138, // 251: protocol.WalletSolidity.GetMarketOrderListByPair:input_type -> protocol.MarketOrderPair
-	24,  // 252: protocol.WalletSolidity.GetMarketPairList:input_type -> protocol.EmptyMessage
-	24,  // 253: protocol.WalletSolidity.GetBurnTrx:input_type -> protocol.EmptyMessage
-	28,  // 254: protocol.WalletSolidity.GetBlock:input_type -> protocol.BlockReq
-	24,  // 255: protocol.WalletSolidity.GetBandwidthPrices:input_type -> protocol.EmptyMessage
-	24,  // 256: protocol.WalletSolidity.GetEnergyPrices:input_type -> protocol.EmptyMessage
-	31,  // 257: protocol.WalletExtension.GetTransactionsFromThis:input_type -> protocol.AccountPaginated
-	31,  // 258: protocol.WalletExtension.GetTransactionsFromThis2:input_type -> protocol.AccountPaginated
-	31,  // 259: protocol.WalletExtension.GetTransactionsToThis:input_type -> protocol.AccountPaginated
-	31,  // 260: protocol.WalletExtension.GetTransactionsToThis2:input_type -> protocol.AccountPaginated
-	24,  // 261: protocol.Database.getBlockReference:input_type -> protocol.EmptyMessage
-	24,  // 262: protocol.Database.GetDynamicProperties:input_type -> protocol.EmptyMessage
-	24,  // 263: protocol.Database.GetNowBlock:input_type -> protocol.EmptyMessage
-	25,  // 264: protocol.Database.GetBlockByNum:input_type -> protocol.NumberMessage
-	24,  // 265: protocol.Monitor.GetStatsInfo:input_type -> protocol.EmptyMessage
-	92,  // 266: protocol.Wallet.GetAccount:output_type -> protocol.Account
-	92,  // 267: protocol.Wallet.GetAccountById:output_type -> protocol.Account
-	145, // 268: protocol.Wallet.GetAccountBalance:output_type -> protocol.AccountBalanceResponse
-	146, // 269: protocol.Wallet.GetBlockBalanceTrace:output_type -> protocol.BlockBalanceTrace
-	90,  // 270: protocol.Wallet.CreateTransaction:output_type -> protocol.Transaction
-	36,  // 271: protocol.Wallet.CreateTransaction2:output_type -> protocol.TransactionExtention
-	3,   // 272: protocol.Wallet.BroadcastTransaction:output_type -> protocol.Return
-	90,  // 273: protocol.Wallet.UpdateAccount:output_type -> protocol.Transaction
-	90,  // 274: protocol.Wallet.SetAccountId:output_type -> protocol.Transaction
-	36,  // 275: protocol.Wallet.UpdateAccount2:output_type -> protocol.TransactionExtention
-	90,  // 276: protocol.Wallet.VoteWitnessAccount:output_type -> protocol.Transaction
-	36,  // 277: protocol.Wallet.UpdateSetting:output_type -> protocol.TransactionExtention
-	36,  // 278: protocol.Wallet.UpdateEnergyLimit:output_type -> protocol.TransactionExtention
-	36,  // 279: protocol.Wallet.VoteWitnessAccount2:output_type -> protocol.TransactionExtention
-	90,  // 280: protocol.Wallet.CreateAssetIssue:output_type -> protocol.Transaction
-	36,  // 281: protocol.Wallet.CreateAssetIssue2:output_type -> protocol.TransactionExtention
-	90,  // 282: protocol.Wallet.UpdateWitness:output_type -> protocol.Transaction
-	36,  // 283: protocol.Wallet.UpdateWitness2:output_type -> protocol.TransactionExtention
-	90,  // 284: protocol.Wallet.CreateAccount:output_type -> protocol.Transaction
-	36,  // 285: protocol.Wallet.CreateAccount2:output_type -> protocol.TransactionExtention
-	90,  // 286: protocol.Wallet.CreateWitness:output_type -> protocol.Transaction
-	36,  // 287: protocol.Wallet.CreateWitness2:output_type -> protocol.TransactionExtention
-	90,  // 288: protocol.Wallet.TransferAsset:output_type -> protocol.Transaction
-	36,  // 289: protocol.Wallet.TransferAsset2:output_type -> protocol.TransactionExtention
-	90,  // 290: protocol.Wallet.ParticipateAssetIssue:output_type -> protocol.Transaction
-	36,  // 291: protocol.Wallet.ParticipateAssetIssue2:output_type -> protocol.TransactionExtention
-	90,  // 292: protocol.Wallet.FreezeBalance:output_type -> protocol.Transaction
-	36,  // 293: protocol.Wallet.FreezeBalance2:output_type -> protocol.TransactionExtention
-	36,  // 294: protocol.Wallet.FreezeBalanceV2:output_type -> protocol.TransactionExtention
-	90,  // 295: protocol.Wallet.UnfreezeBalance:output_type -> protocol.Transaction
-	36,  // 296: protocol.Wallet.UnfreezeBalance2:output_type -> protocol.TransactionExtention
-	36,  // 297: protocol.Wallet.UnfreezeBalanceV2:output_type -> protocol.TransactionExtention
-	90,  // 298: protocol.Wallet.UnfreezeAsset:output_type -> protocol.Transaction
-	36,  // 299: protocol.Wallet.UnfreezeAsset2:output_type -> protocol.TransactionExtention
-	90,  // 300: protocol.Wallet.WithdrawBalance:output_type -> protocol.Transaction
-	36,  // 301: protocol.Wallet.WithdrawBalance2:output_type -> protocol.TransactionExtention
-	36,  // 302: protocol.Wallet.WithdrawExpireUnfreeze:output_type -> protocol.TransactionExtention
-	36,  // 303: protocol.Wallet.DelegateResource:output_type -> protocol.TransactionExtention
-	36,  // 304: protocol.Wallet.UnDelegateResource:output_type -> protocol.TransactionExtention
-	36,  // 305: protocol.Wallet.CancelAllUnfreezeV2:output_type -> protocol.TransactionExtention
-	90,  // 306: protocol.Wallet.UpdateAsset:output_type -> protocol.Transaction
-	36,  // 307: protocol.Wallet.UpdateAsset2:output_type -> protocol.TransactionExtention
-	36,  // 308: protocol.Wallet.ProposalCreate:output_type -> protocol.TransactionExtention
-	36,  // 309: protocol.Wallet.ProposalApprove:output_type -> protocol.TransactionExtention
-	36,  // 310: protocol.Wallet.ProposalDelete:output_type -> protocol.TransactionExtention
-	36,  // 311: protocol.Wallet.BuyStorage:output_type -> protocol.TransactionExtention
-	36,  // 312: protocol.Wallet.BuyStorageBytes:output_type -> protocol.TransactionExtention
-	36,  // 313: protocol.Wallet.SellStorage:output_type -> protocol.TransactionExtention
-	36,  // 314: protocol.Wallet.ExchangeCreate:output_type -> protocol.TransactionExtention
-	36,  // 315: protocol.Wallet.ExchangeInject:output_type -> protocol.TransactionExtention
-	36,  // 316: protocol.Wallet.ExchangeWithdraw:output_type -> protocol.TransactionExtention
-	36,  // 317: protocol.Wallet.ExchangeTransaction:output_type -> protocol.TransactionExtention
-	36,  // 318: protocol.Wallet.MarketSellAsset:output_type -> protocol.TransactionExtention
-	36,  // 319: protocol.Wallet.MarketCancelOrder:output_type -> protocol.TransactionExtention
-	147, // 320: protocol.Wallet.GetMarketOrderById:output_type -> protocol.MarketOrder
-	148, // 321: protocol.Wallet.GetMarketOrderByAccount:output_type -> protocol.MarketOrderList
-	149, // 322: protocol.Wallet.GetMarketPriceByPair:output_type -> protocol.MarketPriceList
-	148, // 323: protocol.Wallet.GetMarketOrderListByPair:output_type -> protocol.MarketOrderList
-	150, // 324: protocol.Wallet.GetMarketPairList:output_type -> protocol.MarketOrderPairList
-	21,  // 325: protocol.Wallet.ListNodes:output_type -> protocol.NodeList
-	8,   // 326: protocol.Wallet.GetAssetIssueByAccount:output_type -> protocol.AssetIssueList
-	33,  // 327: protocol.Wallet.GetAccountNet:output_type -> protocol.AccountNetMessage
-	34,  // 328: protocol.Wallet.GetAccountResource:output_type -> protocol.AccountResourceMessage
-	88,  // 329: protocol.Wallet.GetAssetIssueByName:output_type -> protocol.AssetIssueContract
-	8,   // 330: protocol.Wallet.GetAssetIssueListByName:output_type -> protocol.AssetIssueList
-	88,  // 331: protocol.Wallet.GetAssetIssueById:output_type -> protocol.AssetIssueContract
-	89,  // 332: protocol.Wallet.GetNowBlock:output_type -> protocol.Block
-	38,  // 333: protocol.Wallet.GetNowBlock2:output_type -> protocol.BlockExtention
-	89,  // 334: protocol.Wallet.GetBlockByNum:output_type -> protocol.Block
-	38,  // 335: protocol.Wallet.GetBlockByNum2:output_type -> protocol.BlockExtention
-	25,  // 336: protocol.Wallet.GetTransactionCountByBlockNum:output_type -> protocol.NumberMessage
-	89,  // 337: protocol.Wallet.GetBlockById:output_type -> protocol.Block
-	9,   // 338: protocol.Wallet.GetBlockByLimitNext:output_type -> protocol.BlockList
-	39,  // 339: protocol.Wallet.GetBlockByLimitNext2:output_type -> protocol.BlockListExtention
-	9,   // 340: protocol.Wallet.GetBlockByLatestNum:output_type -> protocol.BlockList
-	39,  // 341: protocol.Wallet.GetBlockByLatestNum2:output_type -> protocol.BlockListExtention
-	90,  // 342: protocol.Wallet.GetTransactionById:output_type -> protocol.Transaction
-	36,  // 343: protocol.Wallet.DeployContract:output_type -> protocol.TransactionExtention
-	151, // 344: protocol.Wallet.GetContract:output_type -> protocol.SmartContract
-	152, // 345: protocol.Wallet.GetContractInfo:output_type -> protocol.SmartContractDataWrapper
-	36,  // 346: protocol.Wallet.TriggerContract:output_type -> protocol.TransactionExtention
-	36,  // 347: protocol.Wallet.TriggerConstantContract:output_type -> protocol.TransactionExtention
-	37,  // 348: protocol.Wallet.EstimateEnergy:output_type -> protocol.EstimateEnergyMessage
-	36,  // 349: protocol.Wallet.ClearContractABI:output_type -> protocol.TransactionExtention
-	5,   // 350: protocol.Wallet.ListWitnesses:output_type -> protocol.WitnessList
-	5,   // 351: protocol.Wallet.GetPaginatedNowWitnessList:output_type -> protocol.WitnessList
-	13,  // 352: protocol.Wallet.GetDelegatedResource:output_type -> protocol.DelegatedResourceList
-	13,  // 353: protocol.Wallet.GetDelegatedResourceV2:output_type -> protocol.DelegatedResourceList
-	153, // 354: protocol.Wallet.GetDelegatedResourceAccountIndex:output_type -> protocol.DelegatedResourceAccountIndex
-	153, // 355: protocol.Wallet.GetDelegatedResourceAccountIndexV2:output_type -> protocol.DelegatedResourceAccountIndex
-	17,  // 356: protocol.Wallet.GetCanDelegatedMaxSize:output_type -> protocol.CanDelegatedMaxSizeResponseMessage
-	15,  // 357: protocol.Wallet.GetAvailableUnfreezeCount:output_type -> protocol.GetAvailableUnfreezeCountResponseMessage
-	19,  // 358: protocol.Wallet.GetCanWithdrawUnfreezeAmount:output_type -> protocol.CanWithdrawUnfreezeAmountResponseMessage
-	6,   // 359: protocol.Wallet.ListProposals:output_type -> protocol.ProposalList
-	6,   // 360: protocol.Wallet.GetPaginatedProposalList:output_type -> protocol.ProposalList
-	86,  // 361: protocol.Wallet.GetProposalById:output_type -> protocol.Proposal
-	7,   // 362: protocol.Wallet.ListExchanges:output_type -> protocol.ExchangeList
-	7,   // 363: protocol.Wallet.GetPaginatedExchangeList:output_type -> protocol.ExchangeList
-	87,  // 364: protocol.Wallet.GetExchangeById:output_type -> protocol.Exchange
-	154, // 365: protocol.Wallet.GetChainParameters:output_type -> protocol.ChainParameters
-	8,   // 366: protocol.Wallet.GetAssetIssueList:output_type -> protocol.AssetIssueList
-	8,   // 367: protocol.Wallet.GetPaginatedAssetIssueList:output_type -> protocol.AssetIssueList
-	25,  // 368: protocol.Wallet.TotalTransaction:output_type -> protocol.NumberMessage
-	25,  // 369: protocol.Wallet.GetNextMaintenanceTime:output_type -> protocol.NumberMessage
-	99,  // 370: protocol.Wallet.GetTransactionInfoById:output_type -> protocol.TransactionInfo
-	36,  // 371: protocol.Wallet.AccountPermissionUpdate:output_type -> protocol.TransactionExtention
-	42,  // 372: protocol.Wallet.GetTransactionSignWeight:output_type -> protocol.TransactionSignWeight
-	43,  // 373: protocol.Wallet.GetTransactionApprovedList:output_type -> protocol.TransactionApprovedList
-	155, // 374: protocol.Wallet.GetNodeInfo:output_type -> protocol.NodeInfo
-	25,  // 375: protocol.Wallet.GetRewardInfo:output_type -> protocol.NumberMessage
-	25,  // 376: protocol.Wallet.GetBrokerageInfo:output_type -> protocol.NumberMessage
-	36,  // 377: protocol.Wallet.UpdateBrokerage:output_type -> protocol.TransactionExtention
-	36,  // 378: protocol.Wallet.CreateShieldedTransaction:output_type -> protocol.TransactionExtention
-	156, // 379: protocol.Wallet.GetMerkleTreeVoucherInfo:output_type -> protocol.IncrementalMerkleVoucherInfo
-	47,  // 380: protocol.Wallet.ScanNoteByIvk:output_type -> protocol.DecryptNotes
-	48,  // 381: protocol.Wallet.ScanAndMarkNoteByIvk:output_type -> protocol.DecryptNotesMarked
-	47,  // 382: protocol.Wallet.ScanNoteByOvk:output_type -> protocol.DecryptNotes
-	26,  // 383: protocol.Wallet.GetSpendingKey:output_type -> protocol.BytesMessage
-	56,  // 384: protocol.Wallet.GetExpandedSpendingKey:output_type -> protocol.ExpandedSpendingKeyMessage
-	26,  // 385: protocol.Wallet.GetAkFromAsk:output_type -> protocol.BytesMessage
-	26,  // 386: protocol.Wallet.GetNkFromNsk:output_type -> protocol.BytesMessage
-	58,  // 387: protocol.Wallet.GetIncomingViewingKey:output_type -> protocol.IncomingViewingKeyMessage
-	59,  // 388: protocol.Wallet.GetDiversifier:output_type -> protocol.DiversifierMessage
-	62,  // 389: protocol.Wallet.GetNewShieldedAddress:output_type -> protocol.ShieldedAddressInfo
-	61,  // 390: protocol.Wallet.GetZenPaymentAddress:output_type -> protocol.PaymentAddressMessage
-	26,  // 391: protocol.Wallet.GetRcm:output_type -> protocol.BytesMessage
-	64,  // 392: protocol.Wallet.IsSpend:output_type -> protocol.SpendResult
-	36,  // 393: protocol.Wallet.CreateShieldedTransactionWithoutSpendAuthSig:output_type -> protocol.TransactionExtention
-	26,  // 394: protocol.Wallet.GetShieldTransactionHash:output_type -> protocol.BytesMessage
-	26,  // 395: protocol.Wallet.CreateSpendAuthSig:output_type -> protocol.BytesMessage
-	26,  // 396: protocol.Wallet.CreateShieldNullifier:output_type -> protocol.BytesMessage
-	69,  // 397: protocol.Wallet.CreateShieldedContractParameters:output_type -> protocol.ShieldedTRC20Parameters
-	69,  // 398: protocol.Wallet.CreateShieldedContractParametersWithoutAsk:output_type -> protocol.ShieldedTRC20Parameters
-	72,  // 399: protocol.Wallet.ScanShieldedTRC20NotesByIvk:output_type -> protocol.DecryptNotesTRC20
-	72,  // 400: protocol.Wallet.ScanShieldedTRC20NotesByOvk:output_type -> protocol.DecryptNotesTRC20
-	74,  // 401: protocol.Wallet.IsShieldedTRC20ContractNoteSpent:output_type -> protocol.NullifierResult
-	26,  // 402: protocol.Wallet.GetTriggerInputForShieldedTRC20Contract:output_type -> protocol.BytesMessage
-	36,  // 403: protocol.Wallet.CreateCommonTransaction:output_type -> protocol.TransactionExtention
-	65,  // 404: protocol.Wallet.GetTransactionInfoByBlockNum:output_type -> protocol.TransactionInfoList
-	25,  // 405: protocol.Wallet.GetBurnTrx:output_type -> protocol.NumberMessage
-	90,  // 406: protocol.Wallet.GetTransactionFromPending:output_type -> protocol.Transaction
-	11,  // 407: protocol.Wallet.GetTransactionListFromPending:output_type -> protocol.TransactionIdList
-	25,  // 408: protocol.Wallet.GetPendingSize:output_type -> protocol.NumberMessage
-	38,  // 409: protocol.Wallet.GetBlock:output_type -> protocol.BlockExtention
-	20,  // 410: protocol.Wallet.GetBandwidthPrices:output_type -> protocol.PricesResponseMessage
-	20,  // 411: protocol.Wallet.GetEnergyPrices:output_type -> protocol.PricesResponseMessage
-	20,  // 412: protocol.Wallet.GetMemoFee:output_type -> protocol.PricesResponseMessage
-	92,  // 413: protocol.WalletSolidity.GetAccount:output_type -> protocol.Account
-	92,  // 414: protocol.WalletSolidity.GetAccountById:output_type -> protocol.Account
-	5,   // 415: protocol.WalletSolidity.ListWitnesses:output_type -> protocol.WitnessList
-	5,   // 416: protocol.WalletSolidity.GetPaginatedNowWitnessList:output_type -> protocol.WitnessList
-	8,   // 417: protocol.WalletSolidity.GetAssetIssueList:output_type -> protocol.AssetIssueList
-	8,   // 418: protocol.WalletSolidity.GetPaginatedAssetIssueList:output_type -> protocol.AssetIssueList
-	88,  // 419: protocol.WalletSolidity.GetAssetIssueByName:output_type -> protocol.AssetIssueContract
-	8,   // 420: protocol.WalletSolidity.GetAssetIssueListByName:output_type -> protocol.AssetIssueList
-	88,  // 421: protocol.WalletSolidity.GetAssetIssueById:output_type -> protocol.AssetIssueContract
-	89,  // 422: protocol.WalletSolidity.GetNowBlock:output_type -> protocol.Block
-	38,  // 423: protocol.WalletSolidity.GetNowBlock2:output_type -> protocol.BlockExtention
-	89,  // 424: protocol.WalletSolidity.GetBlockByNum:output_type -> protocol.Block
-	38,  // 425: protocol.WalletSolidity.GetBlockByNum2:output_type -> protocol.BlockExtention
-	25,  // 426: protocol.WalletSolidity.GetTransactionCountByBlockNum:output_type -> protocol.NumberMessage
-	13,  // 427: protocol.WalletSolidity.GetDelegatedResource:output_type -> protocol.DelegatedResourceList
-	13,  // 428: protocol.WalletSolidity.GetDelegatedResourceV2:output_type -> protocol.DelegatedResourceList
-	153, // 429: protocol.WalletSolidity.GetDelegatedResourceAccountIndex:output_type -> protocol.DelegatedResourceAccountIndex
-	153, // 430: protocol.WalletSolidity.GetDelegatedResourceAccountIndexV2:output_type -> protocol.DelegatedResourceAccountIndex
-	17,  // 431: protocol.WalletSolidity.GetCanDelegatedMaxSize:output_type -> protocol.CanDelegatedMaxSizeResponseMessage
-	15,  // 432: protocol.WalletSolidity.GetAvailableUnfreezeCount:output_type -> protocol.GetAvailableUnfreezeCountResponseMessage
-	19,  // 433: protocol.WalletSolidity.GetCanWithdrawUnfreezeAmount:output_type -> protocol.CanWithdrawUnfreezeAmountResponseMessage
-	87,  // 434: protocol.WalletSolidity.GetExchangeById:output_type -> protocol.Exchange
-	7,   // 435: protocol.WalletSolidity.ListExchanges:output_type -> protocol.ExchangeList
-	90,  // 436: protocol.WalletSolidity.GetTransactionById:output_type -> protocol.Transaction
-	99,  // 437: protocol.WalletSolidity.GetTransactionInfoById:output_type -> protocol.TransactionInfo
-	156, // 438: protocol.WalletSolidity.GetMerkleTreeVoucherInfo:output_type -> protocol.IncrementalMerkleVoucherInfo
-	47,  // 439: protocol.WalletSolidity.ScanNoteByIvk:output_type -> protocol.DecryptNotes
-	48,  // 440: protocol.WalletSolidity.ScanAndMarkNoteByIvk:output_type -> protocol.DecryptNotesMarked
-	47,  // 441: protocol.WalletSolidity.ScanNoteByOvk:output_type -> protocol.DecryptNotes
-	64,  // 442: protocol.WalletSolidity.IsSpend:output_type -> protocol.SpendResult
-	72,  // 443: protocol.WalletSolidity.ScanShieldedTRC20NotesByIvk:output_type -> protocol.DecryptNotesTRC20
-	72,  // 444: protocol.WalletSolidity.ScanShieldedTRC20NotesByOvk:output_type -> protocol.DecryptNotesTRC20
-	74,  // 445: protocol.WalletSolidity.IsShieldedTRC20ContractNoteSpent:output_type -> protocol.NullifierResult
-	25,  // 446: protocol.WalletSolidity.GetRewardInfo:output_type -> protocol.NumberMessage
-	25,  // 447: protocol.WalletSolidity.GetBrokerageInfo:output_type -> protocol.NumberMessage
-	36,  // 448: protocol.WalletSolidity.TriggerConstantContract:output_type -> protocol.TransactionExtention
-	37,  // 449: protocol.WalletSolidity.EstimateEnergy:output_type -> protocol.EstimateEnergyMessage
-	65,  // 450: protocol.WalletSolidity.GetTransactionInfoByBlockNum:output_type -> protocol.TransactionInfoList
-	147, // 451: protocol.WalletSolidity.GetMarketOrderById:output_type -> protocol.MarketOrder
-	148, // 452: protocol.WalletSolidity.GetMarketOrderByAccount:output_type -> protocol.MarketOrderList
-	149, // 453: protocol.WalletSolidity.GetMarketPriceByPair:output_type -> protocol.MarketPriceList
-	148, // 454: protocol.WalletSolidity.GetMarketOrderListByPair:output_type -> protocol.MarketOrderList
-	150, // 455: protocol.WalletSolidity.GetMarketPairList:output_type -> protocol.MarketOrderPairList
-	25,  // 456: protocol.WalletSolidity.GetBurnTrx:output_type -> protocol.NumberMessage
-	38,  // 457: protocol.WalletSolidity.GetBlock:output_type -> protocol.BlockExtention
-	20,  // 458: protocol.WalletSolidity.GetBandwidthPrices:output_type -> protocol.PricesResponseMessage
-	20,  // 459: protocol.WalletSolidity.GetEnergyPrices:output_type -> protocol.PricesResponseMessage
-	10,  // 460: protocol.WalletExtension.GetTransactionsFromThis:output_type -> protocol.TransactionList
-	40,  // 461: protocol.WalletExtension.GetTransactionsFromThis2:output_type -> protocol.TransactionListExtention
-	10,  // 462: protocol.WalletExtension.GetTransactionsToThis:output_type -> protocol.TransactionList
-	40,  // 463: protocol.WalletExtension.GetTransactionsToThis2:output_type -> protocol.TransactionListExtention
-	4,   // 464: protocol.Database.getBlockReference:output_type -> protocol.BlockReference
-	157, // 465: protocol.Database.GetDynamicProperties:output_type -> protocol.DynamicProperties
-	89,  // 466: protocol.Database.GetNowBlock:output_type -> protocol.Block
-	89,  // 467: protocol.Database.GetBlockByNum:output_type -> protocol.Block
-	158, // 468: protocol.Monitor.GetStatsInfo:output_type -> protocol.MetricsInfo
-	266, // [266:469] is the sub-list for method output_type
-	63,  // [63:266] is the sub-list for method input_type
-	63,  // [63:63] is the sub-list for extension type_name
-	63,  // [63:63] is the sub-list for extension extendee
-	0,   // [0:63] is the sub-list for field type_name
+	80,  // 1: protocol.WitnessList.witnesses:type_name -> protocol.Witness
+	81,  // 2: protocol.ProposalList.proposals:type_name -> protocol.Proposal
+	82,  // 3: protocol.ExchangeList.exchanges:type_name -> protocol.Exchange
+	83,  // 4: protocol.AssetIssueList.assetIssue:type_name -> protocol.AssetIssueContract
+	84,  // 5: protocol.BlockList.block:type_name -> protocol.Block
+	85,  // 6: protocol.DelegatedResourceList.delegatedResource:type_name -> protocol.DelegatedResource
+	21,  // 7: protocol.NodeList.nodes:type_name -> protocol.Node
+	22,  // 8: protocol.Node.address:type_name -> protocol.Address
+	71,  // 9: protocol.AccountNetMessage.assetNetUsed:type_name -> protocol.AccountNetMessage.AssetNetUsedEntry
+	72,  // 10: protocol.AccountNetMessage.assetNetLimit:type_name -> protocol.AccountNetMessage.AssetNetLimitEntry
+	73,  // 11: protocol.AccountResourceMessage.assetNetUsed:type_name -> protocol.AccountResourceMessage.AssetNetUsedEntry
+	74,  // 12: protocol.AccountResourceMessage.assetNetLimit:type_name -> protocol.AccountResourceMessage.AssetNetLimitEntry
+	86,  // 13: protocol.TransactionExtention.transaction:type_name -> protocol.Transaction
+	3,   // 14: protocol.TransactionExtention.result:type_name -> protocol.Return
+	87,  // 15: protocol.TransactionExtention.logs:type_name -> protocol.TransactionInfo.Log
+	88,  // 16: protocol.TransactionExtention.internal_transactions:type_name -> protocol.InternalTransaction
+	3,   // 17: protocol.EstimateEnergyMessage.result:type_name -> protocol.Return
+	32,  // 18: protocol.BlockExtention.transactions:type_name -> protocol.TransactionExtention
+	89,  // 19: protocol.BlockExtention.block_header:type_name -> protocol.BlockHeader
+	34,  // 20: protocol.BlockListExtention.block:type_name -> protocol.BlockExtention
+	90,  // 21: protocol.BlockIncrementalMerkleTree.merkleTree:type_name -> protocol.IncrementalMerkleTree
+	91,  // 22: protocol.TransactionSignWeight.permission:type_name -> protocol.Permission
+	75,  // 23: protocol.TransactionSignWeight.result:type_name -> protocol.TransactionSignWeight.Result
+	32,  // 24: protocol.TransactionSignWeight.transaction:type_name -> protocol.TransactionExtention
+	76,  // 25: protocol.TransactionApprovedList.result:type_name -> protocol.TransactionApprovedList.Result
+	32,  // 26: protocol.TransactionApprovedList.transaction:type_name -> protocol.TransactionExtention
+	77,  // 27: protocol.DecryptNotes.noteTxs:type_name -> protocol.DecryptNotes.NoteTx
+	78,  // 28: protocol.DecryptNotesMarked.noteTxs:type_name -> protocol.DecryptNotesMarked.NoteTx
+	44,  // 29: protocol.SpendNote.note:type_name -> protocol.Note
+	92,  // 30: protocol.SpendNote.voucher:type_name -> protocol.IncrementalMerkleVoucher
+	44,  // 31: protocol.ReceiveNote.note:type_name -> protocol.Note
+	45,  // 32: protocol.PrivateParameters.shielded_spends:type_name -> protocol.SpendNote
+	46,  // 33: protocol.PrivateParameters.shielded_receives:type_name -> protocol.ReceiveNote
+	45,  // 34: protocol.PrivateParametersWithoutAsk.shielded_spends:type_name -> protocol.SpendNote
+	46,  // 35: protocol.PrivateParametersWithoutAsk.shielded_receives:type_name -> protocol.ReceiveNote
+	44,  // 36: protocol.NfParameters.note:type_name -> protocol.Note
+	92,  // 37: protocol.NfParameters.voucher:type_name -> protocol.IncrementalMerkleVoucher
+	53,  // 38: protocol.IncomingViewingKeyDiversifierMessage.ivk:type_name -> protocol.IncomingViewingKeyMessage
+	54,  // 39: protocol.IncomingViewingKeyDiversifierMessage.d:type_name -> protocol.DiversifierMessage
+	54,  // 40: protocol.PaymentAddressMessage.d:type_name -> protocol.DiversifierMessage
+	44,  // 41: protocol.NoteParameters.note:type_name -> protocol.Note
+	93,  // 42: protocol.TransactionInfoList.transactionInfo:type_name -> protocol.TransactionInfo
+	44,  // 43: protocol.SpendNoteTRC20.note:type_name -> protocol.Note
+	61,  // 44: protocol.PrivateShieldedTRC20Parameters.shielded_spends:type_name -> protocol.SpendNoteTRC20
+	46,  // 45: protocol.PrivateShieldedTRC20Parameters.shielded_receives:type_name -> protocol.ReceiveNote
+	61,  // 46: protocol.PrivateShieldedTRC20ParametersWithoutAsk.shielded_spends:type_name -> protocol.SpendNoteTRC20
+	46,  // 47: protocol.PrivateShieldedTRC20ParametersWithoutAsk.shielded_receives:type_name -> protocol.ReceiveNote
+	94,  // 48: protocol.ShieldedTRC20Parameters.spend_description:type_name -> protocol.SpendDescription
+	95,  // 49: protocol.ShieldedTRC20Parameters.receive_description:type_name -> protocol.ReceiveDescription
+	79,  // 50: protocol.DecryptNotesTRC20.noteTxs:type_name -> protocol.DecryptNotesTRC20.NoteTx
+	44,  // 51: protocol.NfTRC20Parameters.note:type_name -> protocol.Note
+	64,  // 52: protocol.ShieldedTRC20TriggerContractParameters.shielded_TRC20_Parameters:type_name -> protocol.ShieldedTRC20Parameters
+	25,  // 53: protocol.ShieldedTRC20TriggerContractParameters.spend_authority_signature:type_name -> protocol.BytesMessage
+	1,   // 54: protocol.TransactionSignWeight.Result.code:type_name -> protocol.TransactionSignWeight.Result.response_code
+	2,   // 55: protocol.TransactionApprovedList.Result.code:type_name -> protocol.TransactionApprovedList.Result.response_code
+	44,  // 56: protocol.DecryptNotes.NoteTx.note:type_name -> protocol.Note
+	44,  // 57: protocol.DecryptNotesMarked.NoteTx.note:type_name -> protocol.Note
+	44,  // 58: protocol.DecryptNotesTRC20.NoteTx.note:type_name -> protocol.Note
+	96,  // 59: protocol.Wallet.GetAccount:input_type -> protocol.Account
+	96,  // 60: protocol.Wallet.GetAccountById:input_type -> protocol.Account
+	97,  // 61: protocol.Wallet.GetAccountBalance:input_type -> protocol.AccountBalanceRequest
+	98,  // 62: protocol.Wallet.GetBlockBalanceTrace:input_type -> protocol.BlockBalanceTrace.BlockIdentifier
+	99,  // 63: protocol.Wallet.CreateTransaction:input_type -> protocol.TransferContract
+	99,  // 64: protocol.Wallet.CreateTransaction2:input_type -> protocol.TransferContract
+	86,  // 65: protocol.Wallet.BroadcastTransaction:input_type -> protocol.Transaction
+	100, // 66: protocol.Wallet.UpdateAccount:input_type -> protocol.AccountUpdateContract
+	101, // 67: protocol.Wallet.SetAccountId:input_type -> protocol.SetAccountIdContract
+	100, // 68: protocol.Wallet.UpdateAccount2:input_type -> protocol.AccountUpdateContract
+	102, // 69: protocol.Wallet.VoteWitnessAccount:input_type -> protocol.VoteWitnessContract
+	103, // 70: protocol.Wallet.UpdateSetting:input_type -> protocol.UpdateSettingContract
+	104, // 71: protocol.Wallet.UpdateEnergyLimit:input_type -> protocol.UpdateEnergyLimitContract
+	102, // 72: protocol.Wallet.VoteWitnessAccount2:input_type -> protocol.VoteWitnessContract
+	83,  // 73: protocol.Wallet.CreateAssetIssue:input_type -> protocol.AssetIssueContract
+	83,  // 74: protocol.Wallet.CreateAssetIssue2:input_type -> protocol.AssetIssueContract
+	105, // 75: protocol.Wallet.UpdateWitness:input_type -> protocol.WitnessUpdateContract
+	105, // 76: protocol.Wallet.UpdateWitness2:input_type -> protocol.WitnessUpdateContract
+	106, // 77: protocol.Wallet.CreateAccount:input_type -> protocol.AccountCreateContract
+	106, // 78: protocol.Wallet.CreateAccount2:input_type -> protocol.AccountCreateContract
+	107, // 79: protocol.Wallet.CreateWitness:input_type -> protocol.WitnessCreateContract
+	107, // 80: protocol.Wallet.CreateWitness2:input_type -> protocol.WitnessCreateContract
+	108, // 81: protocol.Wallet.TransferAsset:input_type -> protocol.TransferAssetContract
+	108, // 82: protocol.Wallet.TransferAsset2:input_type -> protocol.TransferAssetContract
+	109, // 83: protocol.Wallet.ParticipateAssetIssue:input_type -> protocol.ParticipateAssetIssueContract
+	109, // 84: protocol.Wallet.ParticipateAssetIssue2:input_type -> protocol.ParticipateAssetIssueContract
+	110, // 85: protocol.Wallet.FreezeBalance:input_type -> protocol.FreezeBalanceContract
+	110, // 86: protocol.Wallet.FreezeBalance2:input_type -> protocol.FreezeBalanceContract
+	111, // 87: protocol.Wallet.FreezeBalanceV2:input_type -> protocol.FreezeBalanceV2Contract
+	112, // 88: protocol.Wallet.UnfreezeBalance:input_type -> protocol.UnfreezeBalanceContract
+	112, // 89: protocol.Wallet.UnfreezeBalance2:input_type -> protocol.UnfreezeBalanceContract
+	113, // 90: protocol.Wallet.UnfreezeBalanceV2:input_type -> protocol.UnfreezeBalanceV2Contract
+	114, // 91: protocol.Wallet.UnfreezeAsset:input_type -> protocol.UnfreezeAssetContract
+	114, // 92: protocol.Wallet.UnfreezeAsset2:input_type -> protocol.UnfreezeAssetContract
+	115, // 93: protocol.Wallet.WithdrawBalance:input_type -> protocol.WithdrawBalanceContract
+	115, // 94: protocol.Wallet.WithdrawBalance2:input_type -> protocol.WithdrawBalanceContract
+	116, // 95: protocol.Wallet.WithdrawExpireUnfreeze:input_type -> protocol.WithdrawExpireUnfreezeContract
+	117, // 96: protocol.Wallet.DelegateResource:input_type -> protocol.DelegateResourceContract
+	118, // 97: protocol.Wallet.UnDelegateResource:input_type -> protocol.UnDelegateResourceContract
+	119, // 98: protocol.Wallet.CancelAllUnfreezeV2:input_type -> protocol.CancelAllUnfreezeV2Contract
+	120, // 99: protocol.Wallet.UpdateAsset:input_type -> protocol.UpdateAssetContract
+	120, // 100: protocol.Wallet.UpdateAsset2:input_type -> protocol.UpdateAssetContract
+	121, // 101: protocol.Wallet.ProposalCreate:input_type -> protocol.ProposalCreateContract
+	122, // 102: protocol.Wallet.ProposalApprove:input_type -> protocol.ProposalApproveContract
+	123, // 103: protocol.Wallet.ProposalDelete:input_type -> protocol.ProposalDeleteContract
+	124, // 104: protocol.Wallet.BuyStorage:input_type -> protocol.BuyStorageContract
+	125, // 105: protocol.Wallet.BuyStorageBytes:input_type -> protocol.BuyStorageBytesContract
+	126, // 106: protocol.Wallet.SellStorage:input_type -> protocol.SellStorageContract
+	127, // 107: protocol.Wallet.ExchangeCreate:input_type -> protocol.ExchangeCreateContract
+	128, // 108: protocol.Wallet.ExchangeInject:input_type -> protocol.ExchangeInjectContract
+	129, // 109: protocol.Wallet.ExchangeWithdraw:input_type -> protocol.ExchangeWithdrawContract
+	130, // 110: protocol.Wallet.ExchangeTransaction:input_type -> protocol.ExchangeTransactionContract
+	131, // 111: protocol.Wallet.MarketSellAsset:input_type -> protocol.MarketSellAssetContract
+	132, // 112: protocol.Wallet.MarketCancelOrder:input_type -> protocol.MarketCancelOrderContract
+	25,  // 113: protocol.Wallet.GetMarketOrderById:input_type -> protocol.BytesMessage
+	25,  // 114: protocol.Wallet.GetMarketOrderByAccount:input_type -> protocol.BytesMessage
+	133, // 115: protocol.Wallet.GetMarketPriceByPair:input_type -> protocol.MarketOrderPair
+	133, // 116: protocol.Wallet.GetMarketOrderListByPair:input_type -> protocol.MarketOrderPair
+	23,  // 117: protocol.Wallet.GetMarketPairList:input_type -> protocol.EmptyMessage
+	23,  // 118: protocol.Wallet.ListNodes:input_type -> protocol.EmptyMessage
+	96,  // 119: protocol.Wallet.GetAssetIssueByAccount:input_type -> protocol.Account
+	96,  // 120: protocol.Wallet.GetAccountNet:input_type -> protocol.Account
+	96,  // 121: protocol.Wallet.GetAccountResource:input_type -> protocol.Account
+	25,  // 122: protocol.Wallet.GetAssetIssueByName:input_type -> protocol.BytesMessage
+	25,  // 123: protocol.Wallet.GetAssetIssueListByName:input_type -> protocol.BytesMessage
+	25,  // 124: protocol.Wallet.GetAssetIssueById:input_type -> protocol.BytesMessage
+	23,  // 125: protocol.Wallet.GetNowBlock:input_type -> protocol.EmptyMessage
+	23,  // 126: protocol.Wallet.GetNowBlock2:input_type -> protocol.EmptyMessage
+	24,  // 127: protocol.Wallet.GetBlockByNum:input_type -> protocol.NumberMessage
+	24,  // 128: protocol.Wallet.GetBlockByNum2:input_type -> protocol.NumberMessage
+	24,  // 129: protocol.Wallet.GetTransactionCountByBlockNum:input_type -> protocol.NumberMessage
+	25,  // 130: protocol.Wallet.GetBlockById:input_type -> protocol.BytesMessage
+	27,  // 131: protocol.Wallet.GetBlockByLimitNext:input_type -> protocol.BlockLimit
+	27,  // 132: protocol.Wallet.GetBlockByLimitNext2:input_type -> protocol.BlockLimit
+	24,  // 133: protocol.Wallet.GetBlockByLatestNum:input_type -> protocol.NumberMessage
+	24,  // 134: protocol.Wallet.GetBlockByLatestNum2:input_type -> protocol.NumberMessage
+	25,  // 135: protocol.Wallet.GetTransactionById:input_type -> protocol.BytesMessage
+	134, // 136: protocol.Wallet.DeployContract:input_type -> protocol.CreateSmartContract
+	25,  // 137: protocol.Wallet.GetContract:input_type -> protocol.BytesMessage
+	25,  // 138: protocol.Wallet.GetContractInfo:input_type -> protocol.BytesMessage
+	135, // 139: protocol.Wallet.TriggerContract:input_type -> protocol.TriggerSmartContract
+	135, // 140: protocol.Wallet.TriggerConstantContract:input_type -> protocol.TriggerSmartContract
+	135, // 141: protocol.Wallet.EstimateEnergy:input_type -> protocol.TriggerSmartContract
+	136, // 142: protocol.Wallet.ClearContractABI:input_type -> protocol.ClearABIContract
+	23,  // 143: protocol.Wallet.ListWitnesses:input_type -> protocol.EmptyMessage
+	31,  // 144: protocol.Wallet.GetPaginatedNowWitnessList:input_type -> protocol.PaginatedMessage
+	11,  // 145: protocol.Wallet.GetDelegatedResource:input_type -> protocol.DelegatedResourceMessage
+	11,  // 146: protocol.Wallet.GetDelegatedResourceV2:input_type -> protocol.DelegatedResourceMessage
+	25,  // 147: protocol.Wallet.GetDelegatedResourceAccountIndex:input_type -> protocol.BytesMessage
+	25,  // 148: protocol.Wallet.GetDelegatedResourceAccountIndexV2:input_type -> protocol.BytesMessage
+	15,  // 149: protocol.Wallet.GetCanDelegatedMaxSize:input_type -> protocol.CanDelegatedMaxSizeRequestMessage
+	13,  // 150: protocol.Wallet.GetAvailableUnfreezeCount:input_type -> protocol.GetAvailableUnfreezeCountRequestMessage
+	17,  // 151: protocol.Wallet.GetCanWithdrawUnfreezeAmount:input_type -> protocol.CanWithdrawUnfreezeAmountRequestMessage
+	23,  // 152: protocol.Wallet.ListProposals:input_type -> protocol.EmptyMessage
+	31,  // 153: protocol.Wallet.GetPaginatedProposalList:input_type -> protocol.PaginatedMessage
+	25,  // 154: protocol.Wallet.GetProposalById:input_type -> protocol.BytesMessage
+	23,  // 155: protocol.Wallet.ListExchanges:input_type -> protocol.EmptyMessage
+	31,  // 156: protocol.Wallet.GetPaginatedExchangeList:input_type -> protocol.PaginatedMessage
+	25,  // 157: protocol.Wallet.GetExchangeById:input_type -> protocol.BytesMessage
+	23,  // 158: protocol.Wallet.GetChainParameters:input_type -> protocol.EmptyMessage
+	23,  // 159: protocol.Wallet.GetAssetIssueList:input_type -> protocol.EmptyMessage
+	31,  // 160: protocol.Wallet.GetPaginatedAssetIssueList:input_type -> protocol.PaginatedMessage
+	23,  // 161: protocol.Wallet.TotalTransaction:input_type -> protocol.EmptyMessage
+	23,  // 162: protocol.Wallet.GetNextMaintenanceTime:input_type -> protocol.EmptyMessage
+	25,  // 163: protocol.Wallet.GetTransactionInfoById:input_type -> protocol.BytesMessage
+	137, // 164: protocol.Wallet.AccountPermissionUpdate:input_type -> protocol.AccountPermissionUpdateContract
+	86,  // 165: protocol.Wallet.GetTransactionSignWeight:input_type -> protocol.Transaction
+	86,  // 166: protocol.Wallet.GetTransactionApprovedList:input_type -> protocol.Transaction
+	23,  // 167: protocol.Wallet.GetNodeInfo:input_type -> protocol.EmptyMessage
+	25,  // 168: protocol.Wallet.GetRewardInfo:input_type -> protocol.BytesMessage
+	25,  // 169: protocol.Wallet.GetBrokerageInfo:input_type -> protocol.BytesMessage
+	138, // 170: protocol.Wallet.UpdateBrokerage:input_type -> protocol.UpdateBrokerageContract
+	47,  // 171: protocol.Wallet.CreateShieldedTransaction:input_type -> protocol.PrivateParameters
+	139, // 172: protocol.Wallet.GetMerkleTreeVoucherInfo:input_type -> protocol.OutputPointInfo
+	39,  // 173: protocol.Wallet.ScanNoteByIvk:input_type -> protocol.IvkDecryptParameters
+	40,  // 174: protocol.Wallet.ScanAndMarkNoteByIvk:input_type -> protocol.IvkDecryptAndMarkParameters
+	41,  // 175: protocol.Wallet.ScanNoteByOvk:input_type -> protocol.OvkDecryptParameters
+	23,  // 176: protocol.Wallet.GetSpendingKey:input_type -> protocol.EmptyMessage
+	25,  // 177: protocol.Wallet.GetExpandedSpendingKey:input_type -> protocol.BytesMessage
+	25,  // 178: protocol.Wallet.GetAkFromAsk:input_type -> protocol.BytesMessage
+	25,  // 179: protocol.Wallet.GetNkFromNsk:input_type -> protocol.BytesMessage
+	52,  // 180: protocol.Wallet.GetIncomingViewingKey:input_type -> protocol.ViewingKeyMessage
+	23,  // 181: protocol.Wallet.GetDiversifier:input_type -> protocol.EmptyMessage
+	23,  // 182: protocol.Wallet.GetNewShieldedAddress:input_type -> protocol.EmptyMessage
+	55,  // 183: protocol.Wallet.GetZenPaymentAddress:input_type -> protocol.IncomingViewingKeyDiversifierMessage
+	23,  // 184: protocol.Wallet.GetRcm:input_type -> protocol.EmptyMessage
+	58,  // 185: protocol.Wallet.IsSpend:input_type -> protocol.NoteParameters
+	48,  // 186: protocol.Wallet.CreateShieldedTransactionWithoutSpendAuthSig:input_type -> protocol.PrivateParametersWithoutAsk
+	86,  // 187: protocol.Wallet.GetShieldTransactionHash:input_type -> protocol.Transaction
+	49,  // 188: protocol.Wallet.CreateSpendAuthSig:input_type -> protocol.SpendAuthSigParameters
+	50,  // 189: protocol.Wallet.CreateShieldNullifier:input_type -> protocol.NfParameters
+	62,  // 190: protocol.Wallet.CreateShieldedContractParameters:input_type -> protocol.PrivateShieldedTRC20Parameters
+	63,  // 191: protocol.Wallet.CreateShieldedContractParametersWithoutAsk:input_type -> protocol.PrivateShieldedTRC20ParametersWithoutAsk
+	65,  // 192: protocol.Wallet.ScanShieldedTRC20NotesByIvk:input_type -> protocol.IvkDecryptTRC20Parameters
+	66,  // 193: protocol.Wallet.ScanShieldedTRC20NotesByOvk:input_type -> protocol.OvkDecryptTRC20Parameters
+	68,  // 194: protocol.Wallet.IsShieldedTRC20ContractNoteSpent:input_type -> protocol.NfTRC20Parameters
+	70,  // 195: protocol.Wallet.GetTriggerInputForShieldedTRC20Contract:input_type -> protocol.ShieldedTRC20TriggerContractParameters
+	86,  // 196: protocol.Wallet.CreateCommonTransaction:input_type -> protocol.Transaction
+	24,  // 197: protocol.Wallet.GetTransactionInfoByBlockNum:input_type -> protocol.NumberMessage
+	23,  // 198: protocol.Wallet.GetBurnTrx:input_type -> protocol.EmptyMessage
+	25,  // 199: protocol.Wallet.GetTransactionFromPending:input_type -> protocol.BytesMessage
+	23,  // 200: protocol.Wallet.GetTransactionListFromPending:input_type -> protocol.EmptyMessage
+	23,  // 201: protocol.Wallet.GetPendingSize:input_type -> protocol.EmptyMessage
+	26,  // 202: protocol.Wallet.GetBlock:input_type -> protocol.BlockReq
+	23,  // 203: protocol.Wallet.GetBandwidthPrices:input_type -> protocol.EmptyMessage
+	23,  // 204: protocol.Wallet.GetEnergyPrices:input_type -> protocol.EmptyMessage
+	23,  // 205: protocol.Wallet.GetMemoFee:input_type -> protocol.EmptyMessage
+	96,  // 206: protocol.WalletSolidity.GetAccount:input_type -> protocol.Account
+	96,  // 207: protocol.WalletSolidity.GetAccountById:input_type -> protocol.Account
+	23,  // 208: protocol.WalletSolidity.ListWitnesses:input_type -> protocol.EmptyMessage
+	31,  // 209: protocol.WalletSolidity.GetPaginatedNowWitnessList:input_type -> protocol.PaginatedMessage
+	23,  // 210: protocol.WalletSolidity.GetAssetIssueList:input_type -> protocol.EmptyMessage
+	31,  // 211: protocol.WalletSolidity.GetPaginatedAssetIssueList:input_type -> protocol.PaginatedMessage
+	25,  // 212: protocol.WalletSolidity.GetAssetIssueByName:input_type -> protocol.BytesMessage
+	25,  // 213: protocol.WalletSolidity.GetAssetIssueListByName:input_type -> protocol.BytesMessage
+	25,  // 214: protocol.WalletSolidity.GetAssetIssueById:input_type -> protocol.BytesMessage
+	23,  // 215: protocol.WalletSolidity.GetNowBlock:input_type -> protocol.EmptyMessage
+	23,  // 216: protocol.WalletSolidity.GetNowBlock2:input_type -> protocol.EmptyMessage
+	24,  // 217: protocol.WalletSolidity.GetBlockByNum:input_type -> protocol.NumberMessage
+	24,  // 218: protocol.WalletSolidity.GetBlockByNum2:input_type -> protocol.NumberMessage
+	24,  // 219: protocol.WalletSolidity.GetTransactionCountByBlockNum:input_type -> protocol.NumberMessage
+	11,  // 220: protocol.WalletSolidity.GetDelegatedResource:input_type -> protocol.DelegatedResourceMessage
+	11,  // 221: protocol.WalletSolidity.GetDelegatedResourceV2:input_type -> protocol.DelegatedResourceMessage
+	25,  // 222: protocol.WalletSolidity.GetDelegatedResourceAccountIndex:input_type -> protocol.BytesMessage
+	25,  // 223: protocol.WalletSolidity.GetDelegatedResourceAccountIndexV2:input_type -> protocol.BytesMessage
+	15,  // 224: protocol.WalletSolidity.GetCanDelegatedMaxSize:input_type -> protocol.CanDelegatedMaxSizeRequestMessage
+	13,  // 225: protocol.WalletSolidity.GetAvailableUnfreezeCount:input_type -> protocol.GetAvailableUnfreezeCountRequestMessage
+	17,  // 226: protocol.WalletSolidity.GetCanWithdrawUnfreezeAmount:input_type -> protocol.CanWithdrawUnfreezeAmountRequestMessage
+	25,  // 227: protocol.WalletSolidity.GetExchangeById:input_type -> protocol.BytesMessage
+	23,  // 228: protocol.WalletSolidity.ListExchanges:input_type -> protocol.EmptyMessage
+	25,  // 229: protocol.WalletSolidity.GetTransactionById:input_type -> protocol.BytesMessage
+	25,  // 230: protocol.WalletSolidity.GetTransactionInfoById:input_type -> protocol.BytesMessage
+	139, // 231: protocol.WalletSolidity.GetMerkleTreeVoucherInfo:input_type -> protocol.OutputPointInfo
+	39,  // 232: protocol.WalletSolidity.ScanNoteByIvk:input_type -> protocol.IvkDecryptParameters
+	40,  // 233: protocol.WalletSolidity.ScanAndMarkNoteByIvk:input_type -> protocol.IvkDecryptAndMarkParameters
+	41,  // 234: protocol.WalletSolidity.ScanNoteByOvk:input_type -> protocol.OvkDecryptParameters
+	58,  // 235: protocol.WalletSolidity.IsSpend:input_type -> protocol.NoteParameters
+	65,  // 236: protocol.WalletSolidity.ScanShieldedTRC20NotesByIvk:input_type -> protocol.IvkDecryptTRC20Parameters
+	66,  // 237: protocol.WalletSolidity.ScanShieldedTRC20NotesByOvk:input_type -> protocol.OvkDecryptTRC20Parameters
+	68,  // 238: protocol.WalletSolidity.IsShieldedTRC20ContractNoteSpent:input_type -> protocol.NfTRC20Parameters
+	25,  // 239: protocol.WalletSolidity.GetRewardInfo:input_type -> protocol.BytesMessage
+	25,  // 240: protocol.WalletSolidity.GetBrokerageInfo:input_type -> protocol.BytesMessage
+	135, // 241: protocol.WalletSolidity.TriggerConstantContract:input_type -> protocol.TriggerSmartContract
+	135, // 242: protocol.WalletSolidity.EstimateEnergy:input_type -> protocol.TriggerSmartContract
+	24,  // 243: protocol.WalletSolidity.GetTransactionInfoByBlockNum:input_type -> protocol.NumberMessage
+	25,  // 244: protocol.WalletSolidity.GetMarketOrderById:input_type -> protocol.BytesMessage
+	25,  // 245: protocol.WalletSolidity.GetMarketOrderByAccount:input_type -> protocol.BytesMessage
+	133, // 246: protocol.WalletSolidity.GetMarketPriceByPair:input_type -> protocol.MarketOrderPair
+	133, // 247: protocol.WalletSolidity.GetMarketOrderListByPair:input_type -> protocol.MarketOrderPair
+	23,  // 248: protocol.WalletSolidity.GetMarketPairList:input_type -> protocol.EmptyMessage
+	23,  // 249: protocol.WalletSolidity.GetBurnTrx:input_type -> protocol.EmptyMessage
+	26,  // 250: protocol.WalletSolidity.GetBlock:input_type -> protocol.BlockReq
+	23,  // 251: protocol.WalletSolidity.GetBandwidthPrices:input_type -> protocol.EmptyMessage
+	23,  // 252: protocol.WalletSolidity.GetEnergyPrices:input_type -> protocol.EmptyMessage
+	23,  // 253: protocol.Database.getBlockReference:input_type -> protocol.EmptyMessage
+	23,  // 254: protocol.Database.GetDynamicProperties:input_type -> protocol.EmptyMessage
+	23,  // 255: protocol.Database.GetNowBlock:input_type -> protocol.EmptyMessage
+	24,  // 256: protocol.Database.GetBlockByNum:input_type -> protocol.NumberMessage
+	23,  // 257: protocol.Monitor.GetStatsInfo:input_type -> protocol.EmptyMessage
+	96,  // 258: protocol.Wallet.GetAccount:output_type -> protocol.Account
+	96,  // 259: protocol.Wallet.GetAccountById:output_type -> protocol.Account
+	140, // 260: protocol.Wallet.GetAccountBalance:output_type -> protocol.AccountBalanceResponse
+	141, // 261: protocol.Wallet.GetBlockBalanceTrace:output_type -> protocol.BlockBalanceTrace
+	86,  // 262: protocol.Wallet.CreateTransaction:output_type -> protocol.Transaction
+	32,  // 263: protocol.Wallet.CreateTransaction2:output_type -> protocol.TransactionExtention
+	3,   // 264: protocol.Wallet.BroadcastTransaction:output_type -> protocol.Return
+	86,  // 265: protocol.Wallet.UpdateAccount:output_type -> protocol.Transaction
+	86,  // 266: protocol.Wallet.SetAccountId:output_type -> protocol.Transaction
+	32,  // 267: protocol.Wallet.UpdateAccount2:output_type -> protocol.TransactionExtention
+	86,  // 268: protocol.Wallet.VoteWitnessAccount:output_type -> protocol.Transaction
+	32,  // 269: protocol.Wallet.UpdateSetting:output_type -> protocol.TransactionExtention
+	32,  // 270: protocol.Wallet.UpdateEnergyLimit:output_type -> protocol.TransactionExtention
+	32,  // 271: protocol.Wallet.VoteWitnessAccount2:output_type -> protocol.TransactionExtention
+	86,  // 272: protocol.Wallet.CreateAssetIssue:output_type -> protocol.Transaction
+	32,  // 273: protocol.Wallet.CreateAssetIssue2:output_type -> protocol.TransactionExtention
+	86,  // 274: protocol.Wallet.UpdateWitness:output_type -> protocol.Transaction
+	32,  // 275: protocol.Wallet.UpdateWitness2:output_type -> protocol.TransactionExtention
+	86,  // 276: protocol.Wallet.CreateAccount:output_type -> protocol.Transaction
+	32,  // 277: protocol.Wallet.CreateAccount2:output_type -> protocol.TransactionExtention
+	86,  // 278: protocol.Wallet.CreateWitness:output_type -> protocol.Transaction
+	32,  // 279: protocol.Wallet.CreateWitness2:output_type -> protocol.TransactionExtention
+	86,  // 280: protocol.Wallet.TransferAsset:output_type -> protocol.Transaction
+	32,  // 281: protocol.Wallet.TransferAsset2:output_type -> protocol.TransactionExtention
+	86,  // 282: protocol.Wallet.ParticipateAssetIssue:output_type -> protocol.Transaction
+	32,  // 283: protocol.Wallet.ParticipateAssetIssue2:output_type -> protocol.TransactionExtention
+	86,  // 284: protocol.Wallet.FreezeBalance:output_type -> protocol.Transaction
+	32,  // 285: protocol.Wallet.FreezeBalance2:output_type -> protocol.TransactionExtention
+	32,  // 286: protocol.Wallet.FreezeBalanceV2:output_type -> protocol.TransactionExtention
+	86,  // 287: protocol.Wallet.UnfreezeBalance:output_type -> protocol.Transaction
+	32,  // 288: protocol.Wallet.UnfreezeBalance2:output_type -> protocol.TransactionExtention
+	32,  // 289: protocol.Wallet.UnfreezeBalanceV2:output_type -> protocol.TransactionExtention
+	86,  // 290: protocol.Wallet.UnfreezeAsset:output_type -> protocol.Transaction
+	32,  // 291: protocol.Wallet.UnfreezeAsset2:output_type -> protocol.TransactionExtention
+	86,  // 292: protocol.Wallet.WithdrawBalance:output_type -> protocol.Transaction
+	32,  // 293: protocol.Wallet.WithdrawBalance2:output_type -> protocol.TransactionExtention
+	32,  // 294: protocol.Wallet.WithdrawExpireUnfreeze:output_type -> protocol.TransactionExtention
+	32,  // 295: protocol.Wallet.DelegateResource:output_type -> protocol.TransactionExtention
+	32,  // 296: protocol.Wallet.UnDelegateResource:output_type -> protocol.TransactionExtention
+	32,  // 297: protocol.Wallet.CancelAllUnfreezeV2:output_type -> protocol.TransactionExtention
+	86,  // 298: protocol.Wallet.UpdateAsset:output_type -> protocol.Transaction
+	32,  // 299: protocol.Wallet.UpdateAsset2:output_type -> protocol.TransactionExtention
+	32,  // 300: protocol.Wallet.ProposalCreate:output_type -> protocol.TransactionExtention
+	32,  // 301: protocol.Wallet.ProposalApprove:output_type -> protocol.TransactionExtention
+	32,  // 302: protocol.Wallet.ProposalDelete:output_type -> protocol.TransactionExtention
+	32,  // 303: protocol.Wallet.BuyStorage:output_type -> protocol.TransactionExtention
+	32,  // 304: protocol.Wallet.BuyStorageBytes:output_type -> protocol.TransactionExtention
+	32,  // 305: protocol.Wallet.SellStorage:output_type -> protocol.TransactionExtention
+	32,  // 306: protocol.Wallet.ExchangeCreate:output_type -> protocol.TransactionExtention
+	32,  // 307: protocol.Wallet.ExchangeInject:output_type -> protocol.TransactionExtention
+	32,  // 308: protocol.Wallet.ExchangeWithdraw:output_type -> protocol.TransactionExtention
+	32,  // 309: protocol.Wallet.ExchangeTransaction:output_type -> protocol.TransactionExtention
+	32,  // 310: protocol.Wallet.MarketSellAsset:output_type -> protocol.TransactionExtention
+	32,  // 311: protocol.Wallet.MarketCancelOrder:output_type -> protocol.TransactionExtention
+	142, // 312: protocol.Wallet.GetMarketOrderById:output_type -> protocol.MarketOrder
+	143, // 313: protocol.Wallet.GetMarketOrderByAccount:output_type -> protocol.MarketOrderList
+	144, // 314: protocol.Wallet.GetMarketPriceByPair:output_type -> protocol.MarketPriceList
+	143, // 315: protocol.Wallet.GetMarketOrderListByPair:output_type -> protocol.MarketOrderList
+	145, // 316: protocol.Wallet.GetMarketPairList:output_type -> protocol.MarketOrderPairList
+	20,  // 317: protocol.Wallet.ListNodes:output_type -> protocol.NodeList
+	8,   // 318: protocol.Wallet.GetAssetIssueByAccount:output_type -> protocol.AssetIssueList
+	29,  // 319: protocol.Wallet.GetAccountNet:output_type -> protocol.AccountNetMessage
+	30,  // 320: protocol.Wallet.GetAccountResource:output_type -> protocol.AccountResourceMessage
+	83,  // 321: protocol.Wallet.GetAssetIssueByName:output_type -> protocol.AssetIssueContract
+	8,   // 322: protocol.Wallet.GetAssetIssueListByName:output_type -> protocol.AssetIssueList
+	83,  // 323: protocol.Wallet.GetAssetIssueById:output_type -> protocol.AssetIssueContract
+	84,  // 324: protocol.Wallet.GetNowBlock:output_type -> protocol.Block
+	34,  // 325: protocol.Wallet.GetNowBlock2:output_type -> protocol.BlockExtention
+	84,  // 326: protocol.Wallet.GetBlockByNum:output_type -> protocol.Block
+	34,  // 327: protocol.Wallet.GetBlockByNum2:output_type -> protocol.BlockExtention
+	24,  // 328: protocol.Wallet.GetTransactionCountByBlockNum:output_type -> protocol.NumberMessage
+	84,  // 329: protocol.Wallet.GetBlockById:output_type -> protocol.Block
+	9,   // 330: protocol.Wallet.GetBlockByLimitNext:output_type -> protocol.BlockList
+	35,  // 331: protocol.Wallet.GetBlockByLimitNext2:output_type -> protocol.BlockListExtention
+	9,   // 332: protocol.Wallet.GetBlockByLatestNum:output_type -> protocol.BlockList
+	35,  // 333: protocol.Wallet.GetBlockByLatestNum2:output_type -> protocol.BlockListExtention
+	86,  // 334: protocol.Wallet.GetTransactionById:output_type -> protocol.Transaction
+	32,  // 335: protocol.Wallet.DeployContract:output_type -> protocol.TransactionExtention
+	146, // 336: protocol.Wallet.GetContract:output_type -> protocol.SmartContract
+	147, // 337: protocol.Wallet.GetContractInfo:output_type -> protocol.SmartContractDataWrapper
+	32,  // 338: protocol.Wallet.TriggerContract:output_type -> protocol.TransactionExtention
+	32,  // 339: protocol.Wallet.TriggerConstantContract:output_type -> protocol.TransactionExtention
+	33,  // 340: protocol.Wallet.EstimateEnergy:output_type -> protocol.EstimateEnergyMessage
+	32,  // 341: protocol.Wallet.ClearContractABI:output_type -> protocol.TransactionExtention
+	5,   // 342: protocol.Wallet.ListWitnesses:output_type -> protocol.WitnessList
+	5,   // 343: protocol.Wallet.GetPaginatedNowWitnessList:output_type -> protocol.WitnessList
+	12,  // 344: protocol.Wallet.GetDelegatedResource:output_type -> protocol.DelegatedResourceList
+	12,  // 345: protocol.Wallet.GetDelegatedResourceV2:output_type -> protocol.DelegatedResourceList
+	148, // 346: protocol.Wallet.GetDelegatedResourceAccountIndex:output_type -> protocol.DelegatedResourceAccountIndex
+	148, // 347: protocol.Wallet.GetDelegatedResourceAccountIndexV2:output_type -> protocol.DelegatedResourceAccountIndex
+	16,  // 348: protocol.Wallet.GetCanDelegatedMaxSize:output_type -> protocol.CanDelegatedMaxSizeResponseMessage
+	14,  // 349: protocol.Wallet.GetAvailableUnfreezeCount:output_type -> protocol.GetAvailableUnfreezeCountResponseMessage
+	18,  // 350: protocol.Wallet.GetCanWithdrawUnfreezeAmount:output_type -> protocol.CanWithdrawUnfreezeAmountResponseMessage
+	6,   // 351: protocol.Wallet.ListProposals:output_type -> protocol.ProposalList
+	6,   // 352: protocol.Wallet.GetPaginatedProposalList:output_type -> protocol.ProposalList
+	81,  // 353: protocol.Wallet.GetProposalById:output_type -> protocol.Proposal
+	7,   // 354: protocol.Wallet.ListExchanges:output_type -> protocol.ExchangeList
+	7,   // 355: protocol.Wallet.GetPaginatedExchangeList:output_type -> protocol.ExchangeList
+	82,  // 356: protocol.Wallet.GetExchangeById:output_type -> protocol.Exchange
+	149, // 357: protocol.Wallet.GetChainParameters:output_type -> protocol.ChainParameters
+	8,   // 358: protocol.Wallet.GetAssetIssueList:output_type -> protocol.AssetIssueList
+	8,   // 359: protocol.Wallet.GetPaginatedAssetIssueList:output_type -> protocol.AssetIssueList
+	24,  // 360: protocol.Wallet.TotalTransaction:output_type -> protocol.NumberMessage
+	24,  // 361: protocol.Wallet.GetNextMaintenanceTime:output_type -> protocol.NumberMessage
+	93,  // 362: protocol.Wallet.GetTransactionInfoById:output_type -> protocol.TransactionInfo
+	32,  // 363: protocol.Wallet.AccountPermissionUpdate:output_type -> protocol.TransactionExtention
+	37,  // 364: protocol.Wallet.GetTransactionSignWeight:output_type -> protocol.TransactionSignWeight
+	38,  // 365: protocol.Wallet.GetTransactionApprovedList:output_type -> protocol.TransactionApprovedList
+	150, // 366: protocol.Wallet.GetNodeInfo:output_type -> protocol.NodeInfo
+	24,  // 367: protocol.Wallet.GetRewardInfo:output_type -> protocol.NumberMessage
+	24,  // 368: protocol.Wallet.GetBrokerageInfo:output_type -> protocol.NumberMessage
+	32,  // 369: protocol.Wallet.UpdateBrokerage:output_type -> protocol.TransactionExtention
+	32,  // 370: protocol.Wallet.CreateShieldedTransaction:output_type -> protocol.TransactionExtention
+	151, // 371: protocol.Wallet.GetMerkleTreeVoucherInfo:output_type -> protocol.IncrementalMerkleVoucherInfo
+	42,  // 372: protocol.Wallet.ScanNoteByIvk:output_type -> protocol.DecryptNotes
+	43,  // 373: protocol.Wallet.ScanAndMarkNoteByIvk:output_type -> protocol.DecryptNotesMarked
+	42,  // 374: protocol.Wallet.ScanNoteByOvk:output_type -> protocol.DecryptNotes
+	25,  // 375: protocol.Wallet.GetSpendingKey:output_type -> protocol.BytesMessage
+	51,  // 376: protocol.Wallet.GetExpandedSpendingKey:output_type -> protocol.ExpandedSpendingKeyMessage
+	25,  // 377: protocol.Wallet.GetAkFromAsk:output_type -> protocol.BytesMessage
+	25,  // 378: protocol.Wallet.GetNkFromNsk:output_type -> protocol.BytesMessage
+	53,  // 379: protocol.Wallet.GetIncomingViewingKey:output_type -> protocol.IncomingViewingKeyMessage
+	54,  // 380: protocol.Wallet.GetDiversifier:output_type -> protocol.DiversifierMessage
+	57,  // 381: protocol.Wallet.GetNewShieldedAddress:output_type -> protocol.ShieldedAddressInfo
+	56,  // 382: protocol.Wallet.GetZenPaymentAddress:output_type -> protocol.PaymentAddressMessage
+	25,  // 383: protocol.Wallet.GetRcm:output_type -> protocol.BytesMessage
+	59,  // 384: protocol.Wallet.IsSpend:output_type -> protocol.SpendResult
+	32,  // 385: protocol.Wallet.CreateShieldedTransactionWithoutSpendAuthSig:output_type -> protocol.TransactionExtention
+	25,  // 386: protocol.Wallet.GetShieldTransactionHash:output_type -> protocol.BytesMessage
+	25,  // 387: protocol.Wallet.CreateSpendAuthSig:output_type -> protocol.BytesMessage
+	25,  // 388: protocol.Wallet.CreateShieldNullifier:output_type -> protocol.BytesMessage
+	64,  // 389: protocol.Wallet.CreateShieldedContractParameters:output_type -> protocol.ShieldedTRC20Parameters
+	64,  // 390: protocol.Wallet.CreateShieldedContractParametersWithoutAsk:output_type -> protocol.ShieldedTRC20Parameters
+	67,  // 391: protocol.Wallet.ScanShieldedTRC20NotesByIvk:output_type -> protocol.DecryptNotesTRC20
+	67,  // 392: protocol.Wallet.ScanShieldedTRC20NotesByOvk:output_type -> protocol.DecryptNotesTRC20
+	69,  // 393: protocol.Wallet.IsShieldedTRC20ContractNoteSpent:output_type -> protocol.NullifierResult
+	25,  // 394: protocol.Wallet.GetTriggerInputForShieldedTRC20Contract:output_type -> protocol.BytesMessage
+	32,  // 395: protocol.Wallet.CreateCommonTransaction:output_type -> protocol.TransactionExtention
+	60,  // 396: protocol.Wallet.GetTransactionInfoByBlockNum:output_type -> protocol.TransactionInfoList
+	24,  // 397: protocol.Wallet.GetBurnTrx:output_type -> protocol.NumberMessage
+	86,  // 398: protocol.Wallet.GetTransactionFromPending:output_type -> protocol.Transaction
+	10,  // 399: protocol.Wallet.GetTransactionListFromPending:output_type -> protocol.TransactionIdList
+	24,  // 400: protocol.Wallet.GetPendingSize:output_type -> protocol.NumberMessage
+	34,  // 401: protocol.Wallet.GetBlock:output_type -> protocol.BlockExtention
+	19,  // 402: protocol.Wallet.GetBandwidthPrices:output_type -> protocol.PricesResponseMessage
+	19,  // 403: protocol.Wallet.GetEnergyPrices:output_type -> protocol.PricesResponseMessage
+	19,  // 404: protocol.Wallet.GetMemoFee:output_type -> protocol.PricesResponseMessage
+	96,  // 405: protocol.WalletSolidity.GetAccount:output_type -> protocol.Account
+	96,  // 406: protocol.WalletSolidity.GetAccountById:output_type -> protocol.Account
+	5,   // 407: protocol.WalletSolidity.ListWitnesses:output_type -> protocol.WitnessList
+	5,   // 408: protocol.WalletSolidity.GetPaginatedNowWitnessList:output_type -> protocol.WitnessList
+	8,   // 409: protocol.WalletSolidity.GetAssetIssueList:output_type -> protocol.AssetIssueList
+	8,   // 410: protocol.WalletSolidity.GetPaginatedAssetIssueList:output_type -> protocol.AssetIssueList
+	83,  // 411: protocol.WalletSolidity.GetAssetIssueByName:output_type -> protocol.AssetIssueContract
+	8,   // 412: protocol.WalletSolidity.GetAssetIssueListByName:output_type -> protocol.AssetIssueList
+	83,  // 413: protocol.WalletSolidity.GetAssetIssueById:output_type -> protocol.AssetIssueContract
+	84,  // 414: protocol.WalletSolidity.GetNowBlock:output_type -> protocol.Block
+	34,  // 415: protocol.WalletSolidity.GetNowBlock2:output_type -> protocol.BlockExtention
+	84,  // 416: protocol.WalletSolidity.GetBlockByNum:output_type -> protocol.Block
+	34,  // 417: protocol.WalletSolidity.GetBlockByNum2:output_type -> protocol.BlockExtention
+	24,  // 418: protocol.WalletSolidity.GetTransactionCountByBlockNum:output_type -> protocol.NumberMessage
+	12,  // 419: protocol.WalletSolidity.GetDelegatedResource:output_type -> protocol.DelegatedResourceList
+	12,  // 420: protocol.WalletSolidity.GetDelegatedResourceV2:output_type -> protocol.DelegatedResourceList
+	148, // 421: protocol.WalletSolidity.GetDelegatedResourceAccountIndex:output_type -> protocol.DelegatedResourceAccountIndex
+	148, // 422: protocol.WalletSolidity.GetDelegatedResourceAccountIndexV2:output_type -> protocol.DelegatedResourceAccountIndex
+	16,  // 423: protocol.WalletSolidity.GetCanDelegatedMaxSize:output_type -> protocol.CanDelegatedMaxSizeResponseMessage
+	14,  // 424: protocol.WalletSolidity.GetAvailableUnfreezeCount:output_type -> protocol.GetAvailableUnfreezeCountResponseMessage
+	18,  // 425: protocol.WalletSolidity.GetCanWithdrawUnfreezeAmount:output_type -> protocol.CanWithdrawUnfreezeAmountResponseMessage
+	82,  // 426: protocol.WalletSolidity.GetExchangeById:output_type -> protocol.Exchange
+	7,   // 427: protocol.WalletSolidity.ListExchanges:output_type -> protocol.ExchangeList
+	86,  // 428: protocol.WalletSolidity.GetTransactionById:output_type -> protocol.Transaction
+	93,  // 429: protocol.WalletSolidity.GetTransactionInfoById:output_type -> protocol.TransactionInfo
+	151, // 430: protocol.WalletSolidity.GetMerkleTreeVoucherInfo:output_type -> protocol.IncrementalMerkleVoucherInfo
+	42,  // 431: protocol.WalletSolidity.ScanNoteByIvk:output_type -> protocol.DecryptNotes
+	43,  // 432: protocol.WalletSolidity.ScanAndMarkNoteByIvk:output_type -> protocol.DecryptNotesMarked
+	42,  // 433: protocol.WalletSolidity.ScanNoteByOvk:output_type -> protocol.DecryptNotes
+	59,  // 434: protocol.WalletSolidity.IsSpend:output_type -> protocol.SpendResult
+	67,  // 435: protocol.WalletSolidity.ScanShieldedTRC20NotesByIvk:output_type -> protocol.DecryptNotesTRC20
+	67,  // 436: protocol.WalletSolidity.ScanShieldedTRC20NotesByOvk:output_type -> protocol.DecryptNotesTRC20
+	69,  // 437: protocol.WalletSolidity.IsShieldedTRC20ContractNoteSpent:output_type -> protocol.NullifierResult
+	24,  // 438: protocol.WalletSolidity.GetRewardInfo:output_type -> protocol.NumberMessage
+	24,  // 439: protocol.WalletSolidity.GetBrokerageInfo:output_type -> protocol.NumberMessage
+	32,  // 440: protocol.WalletSolidity.TriggerConstantContract:output_type -> protocol.TransactionExtention
+	33,  // 441: protocol.WalletSolidity.EstimateEnergy:output_type -> protocol.EstimateEnergyMessage
+	60,  // 442: protocol.WalletSolidity.GetTransactionInfoByBlockNum:output_type -> protocol.TransactionInfoList
+	142, // 443: protocol.WalletSolidity.GetMarketOrderById:output_type -> protocol.MarketOrder
+	143, // 444: protocol.WalletSolidity.GetMarketOrderByAccount:output_type -> protocol.MarketOrderList
+	144, // 445: protocol.WalletSolidity.GetMarketPriceByPair:output_type -> protocol.MarketPriceList
+	143, // 446: protocol.WalletSolidity.GetMarketOrderListByPair:output_type -> protocol.MarketOrderList
+	145, // 447: protocol.WalletSolidity.GetMarketPairList:output_type -> protocol.MarketOrderPairList
+	24,  // 448: protocol.WalletSolidity.GetBurnTrx:output_type -> protocol.NumberMessage
+	34,  // 449: protocol.WalletSolidity.GetBlock:output_type -> protocol.BlockExtention
+	19,  // 450: protocol.WalletSolidity.GetBandwidthPrices:output_type -> protocol.PricesResponseMessage
+	19,  // 451: protocol.WalletSolidity.GetEnergyPrices:output_type -> protocol.PricesResponseMessage
+	4,   // 452: protocol.Database.getBlockReference:output_type -> protocol.BlockReference
+	152, // 453: protocol.Database.GetDynamicProperties:output_type -> protocol.DynamicProperties
+	84,  // 454: protocol.Database.GetNowBlock:output_type -> protocol.Block
+	84,  // 455: protocol.Database.GetBlockByNum:output_type -> protocol.Block
+	153, // 456: protocol.Monitor.GetStatsInfo:output_type -> protocol.MetricsInfo
+	258, // [258:457] is the sub-list for method output_type
+	59,  // [59:258] is the sub-list for method input_type
+	59,  // [59:59] is the sub-list for extension type_name
+	59,  // [59:59] is the sub-list for extension extendee
+	0,   // [0:59] is the sub-list for field type_name
 }
 
 func init() { file_api_api_proto_init() }
@@ -6257,9 +5960,9 @@ func file_api_api_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_api_proto_rawDesc), len(file_api_api_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   82,
+			NumMessages:   77,
 			NumExtensions: 0,
-			NumServices:   6,
+			NumServices:   5,
 		},
 		GoTypes:           file_api_api_proto_goTypes,
 		DependencyIndexes: file_api_api_proto_depIdxs,

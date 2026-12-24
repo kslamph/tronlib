@@ -95,7 +95,7 @@ func (x *AccountCreateContract) GetType() AccountType {
 	return AccountType_Normal
 }
 
-// Update account name. Account name is not unique now.
+// Update account name. ALLOW_UPDATE_ACCOUNT_NAME is not enabled on Mainnet, so account names are currently unique.
 type AccountUpdateContract struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AccountName   []byte                 `protobuf:"bytes,1,opt,name=account_name,json=accountName,proto3" json:"account_name,omitempty"`

@@ -7612,230 +7612,6 @@ var WalletSolidity_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	WalletExtension_GetTransactionsFromThis_FullMethodName  = "/protocol.WalletExtension/GetTransactionsFromThis"
-	WalletExtension_GetTransactionsFromThis2_FullMethodName = "/protocol.WalletExtension/GetTransactionsFromThis2"
-	WalletExtension_GetTransactionsToThis_FullMethodName    = "/protocol.WalletExtension/GetTransactionsToThis"
-	WalletExtension_GetTransactionsToThis2_FullMethodName   = "/protocol.WalletExtension/GetTransactionsToThis2"
-)
-
-// WalletExtensionClient is the client API for WalletExtension service.
-//
-// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-type WalletExtensionClient interface {
-	//Please use GetTransactionsFromThis2 instead of this function.
-	GetTransactionsFromThis(ctx context.Context, in *AccountPaginated, opts ...grpc.CallOption) (*TransactionList, error)
-	//Use this function instead of GetTransactionsFromThis.
-	GetTransactionsFromThis2(ctx context.Context, in *AccountPaginated, opts ...grpc.CallOption) (*TransactionListExtention, error)
-	//Please use GetTransactionsToThis2 instead of this function.
-	GetTransactionsToThis(ctx context.Context, in *AccountPaginated, opts ...grpc.CallOption) (*TransactionList, error)
-	//Use this function instead of GetTransactionsToThis.
-	GetTransactionsToThis2(ctx context.Context, in *AccountPaginated, opts ...grpc.CallOption) (*TransactionListExtention, error)
-}
-
-type walletExtensionClient struct {
-	cc grpc.ClientConnInterface
-}
-
-func NewWalletExtensionClient(cc grpc.ClientConnInterface) WalletExtensionClient {
-	return &walletExtensionClient{cc}
-}
-
-func (c *walletExtensionClient) GetTransactionsFromThis(ctx context.Context, in *AccountPaginated, opts ...grpc.CallOption) (*TransactionList, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TransactionList)
-	err := c.cc.Invoke(ctx, WalletExtension_GetTransactionsFromThis_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *walletExtensionClient) GetTransactionsFromThis2(ctx context.Context, in *AccountPaginated, opts ...grpc.CallOption) (*TransactionListExtention, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TransactionListExtention)
-	err := c.cc.Invoke(ctx, WalletExtension_GetTransactionsFromThis2_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *walletExtensionClient) GetTransactionsToThis(ctx context.Context, in *AccountPaginated, opts ...grpc.CallOption) (*TransactionList, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TransactionList)
-	err := c.cc.Invoke(ctx, WalletExtension_GetTransactionsToThis_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *walletExtensionClient) GetTransactionsToThis2(ctx context.Context, in *AccountPaginated, opts ...grpc.CallOption) (*TransactionListExtention, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TransactionListExtention)
-	err := c.cc.Invoke(ctx, WalletExtension_GetTransactionsToThis2_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// WalletExtensionServer is the server API for WalletExtension service.
-// All implementations must embed UnimplementedWalletExtensionServer
-// for forward compatibility.
-type WalletExtensionServer interface {
-	//Please use GetTransactionsFromThis2 instead of this function.
-	GetTransactionsFromThis(context.Context, *AccountPaginated) (*TransactionList, error)
-	//Use this function instead of GetTransactionsFromThis.
-	GetTransactionsFromThis2(context.Context, *AccountPaginated) (*TransactionListExtention, error)
-	//Please use GetTransactionsToThis2 instead of this function.
-	GetTransactionsToThis(context.Context, *AccountPaginated) (*TransactionList, error)
-	//Use this function instead of GetTransactionsToThis.
-	GetTransactionsToThis2(context.Context, *AccountPaginated) (*TransactionListExtention, error)
-	mustEmbedUnimplementedWalletExtensionServer()
-}
-
-// UnimplementedWalletExtensionServer must be embedded to have
-// forward compatible implementations.
-//
-// NOTE: this should be embedded by value instead of pointer to avoid a nil
-// pointer dereference when methods are called.
-type UnimplementedWalletExtensionServer struct{}
-
-func (UnimplementedWalletExtensionServer) GetTransactionsFromThis(context.Context, *AccountPaginated) (*TransactionList, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetTransactionsFromThis not implemented")
-}
-func (UnimplementedWalletExtensionServer) GetTransactionsFromThis2(context.Context, *AccountPaginated) (*TransactionListExtention, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetTransactionsFromThis2 not implemented")
-}
-func (UnimplementedWalletExtensionServer) GetTransactionsToThis(context.Context, *AccountPaginated) (*TransactionList, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetTransactionsToThis not implemented")
-}
-func (UnimplementedWalletExtensionServer) GetTransactionsToThis2(context.Context, *AccountPaginated) (*TransactionListExtention, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetTransactionsToThis2 not implemented")
-}
-func (UnimplementedWalletExtensionServer) mustEmbedUnimplementedWalletExtensionServer() {}
-func (UnimplementedWalletExtensionServer) testEmbeddedByValue()                         {}
-
-// UnsafeWalletExtensionServer may be embedded to opt out of forward compatibility for this service.
-// Use of this interface is not recommended, as added methods to WalletExtensionServer will
-// result in compilation errors.
-type UnsafeWalletExtensionServer interface {
-	mustEmbedUnimplementedWalletExtensionServer()
-}
-
-func RegisterWalletExtensionServer(s grpc.ServiceRegistrar, srv WalletExtensionServer) {
-	// If the following call pancis, it indicates UnimplementedWalletExtensionServer was
-	// embedded by pointer and is nil.  This will cause panics if an
-	// unimplemented method is ever invoked, so we test this at initialization
-	// time to prevent it from happening at runtime later due to I/O.
-	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
-		t.testEmbeddedByValue()
-	}
-	s.RegisterService(&WalletExtension_ServiceDesc, srv)
-}
-
-func _WalletExtension_GetTransactionsFromThis_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(AccountPaginated)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(WalletExtensionServer).GetTransactionsFromThis(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: WalletExtension_GetTransactionsFromThis_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(WalletExtensionServer).GetTransactionsFromThis(ctx, req.(*AccountPaginated))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _WalletExtension_GetTransactionsFromThis2_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(AccountPaginated)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(WalletExtensionServer).GetTransactionsFromThis2(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: WalletExtension_GetTransactionsFromThis2_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(WalletExtensionServer).GetTransactionsFromThis2(ctx, req.(*AccountPaginated))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _WalletExtension_GetTransactionsToThis_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(AccountPaginated)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(WalletExtensionServer).GetTransactionsToThis(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: WalletExtension_GetTransactionsToThis_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(WalletExtensionServer).GetTransactionsToThis(ctx, req.(*AccountPaginated))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _WalletExtension_GetTransactionsToThis2_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(AccountPaginated)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(WalletExtensionServer).GetTransactionsToThis2(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: WalletExtension_GetTransactionsToThis2_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(WalletExtensionServer).GetTransactionsToThis2(ctx, req.(*AccountPaginated))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-// WalletExtension_ServiceDesc is the grpc.ServiceDesc for WalletExtension service.
-// It's only intended for direct use with grpc.RegisterService,
-// and not to be introspected or modified (even as a copy)
-var WalletExtension_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "protocol.WalletExtension",
-	HandlerType: (*WalletExtensionServer)(nil),
-	Methods: []grpc.MethodDesc{
-		{
-			MethodName: "GetTransactionsFromThis",
-			Handler:    _WalletExtension_GetTransactionsFromThis_Handler,
-		},
-		{
-			MethodName: "GetTransactionsFromThis2",
-			Handler:    _WalletExtension_GetTransactionsFromThis2_Handler,
-		},
-		{
-			MethodName: "GetTransactionsToThis",
-			Handler:    _WalletExtension_GetTransactionsToThis_Handler,
-		},
-		{
-			MethodName: "GetTransactionsToThis2",
-			Handler:    _WalletExtension_GetTransactionsToThis2_Handler,
-		},
-	},
-	Streams:  []grpc.StreamDesc{},
-	Metadata: "api/api.proto",
-}
-
-const (
 	Database_GetBlockReference_FullMethodName    = "/protocol.Database/getBlockReference"
 	Database_GetDynamicProperties_FullMethodName = "/protocol.Database/GetDynamicProperties"
 	Database_GetNowBlock_FullMethodName          = "/protocol.Database/GetNowBlock"
@@ -8064,6 +7840,8 @@ const (
 // MonitorClient is the client API for Monitor service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// Deprecated: Do not use.
 type MonitorClient interface {
 	GetStatsInfo(ctx context.Context, in *EmptyMessage, opts ...grpc.CallOption) (*core.MetricsInfo, error)
 }
@@ -8072,6 +7850,7 @@ type monitorClient struct {
 	cc grpc.ClientConnInterface
 }
 
+// Deprecated: Do not use.
 func NewMonitorClient(cc grpc.ClientConnInterface) MonitorClient {
 	return &monitorClient{cc}
 }
@@ -8089,6 +7868,8 @@ func (c *monitorClient) GetStatsInfo(ctx context.Context, in *EmptyMessage, opts
 // MonitorServer is the server API for Monitor service.
 // All implementations must embed UnimplementedMonitorServer
 // for forward compatibility.
+//
+// Deprecated: Do not use.
 type MonitorServer interface {
 	GetStatsInfo(context.Context, *EmptyMessage) (*core.MetricsInfo, error)
 	mustEmbedUnimplementedMonitorServer()
@@ -8114,6 +7895,7 @@ type UnsafeMonitorServer interface {
 	mustEmbedUnimplementedMonitorServer()
 }
 
+// Deprecated: Do not use.
 func RegisterMonitorServer(s grpc.ServiceRegistrar, srv MonitorServer) {
 	// If the following call pancis, it indicates UnimplementedMonitorServer was
 	// embedded by pointer and is nil.  This will cause panics if an
