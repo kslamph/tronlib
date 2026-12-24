@@ -943,8 +943,13 @@ func (c *checker) send(name string, build func() (tronlib.Tx, error)) error {
 	if !rec.OK() {
 		return &tron.Error{Code: rec.Code, Op: "examplecheck.broadcast", Hint: fmt.Sprintf("node rejected: %s %s", rec.NodeCode, rec.Revert)}
 	}
-	if _, err := c.cli.Wait(c.ctx, rec.TxID); err != nil {
+	done, err := c.cli.Wait(c.ctx, rec.TxID)
+	if err != nil {
 		return err
+	}
+	// Wait succeeds for an included transaction even when its execution failed.
+	if !done.OK() {
+		return &tron.Error{Code: done.Code, Op: "examplecheck.broadcast", Hint: fmt.Sprintf("failed on-chain: %s %s", rec.TxID, done.Revert)}
 	}
 	fmt.Printf("        %s: %s\n", name, rec.TxID)
 	c.sent++
@@ -964,8 +969,13 @@ func (c *checker) sendWith(name string, tx tronlib.Tx, signer tronlib.Signer) er
 	if !rec.OK() {
 		return &tron.Error{Code: rec.Code, Op: "examplecheck.broadcast", Hint: fmt.Sprintf("node rejected: %s %s", rec.NodeCode, rec.Revert)}
 	}
-	if _, err := c.cli.Wait(c.ctx, rec.TxID); err != nil {
+	done, err := c.cli.Wait(c.ctx, rec.TxID)
+	if err != nil {
 		return err
+	}
+	// Wait succeeds for an included transaction even when its execution failed.
+	if !done.OK() {
+		return &tron.Error{Code: done.Code, Op: "examplecheck.broadcast", Hint: fmt.Sprintf("failed on-chain: %s %s", rec.TxID, done.Revert)}
 	}
 	fmt.Printf("        %s: %s\n", name, rec.TxID)
 	c.sent++
@@ -1093,8 +1103,12 @@ func (c *checker) rebalanceOut() {
 		if !rec.OK() {
 			return &tron.Error{Code: rec.Code, Op: "examplecheck.broadcast", Hint: fmt.Sprintf("node rejected: %s %s", rec.NodeCode, rec.Revert)}
 		}
-		if _, err := c.cli.Wait(c.ctx, rec.TxID); err != nil {
+		done, err := c.cli.Wait(c.ctx, rec.TxID)
+		if err != nil {
 			return err
+		}
+		if !done.OK() {
+			return &tron.Error{Code: done.Code, Op: "examplecheck.broadcast", Hint: fmt.Sprintf("failed on-chain: %s %s", rec.TxID, done.Revert)}
 		}
 		c.sent++
 		fmt.Printf("        rebalance-out: %s\n", rec.TxID)
@@ -1371,8 +1385,12 @@ func (c *checker) flowDelegation() {
 		if !rec.OK() {
 			return &tron.Error{Code: rec.Code, Op: "examplecheck.broadcast", Hint: fmt.Sprintf("node rejected: %s %s", rec.NodeCode, rec.Revert)}
 		}
-		if _, err := c.cli.Wait(c.ctx, rec.TxID); err != nil {
+		done, err := c.cli.Wait(c.ctx, rec.TxID)
+		if err != nil {
 			return err
+		}
+		if !done.OK() {
+			return &tron.Error{Code: done.Code, Op: "examplecheck.broadcast", Hint: fmt.Sprintf("failed on-chain: %s %s", rec.TxID, done.Revert)}
 		}
 		locked = true
 		c.sent++
