@@ -182,6 +182,12 @@ the first call. If you declared a network with `WithNetwork`, call
   | Mainnet | `grpc.trongrid.io:50051` | `grpc.trongrid.io:50052` |
   | Shasta | `grpc.shasta.trongrid.io:50051` | `grpc.shasta.trongrid.io:50052` |
   | Nile | `grpc.nile.trongrid.io:50051` | `grpc.nile.trongrid.io:50061` |
+
+  TronGrid also serves both services over TLS at `grpcs://grpc.trongrid.io:443`,
+  which is what `WithAPIKey` needs. Without a key its rate limit rejects
+  whole-block reads on Mainnet, so `ScanTransfers` needs a key or your own
+  node there.
+
 - Multi-signature transactions can travel between signers:
   `tronlib.Encode` / `tronlib.Decode` carry a partially signed transaction,
   `tronlib.Sign` adds a signature, and `Account(owner).Permissions().SignWeight`
@@ -202,11 +208,6 @@ the first call. If you declared a network with `WithNetwork`, call
   chain parameters. `CostPreview` (pre-sign) prices energy **and** bandwidth
   — `TotalFloor` is the all-in floor on a single-signature estimate of the
   broadcast bytes; sign and call `TotalCost` for the all-in answer.
-
-  TronGrid also serves both services over TLS at `grpcs://grpc.trongrid.io:443`,
-  which is what `WithAPIKey` needs. Without a key its rate limit rejects
-  whole-block reads on Mainnet, so `ScanTransfers` needs a key or your own
-  node there.
 
 ## Examples
 
