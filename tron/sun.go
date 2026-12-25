@@ -80,7 +80,25 @@ func ParseTRX(s string) (SUN, error) {
 		return 0, &Error{Code: CodeAmountInvalid, Op: "ParseTRX",
 			Hint: `pass a decimal amount like "1.6"`}
 	}
-	d, err := decimal.NewFromString(s)
+	// Split the exponent off and parse the mantissa alone: decimal v1.5+
+	// rejects exponents beyond MaxDecodeExponent (default 10000) in
+	// NewFromString, which would misclassify extreme exponents (and
+	// "0e…") as invalid. Folding the exponent in arithmetically below
+	// keeps the overflow / too-many-decimals classification independent
+	// of that limit, and never constructs a huge intermediate. Exponents
+	// outside int32 were always invalid (the library's old limit), so
+	// that boundary is kept.
+	mantissa, exp := s, int64(0)
+	if i := strings.IndexAny(s, "eE"); i >= 0 {
+		mantissa = s[:i]
+		e, err := strconv.ParseInt(s[i+1:], 10, 64)
+		if err != nil || e > math.MaxInt32 || e < math.MinInt32 {
+			return 0, &Error{Code: CodeAmountInvalid, Op: "ParseTRX",
+				Hint: `pass a decimal amount like "1.6"`}
+		}
+		exp = e
+	}
+	d, err := decimal.NewFromString(mantissa)
 	if err != nil {
 		return 0, &Error{Code: CodeAmountInvalid, Op: "ParseTRX",
 			Hint: `pass a decimal amount like "1.6"`, Cause: err}
@@ -93,7 +111,7 @@ func ParseTRX(s string) (SUN, error) {
 	// coefficient. The exponent from the input may be near an int32 limit.
 	coefficient := d.Coefficient().String()
 	digits := strings.TrimRight(coefficient, "0")
-	padding := int64(d.Exponent()) + 6 + int64(len(coefficient)-len(digits))
+	padding := int64(d.Exponent()) + exp + 6 + int64(len(coefficient)-len(digits))
 	if padding < 0 {
 		return 0, &Error{Code: CodeAmountTooManyDecimals, Op: "ParseTRX",
 			Hint: "use an amount that is a whole number of SUN (1 SUN = 1e-6 TRX)"}

@@ -48,6 +48,13 @@ func TestParseTRX(t *testing.T) {
 		{"0e2147483647", 0, ""},
 		{"0e-2147483648", 0, ""},
 		{"1e2147483648", 0, CodeAmountInvalid},
+		// Exponents past decimal's MaxDecodeExponent (10000) classify the
+		// same as the int32 extremes above, and a fractional mantissa
+		// offsets a large exponent arithmetically.
+		{"1e10001", 0, CodeAmountOverflow},
+		{"1e-10001", 0, CodeAmountTooManyDecimals},
+		{"0e10001", 0, ""},
+		{"0.0000000001e11", 10_000_000, ""}, // 1e-10 * 1e11 = 10 TRX
 		{"1.6666666", 0, CodeAmountTooManyDecimals},
 		{"-1.6666666", 0, CodeAmountTooManyDecimals},
 		{"1e-7", 0, CodeAmountTooManyDecimals},
