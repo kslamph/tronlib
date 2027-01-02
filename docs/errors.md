@@ -43,6 +43,7 @@ Every error returned by tronlib v2 is `*tron.Error` carrying a `Code` (machine-r
 | `receipt.out_of_energy` | `fix_transaction` | the transaction exceeded its energy budget; raise fee_limit or stake energy for the account |
 | `receipt.reverted` | `fix_transaction` | the contract execution reverted |
 | `rpc.method_failed` | `retry` | the node rejected or failed an rpc; retry with backoff, and if the error repeats identically switch node or method rather than looping |
+| `shielded.contract_mismatch` | `fix_call` | the shielded call was built for a different contract than this handle's; rebuild it for this handle's contract |
 | `tx.already_signed` | `fix_call` | the transaction is already signed |
 | `tx.duplicate` | `wait` | this txid was already broadcast or executed; poll its receipt instead of resending |
 | `tx.expired` | `fix_transaction` | the transaction's expiration has passed |

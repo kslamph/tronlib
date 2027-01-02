@@ -26,6 +26,17 @@ type BlockRef struct {
 	Time     time.Time
 }
 
+// Log is one raw log emitted by an allowlisted contract in a successful
+// transaction of a solidified block. TxID and LogIndex together identify
+// it. Topics and Data are copies of the node's bytes.
+type Log struct {
+	TxID     string // 64 hex characters
+	LogIndex uint32 // position in the transaction's log list, matched or not
+	Contract tron.Address
+	Topics   [][]byte
+	Data     []byte
+}
+
 // Transfer is one Transfer(address,address,uint256) log of a successful
 // transaction. TxID and LogIndex together identify it.
 type Transfer struct {
@@ -68,6 +79,52 @@ func SolidHead(ctx context.Context, cp rpc.ConnProvider) (uint64, error) {
 // contradicts itself, is chain.unavailable.
 func Transfers(ctx context.Context, cp rpc.ConnProvider, number uint64, contracts []tron.Address) (BlockRef, []Transfer, error) {
 	const op = "scan.Transfers"
+	ref, logs, err := fetchLogs(ctx, op, cp, number, contracts)
+	if err != nil {
+		return BlockRef{}, nil, err
+	}
+	var out []Transfer
+	for _, lg := range logs {
+		if !isTransfer(lg) {
+			continue
+		}
+		from, err := topicAddress(op, lg.Topics[1])
+		if err != nil {
+			return BlockRef{}, nil, err
+		}
+		to, err := topicAddress(op, lg.Topics[2])
+		if err != nil {
+			return BlockRef{}, nil, err
+		}
+		out = append(out, Transfer{
+			TxID:     lg.TxID,
+			LogIndex: lg.LogIndex,
+			Contract: lg.Contract,
+			From:     from,
+			To:       to,
+			Amount:   new(big.Int).SetBytes(lg.Data),
+		})
+	}
+	return ref, out, nil
+}
+
+// Logs returns the solidified block with the given number and the raw logs
+// its successful transactions emitted from the allowlisted contracts, in
+// block order and then log order. It queries the network.
+//
+// The guarantees and error codes are those of Transfers: a block without
+// matching logs is a valid empty result; on any error the BlockRef is zero
+// and the slice nil, an empty allowlist, an unset address or a number above
+// math.MaxInt64 is tx.invalid_argument, and a block that is not solidified
+// yet, or node data that is incomplete or contradicts itself, is
+// chain.unavailable. Callers classify the logs themselves, by topic and
+// contract.
+func Logs(ctx context.Context, cp rpc.ConnProvider, number uint64, contracts []tron.Address) (BlockRef, []Log, error) {
+	return fetchLogs(ctx, "scan.Logs", cp, number, contracts)
+}
+
+// fetchLogs is the shared fail-closed block read behind Transfers and Logs.
+func fetchLogs(ctx context.Context, op string, cp rpc.ConnProvider, number uint64, contracts []tron.Address) (BlockRef, []Log, error) {
 	allow, err := allowlist(op, number, contracts)
 	if err != nil {
 		return BlockRef{}, nil, err
@@ -95,18 +152,39 @@ func Transfers(ctx context.Context, cp rpc.ConnProvider, number uint64, contract
 	if err != nil {
 		return BlockRef{}, nil, err
 	}
-	var out []Transfer
+	var out []Log
 	for i, t := range b.GetTransactions() {
 		if !succeeded(t, infos[i]) {
 			continue
 		}
-		found, err := txTransfers(op, infos[i], allow)
-		if err != nil {
-			return BlockRef{}, nil, err
+		for j, lg := range infos[i].GetLog() {
+			contract, ok := allow[string(logBody(lg.GetAddress()))]
+			if !ok {
+				continue
+			}
+			out = append(out, Log{
+				TxID:     hex.EncodeToString(infos[i].GetId()),
+				LogIndex: uint32(j), //nolint:gosec // G115: a tx's log count is far below MaxUint32
+				Contract: contract,
+				Topics:   copyTopics(lg.GetTopics()),
+				Data:     append([]byte(nil), lg.GetData()...),
+			})
 		}
-		out = append(out, found...)
 	}
 	return ref, out, nil
+}
+
+// copyTopics copies a log's topics so a returned Log never aliases the
+// node's protobuf buffers.
+func copyTopics(topics [][]byte) [][]byte {
+	if topics == nil {
+		return nil
+	}
+	out := make([][]byte, len(topics))
+	for i, topic := range topics {
+		out[i] = append([]byte(nil), topic...)
+	}
+	return out
 }
 
 // allowlist validates the arguments and keys the contracts by their 20-byte
@@ -198,33 +276,6 @@ func okResult(r core.Transaction_ResultContractResult) bool {
 	return r == core.Transaction_Result_DEFAULT || r == core.Transaction_Result_SUCCESS
 }
 
-func txTransfers(op string, info *core.TransactionInfo, allow map[string]tron.Address) ([]Transfer, error) {
-	var out []Transfer
-	for i, lg := range info.GetLog() {
-		contract, ok := allow[string(logBody(lg.GetAddress()))]
-		if !ok || !isTransfer(lg) {
-			continue
-		}
-		from, err := topicAddress(op, lg.GetTopics()[1])
-		if err != nil {
-			return nil, err
-		}
-		to, err := topicAddress(op, lg.GetTopics()[2])
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, Transfer{
-			TxID:     hex.EncodeToString(info.GetId()),
-			LogIndex: uint32(i), //nolint:gosec // G115: a tx's log count is far below MaxUint32
-			Contract: contract,
-			From:     from,
-			To:       to,
-			Amount:   new(big.Int).SetBytes(lg.GetData()),
-		})
-	}
-	return out, nil
-}
-
 // logBody reduces a log address to its 20-byte body; the 21-byte form is
 // accepted with the 0x41 prefix.
 func logBody(a []byte) []byte {
@@ -236,9 +287,9 @@ func logBody(a []byte) []byte {
 
 // isTransfer matches the TRC-20 shape: three topics (TRC-721 has four), a
 // 32-byte amount and canonical address topics.
-func isTransfer(lg *core.TransactionInfo_Log) bool {
-	tp := lg.GetTopics()
-	return len(tp) == 3 && bytes.Equal(tp[0], transferTopic) && len(lg.GetData()) == 32 &&
+func isTransfer(lg Log) bool {
+	tp := lg.Topics
+	return len(tp) == 3 && bytes.Equal(tp[0], transferTopic) && len(lg.Data) == 32 &&
 		canonicalAddress(tp[1]) && canonicalAddress(tp[2])
 }
 

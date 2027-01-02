@@ -129,6 +129,7 @@ the first call. If you declared a network with `WithNetwork`, call
 | `.../v2/contract` | ABI-driven contract calls and deploys. |
 | `.../v2/scan` | Solidified block reads and TRC-20 transfer scanning, for deposit crediting. |
 | `.../v2/token` | TRC-20 token handle with decimal-aware amounts — `Client.Token(ctx, addr)`. TRC-10 legacy assets go through `Client.Account(owner).TransferTRC10`. |
+| `.../v2/shielded` | Online shielded TRC-20 over a node connection — opt-in and not in the facade; the only package importing tron-zksnark. **Not audited.** |
 | `.../v2/event` | Log and event decoding. |
 | `.../v2/tron` | Core types: addresses, amounts (SUN), errors. |
 
@@ -282,6 +283,7 @@ documentation serves each natively:
 - [`llms.txt`](llms.txt) — the curated reading order, for AI agents and fast readers
 - [Error reference](docs/errors.md)
 - [Examples](docs/examples.md)
+- [Shielded TRC-20](docs/shielded.md) — the opt-in online shielded package
 - [Architecture](docs/architecture.md) — the design, described and explained
 - [Review records & deferred work](docs/review.md) — review dispositions, TODO list
 - [Live verification ledger](docs/verification.md)
