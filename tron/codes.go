@@ -93,6 +93,8 @@ const (
 	CodeRPCMethodFailed Code = "rpc.method_failed"
 
 	CodeEventUnknown Code = "event.unknown"
+
+	CodeShieldedContractMismatch Code = "shielded.contract_mismatch"
 )
 
 // AllCodes is the authoritative code set. docgen regenerates the
@@ -161,6 +163,9 @@ var AllCodes = []Code{
 
 	// event
 	CodeEventUnknown,
+
+	// shielded
+	CodeShieldedContractMismatch,
 }
 
 // Three layers, three jobs:

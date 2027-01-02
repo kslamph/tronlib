@@ -103,6 +103,8 @@ func (c Code) Action() Action {
 		return ActionRetry
 	case CodeEventUnknown: // event.unknown
 		return ActionFixCall
+	case CodeShieldedContractMismatch: // shielded.contract_mismatch
+		return ActionFixCall
 	default: // any future code not yet classified
 		return ActionBug
 	}
@@ -198,6 +200,8 @@ func (c Code) Doc() string {
 		return `the node rejected or failed an rpc; retry with backoff, and if the error repeats identically switch node or method rather than looping`
 	case CodeEventUnknown: // event.unknown
 		return `no registered event definition matches this log's signature, or two conflicting layouts are registered for it; register the emitting contract's ABI (event.Registry.RegisterABIJSONForAddress, on Client.EventRegistry()) and decode through that registry`
+	case CodeShieldedContractMismatch: // shielded.contract_mismatch
+		return `the shielded call was built for a different contract than this handle's; rebuild it for this handle's contract`
 	default:
 		return "unknown code: " + string(c)
 	}

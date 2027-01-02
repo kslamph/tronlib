@@ -281,3 +281,38 @@ func TestSolidHeadFailsClosed(t *testing.T) {
 		})
 	}
 }
+
+func TestLogsReturnsAllowlistedLogsOfSuccessfulTransactions(t *testing.T) {
+	f := validFake()
+	// A non-transfer log from the token, a transfer from another contract,
+	// and a log in a failed transaction: only the first two token logs of
+	// successful transactions come back, raw.
+	f.infos[0].Log = append(f.infos[0].Log, &core.TransactionInfo_Log{
+		Address: token.Bytes()[1:], Topics: [][]byte{id32(9)}, Data: []byte{1, 2, 3},
+	})
+	f.infos[0].Log = append(f.infos[0].Log, transferLog(other, alice, bob, 9))
+	f.infos[1].Result = core.TransactionInfo_FAILED
+	ref, got, err := Logs(context.Background(), newClient(t, f), testNumber, []tron.Address{token})
+	require.NoError(t, err)
+	assert.Equal(t, uint64(testNumber), ref.Number)
+	require.Len(t, got, 2)
+	assert.Equal(t, hex.EncodeToString(id32(1)), got[0].TxID)
+	assert.Equal(t, uint32(0), got[0].LogIndex)
+	assert.Equal(t, token, got[0].Contract)
+	assert.Len(t, got[0].Topics, 3)
+	assert.Equal(t, []byte{1, 2, 3}, got[1].Data)
+	assert.Equal(t, uint32(1), got[1].LogIndex)
+}
+
+func TestLogsFailsClosedLikeTransfers(t *testing.T) {
+	f := validFake()
+	f.infos = f.infos[:1]
+	ref, got, err := Logs(context.Background(), newClient(t, f), testNumber, []tron.Address{token})
+	require.Error(t, err)
+	assert.True(t, tron.HasCode(err, tron.CodeChainUnavailable), "%v", err)
+	assert.Equal(t, BlockRef{}, ref)
+	assert.Nil(t, got)
+
+	_, _, err = Logs(context.Background(), nil, testNumber, []tron.Address{token})
+	assert.True(t, tron.HasCode(err, tron.CodeChainConnection), "%v", err)
+}

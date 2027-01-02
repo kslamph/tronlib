@@ -29,7 +29,7 @@ These are owner-fixed and not subject to revision within this spec.
 |---|---|
 | **C1** | Ships as `github.com/kslamph/tronlib/v2`, a single module at the repository root. v1 is retired (frozen at `v1.3.0`). |
 | **C2** | When human ergonomics and LLM-agent ergonomics conflict, **LLM agents win**. |
-| **C3** | Core API only. Shielded/Sapling, TRC-10 asset issuance, and `cmd/` CLI tools are **out of scope**. |
+| **C3** | Core API only, plus the opt-in `shielded` package (below). Shielded TRC-20 is provided by that package alone — nothing else in tronlib, in particular not the root facade, imports it or its cryptography. The native `ShieldedTransferContract`, TRC-10 asset issuance, and `cmd/` CLI tools remain **out of scope**. |
 | **C4** | Clean-room. Free to merge, split, rename, delete. **No `Deprecated:` shims** carried into v2.0. |
 | **C5** | No v1 work. Bug fixes found during this audit are recorded as v2 design requirements, not v1 patches. |
 
@@ -81,7 +81,7 @@ Each item was verified against source. `P` numbers are carried from the audit fo
 
 **Rule:** a package exists only if it owns a concept an agent must retrieve by name — it has its own constructors, its own error codes, and it is not merely a file's worth of functions.
 
-13 packages → **8 + root**; `scan` was added later, making **9 + root**.
+13 packages → **8 + root**; `scan` was added later, making **9 + root**; `shielded` followed, making **10 + root**.
 
 ```
 github.com/kslamph/tronlib/v2
@@ -94,7 +94,8 @@ github.com/kslamph/tronlib/v2
 ├── account      Handle, Resources, Permissions, Voting, State (§17)
 ├── contract     Instance, Result, Arg
 ├── token        Handle, Amount
-├── scan         BlockRef, Transfer: solidified block and transfer scanning
+├── scan         BlockRef, Transfer, Log: solidified block and log scanning
+├── shielded     Handle, Events: online shielded TRC-20 (opt-in; sole importer of tron-zksnark)
 └── event        Log, Definition, Registry, Decode
 ```
 
@@ -106,6 +107,8 @@ tron  (no internal deps)
   ├── rpc
   │     └── scan       (tron, rpc)             solidified reads only
   ├── event
+  ├── shielded  (tron, rpc, tx, contract, scan; + tron-zksnark)
+  │             opt-in only; nothing depends on it, facade excluded
   └── tx        (tron, key, rpc, event)
         ├── account    (tron, rpc, tx)          §17 — account-scoped handles
         ├── contract   (tron, rpc, tx, event)
@@ -132,6 +135,17 @@ built-ins only and nothing can register into them.
 **Why `tx` is its own package.** `token` and `contract` builders must return the transaction types. Placing them in the root facade creates an import cycle (`token → tronlib → token`); v1 already demonstrates the wall — `(*trc20.TRC20Manager).Transfer` returns the raw `*api.TransactionExtention` precisely because it cannot name the client's transaction type (`pkg/trc20/client.go:316`). Placing them in `rpc` instead would mix a curated model into the raw escape hatch, recreating the v1 `client` package's transport-plus-logic problem. A dedicated `tx` package keeps `rpc` honestly 1:1.
 
 **Direction constraint.** `contract` and `token` depend on `tx`, never the reverse. `tx` therefore must not name any type owned by `contract` or `token` — see §7.2 for how this shapes `Estimate`. `tx` does name `event`, but only for the receipt log it carries and the lenient decode that fills it (§3's DAG); it holds no dependency on `contract`'s ABI argument/result surface.
+
+**`shielded` sits outside the facade.** It depends on `tron`, `rpc`, `tx`,
+`contract`, `scan` and `github.com/kslamph/tron-zksnark` (imported only
+there), and no other package depends on it — the root facade does not
+re-export it. That keeps the cryptography (and gnark-crypto under it) out of
+ordinary users' builds; a test loads the root's transitive imports and pins
+the boundary. Its reads split by finality: head state (`Path`, `IsSpent`,
+`LeafCount`) and one solidified block at a time (`Events`, via `scan.Logs`),
+with `ReceiptEvents` classifying a single transaction's receipt for the
+wallet that just broadcast it. Decryption stays pure and local: viewing keys
+never enter an I/O method.
 
 ### v1 disposition
 
@@ -916,6 +930,7 @@ One import. Four imports in v1. Local identifiers deliberately avoid `tx`, `key`
 | Tier | Contents | Budget |
 |---|---|---|
 | **A — curated** | `tron`, `key`, `tx`, `contract`, `token`, `event`, root | **≤ 120** exported symbols |
+| **Opt-in** | `shielded` | exempt like B: not reachable from the facade, and importing it is a deliberate, visible choice |
 | **B — mechanical** | `rpc` | exempt by rule; size fixed by the TRON service |
 
 Tier A is the surface an agent is expected to *choose between*. Tier B is a lookup table with a name.
@@ -952,7 +967,7 @@ P11 is structural, not disciplinary: `README.md` and `docs/*.md` contain Go that
 
 v2 explicitly does **not**:
 
-- Provide shielded/Sapling operations (C3). Deferred to v2.1; `rpc` means nothing is blocked.
+- Provide shielded operations **outside** the `shielded` package (C3). That package — the online half of shielded TRC-20 over tron-zksnark, not audited — is the one supported route and is imported only deliberately; the native `ShieldedTransferContract` stays out of scope, reachable only through `rpc`.
 - Provide TRC-10 asset **issuance** (C3) — `AssetIssueCreate`, update and permission variants.
 - **TRC-10 *transfer* is in scope**, as `tx.AssetTx` via `Account(owner).TransferTRC10`. C3 excludes issuance, not the ability to move an asset you already hold, and `TransferAssetContract` is a native (non-TVM, no-energy) transaction that fits `NativeTx`'s category. It is a distinct type because it carries an asset-name field neither `NativeTx` nor `ContractTx` has.
 - Contract **deployment is in scope** (§6.1). v1 exposes `Manager.Deploy`, so omitting it would be a regression.
@@ -1146,8 +1161,9 @@ Out of scope for v2.0, still reachable through `rpc`:
 - The `TRON_POWER` resource type and the new resource model
   (`getAllowNewResourceModel`); `Resource` rejects anything but Energy and
   Bandwidth rather than silently mapping TRON Power onto one of them.
-- Shielded/Sapling operations, TRC-10 issuance and the CLI remain excluded
-  (§13, C3).
+- TRC-10 issuance and the CLI remain excluded (§13, C3). Shielded TRC-20 is
+  now provided by the separate, opt-in `shielded` package (§13); the native
+  `ShieldedTransferContract` remains excluded.
 - Governance proposals and witness administration. `tx` exports the contract
   types for the permission bitmap, but the proposal flows stay raw.
 - A `Client`-level `GetChainParameters` shape beyond `tx.ChainParamsOf`'s

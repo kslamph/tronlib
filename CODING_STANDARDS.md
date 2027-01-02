@@ -29,6 +29,7 @@ Anything not covered here falls back to the official Go style:
   event/             transaction log / event decoding
   key/               signers (private key, mnemonic) and message signing
   rpc/               gRPC client, shared connection, 1:1 wrappers
+  shielded/          online shielded TRC-20 (the only package importing tron-zksnark)
   token/             TRC-20 token handles and amounts
   tron/              core types: addresses, SUN, coded errors
   tx/                transaction builders (incl. deploy), signing, broadcast, receipts
@@ -126,8 +127,9 @@ tronlib's error contract is part of its public API.
 ## 4. Dependencies
 
 - The public dependency set is deliberately small (go-ethereum, grpc, protobuf,
-  testify, base58, decimal, bip39-hdwallet). Adding a new module dependency is
-  a design decision — open an issue first.
+  testify, base58, decimal, bip39-hdwallet, and — imported only by package
+  `shielded`, which nothing else in tronlib imports — tron-zksnark). Adding a
+  new module dependency is a design decision — open an issue first.
 - `go.mod` pins the minimum Go version (1.27.1 today) and a `toolchain`
   directive (go1.27.5) that matches CI (`go-version: '1.27.5'`), so local
   builds and CI run the same patch release and the stdlib advisories fixed

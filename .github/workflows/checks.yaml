@@ -34,14 +34,15 @@ jobs:
         go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
         golangci-lint run
 
-    # Docs drift gate: re-render docs/errors.md and docs/examples.md from the
-    # tron package source (plus the root facade's examples, via -example-pkg .)
-    # and byte-compare. Any hand-edit between the go:errors / go:example
-    # markers, or an Example function without a marker (or vice versa), fails
-    # the build. Fix with:
-    #   go run ./cmd/docgen sync-docs -pkg ./tron -example-pkg . -docs ./docs/errors.md -docs ./docs/examples.md
+    # Docs drift gate: re-render docs/errors.md, docs/examples.md and
+    # docs/shielded.md from the tron package source (plus the root facade's
+    # examples via -example-pkg . and the shielded package's via
+    # -example-pkg ./shielded) and byte-compare. Any hand-edit between the
+    # go:errors / go:example markers, or an Example function without a
+    # marker (or vice versa), fails the build. Fix with:
+    #   go run ./cmd/docgen sync-docs -pkg ./tron -example-pkg . -example-pkg ./shielded -docs ./docs/errors.md -docs ./docs/examples.md -docs ./docs/shielded.md
     - name: docgen drift check
-      run: go run ./cmd/docgen sync-docs -pkg ./tron -example-pkg . -docs ./docs/errors.md -docs ./docs/examples.md -check
+      run: go run ./cmd/docgen sync-docs -pkg ./tron -example-pkg . -example-pkg ./shielded -docs ./docs/errors.md -docs ./docs/examples.md -docs ./docs/shielded.md -check
 
     # Vulnerability gate: fail on any advisory REACHABLE from the module.
     # The Go patch version is pinned above (1.27.5) because the crypto/tls,

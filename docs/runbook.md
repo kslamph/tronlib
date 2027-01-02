@@ -112,17 +112,17 @@ same corpus; only `contracts` talks to TronScan.
 
 ## Generated docs — `cmd/docgen`
 
-`docs/errors.md` and `docs/examples.md` are generated from source; hand
-edits between the markers are reverted:
+`docs/errors.md`, `docs/examples.md` and `docs/shielded.md` are generated
+from source; hand edits between the markers are reverted:
 
 ```bash
 # regenerate:
-go run ./cmd/docgen sync-docs -pkg ./tron -example-pkg . \
-  -docs ./docs/errors.md -docs ./docs/examples.md
+go run ./cmd/docgen sync-docs -pkg ./tron -example-pkg . -example-pkg ./shielded \
+  -docs ./docs/errors.md -docs ./docs/examples.md -docs ./docs/shielded.md
 
 # CI drift gate (write nothing, byte-compare):
-go run ./cmd/docgen sync-docs -pkg ./tron -example-pkg . \
-  -docs ./docs/errors.md -docs ./docs/examples.md -check
+go run ./cmd/docgen sync-docs -pkg ./tron -example-pkg . -example-pkg ./shielded \
+  -docs ./docs/errors.md -docs ./docs/examples.md -docs ./docs/shielded.md -check
 ```
 
 ## Release gate sequence
@@ -135,8 +135,8 @@ go vet ./...            && \
 go test -race ./...     && \
 golangci-lint run       && \
 go test ./... -coverprofile=cover.out   # coverage floor 80% (CI-enforced)  && \
-go run ./cmd/docgen sync-docs -pkg ./tron -example-pkg . \
-  -docs ./docs/errors.md -docs ./docs/examples.md -check
+go run ./cmd/docgen sync-docs -pkg ./tron -example-pkg . -example-pkg ./shielded \
+  -docs ./docs/errors.md -docs ./docs/examples.md -docs ./docs/shielded.md -check
 ```
 
 `cmd/examplecheck` and `cmd/tip491probe` are excluded from the coverage
