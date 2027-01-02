@@ -568,6 +568,31 @@ go run ./cmd/examplecheck -key "$K1" -payee TLibCZ2i2dFp6a9KZeKriSms5peeXSibks \
   fresh 1 TRX unstake was cancelled back to staked, ending at 0 pending.
 - Re-check: receipt fetch on `$NILE` for the txid above.
 
+### R17 — shielded TRC-20 lifecycle, broadcast on Nile (2027-01-02)
+
+`shielded.TestLiveLifecycle` ran twice, with two throwaway shielded wallets:
+mint, transfer 1x2, mint, transfer 2x1, 2x2 and 1x1, burn with change, and two
+burns without. Each run minted 110 note units and returned all tokens to the
+owner. The test checks every receipt, that each nullifier is unspent before and
+spent after, and that a second spend reverts in simulation. Once the blocks are
+solidified, it rebuilds both wallets from `Handle.Events` with viewing keys alone.
+
+| Pool | Scaling factor | Blocks | Mint | Burn with change |
+|---|---|---|---|---|
+| `TAGAVXeSPpnK4FdmLpiPx1Vec4WEBfwpyB` | 1 | 74100979–74100988 | `67a8d9cd…6aa5cd` | `c54b8098…a274fd` |
+| `TE7SFZFQshLwAWwqawJ4Q16sL1Kn3zPnkJ` (deployed for this test, tree empty) | 100 | 74101026–74101036 | `fc7351d0…1fea1c` | `d48e927a…091dcb` |
+
+- **java-tron reads the notes.** Its `scanshieldedtrc20notesbyivk` and
+  `scanshieldedtrc20notesbyovk` on Nile returned every note with the same value,
+  position and memo, all marked spent, and every burn with its raw amount and
+  recipient, for both pools.
+- **Energy** (factor 1 pool): mint 281,319; transfer 1x1 354,421, 1x2 437,860,
+  2x1 358,004, 2x2 522,593; burn 197,774, with change 367,174. It varies with the
+  tree position. For a mint, the transfer 2x2 and the burn with change, the receipt
+  on chain was compared with the simulation, and they are equal.
+
+Repeat it with the command and variables documented in `shielded/live_test.go`.
+
 ## 3. Negative records (what is NOT proven)
 
 - **Nile TIP-491**: factor 0 on Nile USDT (usage 7,506 vs 5e9 threshold);
