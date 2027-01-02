@@ -19,7 +19,7 @@ AI coding agents are equal first-class users — see
 ## Install
 
 ```bash
-go get github.com/kslamph/tronlib/v2@v2.2.0
+go get github.com/kslamph/tronlib/v2@v2.3.0
 ```
 
 ## Upgrading from v2.1

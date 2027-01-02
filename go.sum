@@ -72,8 +72,8 @@ github.com/jrick/logrotate v1.0.0/go.mod h1:LNinyqDIJnpAur+b8yyulnQw/wDuN1+BYKlT
 github.com/kkdai/bstream v0.0.0-20161212061736-f391b8402d23/go.mod h1:J+Gs4SYgM6CZQHDETBtE9HaSEkGmuNXF86RwHhHUvq4=
 github.com/kslamph/bip39-hdwallet v1.1.0 h1:hogMS8XOHU2x7TZ61s4z3rl9sPzyk4zqyW9gh98anFw=
 github.com/kslamph/bip39-hdwallet v1.1.0/go.mod h1:kVPW9sUjy3Zxt9FYuiFFCI6lQgZcImujssolBeqL+u0=
-github.com/kslamph/tron-zksnark v0.0.0-20270102020842-636953bca11e h1:5glok/HcQRv/AsODxL7gvUkqBVxwla7vf3Q6dbIU/p0=
-github.com/kslamph/tron-zksnark v0.0.0-20270102020842-636953bca11e/go.mod h1:+ipkqkO2xicPEkXaAgBECgTOabGG4r/oOr6YqU+yrdk=
+github.com/kslamph/tron-zksnark v0.1.0 h1:2/51kUQhUl7avj44EZ+cwmWfjDvcjkCaKRNYrG2i0V8=
+github.com/kslamph/tron-zksnark v0.1.0/go.mod h1:+ipkqkO2xicPEkXaAgBECgTOabGG4r/oOr6YqU+yrdk=
 github.com/leanovate/gopter v0.2.11 h1:vRjThO1EKPb/1NsDXuDrzldR28RLkBflWYcU9CvzWu4=
 github.com/leanovate/gopter v0.2.11/go.mod h1:aK3tzZP/C+p1m3SPRE4SYZFGP7jjkuSI4f7Xvpt0S9c=
 github.com/nxadm/tail v1.4.4/go.mod h1:kenIhsEOeOJmVchQTgglprH7qJGnHDVpk1VPCcaMI8A=

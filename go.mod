@@ -7,7 +7,7 @@ toolchain go1.27.5
 require (
 	github.com/ethereum/go-ethereum v1.17.0
 	github.com/kslamph/bip39-hdwallet v1.1.0
-	github.com/kslamph/tron-zksnark v0.0.0-20270102020842-636953bca11e
+	github.com/kslamph/tron-zksnark v0.1.0
 	github.com/shopspring/decimal v1.6.0
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/crypto v0.62.0
